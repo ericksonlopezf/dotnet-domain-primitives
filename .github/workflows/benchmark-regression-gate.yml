@@ -26,6 +26,9 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   REGRESSION_THRESHOLD: ${{ inputs.threshold || '5' }}
 
+permissions:
+  contents: read
+
 jobs:
   benchmark-gate:
     name: Benchmark Regression Check
@@ -41,17 +44,7 @@ jobs:
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: |
-            8.0.x
-            9.0.x
             10.0.x
-
-      - name: Restore Strong Name key
-        env:
-          SNK_KEY: ${{ secrets.SNK_KEY }}
-        run: |
-          if [ -n "$SNK_KEY" ]; then
-            echo "$SNK_KEY" | tr -d '\n\r ' | base64 --decode > EricksonLopez.snk
-          fi
 
       - name: Restore dependencies
         run: dotnet restore EricksonLopez.DomainPrimitives.slnx

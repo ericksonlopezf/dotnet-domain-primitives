@@ -48,9 +48,9 @@ public sealed class PrimitiveRangeAttribute : Attribute
     /// <summary>Gets the maximum bound as a string when specified via the string overload; otherwise <see langword="null"/>.</summary>
     public string? StringMax { get; }
     /// <summary>Gets or sets a value indicating whether the minimum bound is exclusive. Default: <see langword="false"/> (inclusive).</summary>
-    public bool MinExclusive { get; init; }
+    public bool MinExclusive { get; set; }
     /// <summary>Gets or sets a value indicating whether the maximum bound is exclusive. Default: <see langword="false"/> (inclusive).</summary>
-    public bool MaxExclusive { get; init; }
+    public bool MaxExclusive { get; set; }
     /// <summary>Gets or sets the error code emitted when the range constraint is violated. Defaults to <c>"RANGE"</c>.</summary>
     public string? ErrorCode { get; set; } = "RANGE";
     /// <summary>Gets or sets the error message emitted when the value is outside the allowed range.</summary>

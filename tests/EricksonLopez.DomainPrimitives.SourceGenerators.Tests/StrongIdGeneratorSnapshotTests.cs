@@ -1,18 +1,18 @@
 // Copyright © Erickson Lopez. MIT License.
+using System.Linq;
 using System.Threading.Tasks;
+using EricksonLopez.DomainPrimitives.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using VerifyXunit;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators;
-using System.Linq;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests;
 
 public class StrongIdGeneratorSnapshotTests
 {
     [Fact]
-    public Task GeneratesStrongIdCorrectly()
+    public Task Execute_WhenGeneratingStrongId_MatchesVerifiedSnapshot()
     {
         var source = @"
                     using System;
@@ -50,11 +50,11 @@ public class StrongIdGeneratorSnapshotTests
         driver = driver.RunGenerators(compilation);
 
         // Use verify to snapshot test the source generator output!
-        return Verifier.Verify(driver).UseDirectory("Snapshots");
+        return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesStrongIdCorrectly");
     }
 
     [Fact]
-    public Task GeneratesNestedTypeCorrectly()
+    public Task Execute_WhenGeneratingNestedType_MatchesVerifiedSnapshot()
     {
         string source = @"
 namespace TestNamespace
@@ -78,7 +78,7 @@ namespace EricksonLopez.DomainPrimitives
         var generator = new EricksonLopez.DomainPrimitives.Generators.StrongIdGenerator();
         Microsoft.CodeAnalysis.GeneratorDriver driver = Microsoft.CodeAnalysis.CSharp.CSharpGeneratorDriver.Create(generator);
         driver = driver.RunGenerators(compilation);
-        return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots");
+        return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesNestedTypeCorrectly");
     }
 }
 

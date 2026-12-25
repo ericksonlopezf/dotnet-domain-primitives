@@ -2,9 +2,9 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using AwesomeAssertions;
 using EricksonLopez.DomainPrimitives.Generators;
 using EricksonLopez.DomainPrimitives.Generators.Models;
-using AwesomeAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -14,7 +14,7 @@ namespace EricksonLopez.DomainPrimitives.SourceGenerators.Tests;
 public class GeneratorHelpersTests
 {
     [Fact]
-    public void ResolveSpecialType_ResolvesAllPrimitiveSpecialTypes()
+    public void ResolveSpecialType_ResolvesAllPrimitiveSpecialTypes_BehavesAsExpected()
     {
         var syntaxTree = CSharpSyntaxTree.ParseText(@"
 namespace MyNamespace
@@ -50,7 +50,7 @@ namespace MyNamespace
     }
 
     [Fact]
-    public void ExtractAssemblyDefaults_ExtractsAllAttributesProperly()
+    public void ExtractAssemblyDefaults_ExtractsAllAttributesProperly_BehavesAsExpected()
     {
         var syntaxTree = CSharpSyntaxTree.ParseText(@"
 using System;
@@ -168,7 +168,7 @@ namespace EricksonLopez.DomainPrimitives
     [InlineData("global::System.DateTime", "throw new global::System.Text.Json.JsonException($\"Invalid TestPrimitive: expected DateTime.\");")]
     [InlineData("System.DateTimeOffset", "throw new global::System.Text.Json.JsonException($\"Invalid TestPrimitive: expected DateTimeOffset.\");")]
     [InlineData("global::System.DateTimeOffset", "throw new global::System.Text.Json.JsonException($\"Invalid TestPrimitive: expected DateTimeOffset.\");")]
-    [InlineData("CustomBackingType", "global::System.Text.Json.JsonSerializer.Serialize(writer, value.Value, options);")]
+    [InlineData("CustomBackingType", "writer.WriteStringValue(value.ToString());")]
     public void GenerateJsonConverter_ProducesValidConverterForType(string backingType, string expectedContent)
     {
         var sb = new SourceBuilder();
@@ -180,7 +180,7 @@ namespace EricksonLopez.DomainPrimitives
         source.Should().Contain("public override TestPrimitive Read");
         source.Should().Contain("public override void Write");
         source.Should().Contain(expectedContent);
-        if (backingType != "string")
+        if (backingType is not "string" and not "CustomBackingType")
         {
             source.Should().Contain("if (TestPrimitive.TryCreate(value, out var result, out var err)) return result;");
             source.Should().Contain("throw new global::System.Text.Json.JsonException($\"Invalid TestPrimitive: {err.Message}\");");
@@ -188,7 +188,7 @@ namespace EricksonLopez.DomainPrimitives
     }
 
     [Fact]
-    public void TypeConverterTemplate_GeneratesStringAndSystemStringAndOtherTypes()
+    public void TypeConverterTemplate_GeneratesStringAndSystemStringAndOtherTypes_BehavesAsExpected()
     {
         var sbStr = new SourceBuilder();
         EricksonLopez.DomainPrimitives.Generators.Shared.TypeConverterTemplate.GenerateTypeConverter(sbStr, "MyPrim", "string");

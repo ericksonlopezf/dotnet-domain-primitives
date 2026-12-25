@@ -2,7 +2,7 @@
 
 > **Version:** 1.3.0-draft  
 > **Last Updated:** 2026-08-10  
-> **Required by:** AUDIT.md §11.2  
+> **Required by:** Engineering Specification v4.0 §11.2  
 > **Audit:** Applied corrections from Engineering Spec v4.0 Audit (2026-08-10) — added Release + AC columns (MED-V4-005)
 
 ## Legend
@@ -127,4 +127,4 @@ This section audits every public claim in the README against implementation real
 | "Roslyn Analyzers enforce correct usage" | ✅ IMPLEMENTED | DP0001–DP0018 active. DP0018 covers ValueObject collection immutability. |
 | "15-year design horizon (2026–2041)" | ⚠️ UNVERIFIED | Planning risks documented in `planning-risks.md`. Spec v4.0 is the governing document. No forward-compat tests yet beyond NET10. |
 | "STJ integration is inline (no extra package)" | ✅ IMPLEMENTED | Generated converter is a private nested class. No `EricksonLopez.DomainPrimitives.Json` package. |
-| "Supports netstandard2.0" | ⚠️ PARTIALLY_IMPLEMENTED | `Abstractions` targets `netstandard2.0`. `Core`/generators target `net8.0+` only. See MED-006. |
+| "Pure .NET 10 LTS runtime floor" | ✅ IMPLEMENTED | All 8 runtime packages target pure `net10.0`; the 6 Roslyn analyzer/generator packages target `netstandard2.0` exclusively for IDE/compiler host compatibility. |

@@ -84,4 +84,11 @@
     <Project Path="benchmarks/EricksonLopez.DomainPrimitives.Benchmarks/EricksonLopez.DomainPrimitives.Benchmarks.csproj" />
   </Folder>
 
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!--  samples                                            -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <Folder Name="/samples/">
+    <Project Path="samples/EricksonLopez.DomainPrimitives.Showcase/EricksonLopez.DomainPrimitives.Showcase.csproj" />
+  </Folder>
+
 </Solution>

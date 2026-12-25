@@ -232,10 +232,10 @@ This is NOT a criticism. It's the correct design. Zero-annotation generation wou
 
 ### "If you were an expert DDD/.NET developer in 2026, would you choose DomainPrimitives over Vogen, Thinktecture, or StronglyTypedId?"
 
-**Answer: DEPENDE (Depends on context)**
+**Answer: It depends on context**
 
 #### You WOULD choose DomainPrimitives if:
-- You are starting a new .NET 8+ / .NET 10 project
+- You are building on `.NET 10 LTS` (`net10.0`)
 - You want UTF-8-native parsing (HTTP, gRPC, Kafka payloads)
 - You want declarative normalization without boilerplate
 - You care about ReDoS security in string validation

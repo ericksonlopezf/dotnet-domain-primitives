@@ -58,7 +58,7 @@ When primitives reside across multi-project solution boundaries, `EricksonLopez.
   // Auto-generated bulk registration
   DomainPrimitivesJsonRegistration.RegisterAll(jsonSerializerOptions);
   ```
-- Guarantees zero reflection during startup while ensuring all domain IDs serialize seamlessly.
+- Guarantees zero reflection during startup while serializing all domain IDs via source-generated converters.
 
 ---
 

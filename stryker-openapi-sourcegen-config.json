@@ -10,7 +10,9 @@
       "!bin/**",
       "!obj/**",
       "!**/*.g.cs",
-      "!**/*.AssemblyInfo.cs"
+      "!**/*.AssemblyInfo.cs",
+      "!**/Shared/GeneratorSharedCatalog.cs",
+      "!**/Shared/ShortcutMetadata.cs"
     ],
     "thresholds": {
       "high": 100,

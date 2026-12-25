@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 19: UNIT TESTING DOMAIN PRIMITIVES
-// ============================================================================
 // In this chapter you will learn the testing toolkit provided by the library:
 //
 // COVERED APIS (EricksonLopez.DomainPrimitives.Testing):
@@ -18,7 +16,6 @@
 //  require a test runner (xUnit). Their signatures are documented here, but
 //  cannot be run in a console app. The OfficialSample.Tests project contains
 //  real xUnit usage.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,9 +32,7 @@ Console.WriteLine("=========================================================\n")
 int passedTests = 0;
 int totalTests = 0;
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 1: DomainPrimitiveFakeFactory — Deterministic Fake Data
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 🏭 SECTION 1: DomainPrimitiveFakeFactory ---\n");
 Console.WriteLine("Provides deterministic (non-random) valid and invalid test values.");
 Console.WriteLine("Unlike Bogus/AutoFixture, values are reproducible across test runs.\n");
@@ -76,9 +71,7 @@ Console.WriteLine($"  ValidDiscounts:     [{string.Join(", ", DomainPrimitiveFak
 
 Console.WriteLine();
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 2: DomainPrimitiveTestBuilder — Creation Helpers
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 🏗️  SECTION 2: DomainPrimitiveTestBuilder ---\n");
 
 // 2a. Create<>() — validated creation (wraps TryCreate)
@@ -113,11 +106,27 @@ RunTest("CreateUnvalidated — injects invalid value bypassing domain rules", ()
     Console.WriteLine("    (Use this to test how your repository handles legacy/dirty DB data.)");
 });
 
+// 2d. For<>() — fluent test builder with custom scenario predicates
+Console.WriteLine("[2d] DomainPrimitiveTestBuilder.For<>() — fluent scenario builder");
+RunTest("Fluent test builder with Must() predicate", () =>
+{
+    var adultAge = DomainPrimitiveTestBuilder.For<TestAge, int>()
+        .WithValue(25)
+        .Must(v => v >= 18, "AGE.ADULT_REQUIRED", "Adult age required for scenario.")
+        .BuildOrThrow();
+    Assert(adultAge.Value == 25, $"Expected 25, got {adultAge.Value}");
+
+    bool underAgeOk = DomainPrimitiveTestBuilder.For<TestAge, int>()
+        .WithValue(16)
+        .Must(v => v >= 18, "AGE.ADULT_REQUIRED", "Adult age required for scenario.")
+        .Build(out _, out var underAgeErr);
+    Assert(!underAgeOk && underAgeErr.Code == "AGE.ADULT_REQUIRED", "Expected AGE.ADULT_REQUIRED failure");
+    Console.WriteLine($"    Fluent builder verified: adultAge={adultAge.Value}, rejected 16 with {underAgeErr.Code} ✅");
+});
+
 Console.WriteLine();
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 3: DomainPrimitiveScenarios — Pre-defined Test Inputs
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 📋 SECTION 3: DomainPrimitiveScenarios (MemberData sets) ---\n");
 Console.WriteLine("Use these in xUnit [MemberData] attributes to get comprehensive coverage:\n");
 
@@ -166,9 +175,7 @@ foreach (var inputs in DomainPrimitiveScenarios.EmailNormalizationScenarios)
 
 Console.WriteLine();
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 4: DomainPrimitiveAssertionsExtensions — xUnit/FluentAssertions APIs
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 🔬 SECTION 4: DomainPrimitiveAssertionsExtensions (xUnit signatures) ---\n");
 Console.WriteLine("These extension methods require AwesomeAssertions + a test runner.");
 Console.WriteLine("They cannot be invoked in a console app — see OfficialSample.Tests for usage.\n");
@@ -193,9 +200,7 @@ Console.WriteLine("     → Asserts Create() fails with the expected error code.
 
 Console.WriteLine();
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 5: DomainPrimitiveVerifyExtensions — Verify Snapshot Integration
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 📸 SECTION 5: DomainPrimitiveVerifyExtensions.Initialize() ---\n");
 Console.WriteLine("Configures Verify (snapshot testing) to serialize domain primitives as");
 Console.WriteLine("their underlying backing value — not as {Value: ...} wrapped objects.\n");
@@ -210,9 +215,7 @@ Console.WriteLine("  }");
 
 Console.WriteLine();
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 4: DomainPrimitiveAssertionsExtensions — AwesomeAssertions Extension Methods
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 🧪 SECTION 4: DomainPrimitiveAssertionsExtensions ---\n");
 RunTest("DomainPrimitiveAssertionsExtensions verification", () =>
 {
@@ -236,9 +239,7 @@ RunTest("DomainPrimitiveAssertionsExtensions verification", () =>
 
 Console.WriteLine();
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SUMMARY
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine($"=========================================================");
 Console.WriteLine($" 🏆 TEST SUMMARY: {passedTests}/{totalTests} PASSED");
 Console.WriteLine($"=========================================================");
@@ -246,9 +247,7 @@ Console.WriteLine($"=========================================================");
 Console.WriteLine("\nCHAPTER 19 COMPLETED SUCCESSFULLY.\n");
 
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Test runner helpers
-// ─────────────────────────────────────────────────────────────────────────────
 void RunTest(string name, Action test)
 {
     totalTests++;
@@ -271,9 +270,7 @@ static void Assert(bool condition, string message)
 }
 
 
-// ============================================================================
 // DOMAIN TYPES USED IN THIS CHAPTER
-// ============================================================================
 
 namespace Chapter19
 {

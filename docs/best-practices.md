@@ -18,7 +18,7 @@ Domain primitives model immutable scalar concepts without distinct lifecycle ide
 public readonly partial record struct CustomerEmail;
 
 // ❌ Incorrect: classes incur heap allocations and GC overhead
-public class CustomerEmail { ... }
+public class CustomerEmail { /* ... */ }
 ```
 
 ### 1.2. Keep Validation Pure and Free of Side-Effects

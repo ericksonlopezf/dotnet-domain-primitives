@@ -11,4 +11,8 @@ internal sealed record ValueObjectPropertyInfo(
     string TypeName,
     string CamelCaseName,
     bool IsValueType = false,
-    bool IsNullable = false);
+    bool IsNullable = false,
+    bool IsParsable = false,
+    bool IsImmutableArray = false,
+    bool IsEnumerableSequence = false,
+    string? ElementTypeName = null);

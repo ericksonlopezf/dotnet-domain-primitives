@@ -14,7 +14,6 @@ namespace EricksonLopez.DomainPrimitives.AspNetCore.UnitTests;
 /// </summary>
 public sealed class DomainPrimitiveValidatorTests
 {
-    // ─── Validate<TPrimitive, TValue> ────────────────────────────────────────
 
     [Fact]
     public void Validate_WithValidFirstName_ReturnsEmpty()
@@ -49,7 +48,6 @@ public sealed class DomainPrimitiveValidatorTests
         results[0].ErrorMessage.Should().Be(expectedError.Message);
     }
 
-    // ─── ValidateSingle<TPrimitive, TValue> ──────────────────────────────────
 
     [Fact]
     public void ValidateSingle_WithValidValue_ReturnsSuccess()
@@ -76,7 +74,6 @@ public sealed class DomainPrimitiveValidatorTests
         result.ErrorMessage.Should().Be(expectedError.Message);
     }
 
-    // ─── DomainPrimitiveValidationAttribute ──────────────────────────────────
 
     [Fact]
     public void ValidationAttribute_WithValidValue_ReturnsSuccess()
@@ -136,7 +133,6 @@ public sealed class DomainPrimitiveValidatorTests
         result!.MemberNames.Should().Contain("PersonName");
     }
 
-    // ─── Null Message Fallback ───────────────────────────────────────────────
 
     [Fact]
     public void Validate_WhenErrorMessageIsNull_UsesFallbackMessage()

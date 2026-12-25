@@ -10,27 +10,27 @@ The test architecture is structured across multiple defense-in-depth validation 
 
 ```mermaid
 flowchart TD
-    subgraph FastFeedback["Fast Feedback Tier (&lt; 30s)"]
-        Unit["Unit & Contract Tests<br/>(Abstractions, Core, AspNetCore, EFCore, Testing)"]
-        Analyzers["Roslyn Analyzer Tests<br/>(DP0001–DP0018 + CodeFixes)"]
-        Arch["Architecture Tests<br/>(NetArchTest Layering Invariants)"]
+    subgraph FastFeedback["Fast Feedback Tier (< 30s)"]
+        Unit["Unit & Contract Tests (Abstractions, Core, AspNetCore, EFCore, Testing)"]
+        Analyzers["Roslyn Analyzer Tests (DP0001-DP0018 + CodeFixes)"]
+        Arch["Architecture Tests (NetArchTest Layering Invariants)"]
     end
 
     subgraph CompilerVerification["Compiler & Generator Tier"]
-        Generators["Source Generator Snapshot Tests<br/>(Verify.SourceGenerators)"]
-        Discovery["Multi-Assembly Discovery Tests<br/>(Dapper, EFCore, STJ Converters)"]
+        Generators["Source Generator Snapshot Tests (Verify.SourceGenerators)"]
+        Discovery["Multi-Assembly Discovery Tests (Dapper, EFCore, STJ Converters)"]
     end
 
     subgraph IntegrationValidation["Integration & Reliability Tier"]
-        Integration["Integration Tests<br/>(EFCore SQLite, Dapper SQLite, MVC WebApp)"]
-        E2E["End-to-End Application Tests<br/>(Full Tactical DDD Pipelines)"]
-        Adversarial["Adversarial & Concurrency Tests<br/>(Fuzzing, Property-Based, Multi-Threaded)"]
+        Integration["Integration Tests (EFCore SQLite, Dapper SQLite, MVC WebApp)"]
+        E2E["End-to-End Application Tests (Full Tactical DDD Pipelines)"]
+        Adversarial["Adversarial & Concurrency Tests (Fuzzing, Property-Based, Multi-Threaded)"]
     end
 
     subgraph PlatformVerification["Platform & Runtime Tier"]
-        AOT["NativeAOT Smoke Test<br/>(Standalone Linux-x64 Binary Execution)"]
-        Benchmarks["Benchmark Regression Gate<br/>(0 B Heap Allocations + Latency Gate)"]
-        Mutation["Stryker Mutation Matrix<br/>(14 Parallel Jobs &ge;95% Score)"]
+        AOT["NativeAOT Smoke Test (Standalone Linux-x64 Binary Execution)"]
+        Benchmarks["Benchmark Regression Gate (0 B Heap Allocations + Latency Gate)"]
+        Mutation["Stryker Mutation Matrix (14 Parallel Jobs >= 95% Score)"]
     end
 
     FastFeedback --> CompilerVerification
@@ -42,26 +42,26 @@ flowchart TD
 
 ## Test Project Inventory (19 Suites in `tests/`)
 
-| Test Project | Target Frameworks | Focus Area | Key Technologies |
+| Test Project | Target Framework | Focus Area | Key Technologies |
 |:---|:---:|:---|:---|
-| `Abstractions.UnitTests` | `net8.0; net9.0; net10.0` | Invariant contracts, `PrimitiveError`, attribute behavior | xUnit, AwesomeAssertions |
-| `UnitTests` | `net8.0; net9.0; net10.0` | Core scalar primitives, factory methods, BCL parsers, date/numeric logic | xUnit, AutoFixture, Bogus |
+| `Abstractions.UnitTests` | `net10.0` | Invariant contracts, `PrimitiveError`, attribute behavior | xUnit, AwesomeAssertions |
+| `UnitTests` | `net10.0` | Core scalar primitives, factory methods, BCL parsers, date/numeric logic | xUnit, AutoFixture, Bogus |
 | `SourceGenerators.Tests` | `net10.0` | Compile-time generator emission for IDs, strings, numerics, and value objects | Verify.SourceGenerators, Roslyn TestKit |
 | `Analyzers.Tests` | `net10.0` | DP0001–DP0018 diagnostics and automated code fix providers | Roslyn Analyzer Testing |
-| `AspNetCore.UnitTests` | `net8.0; net9.0; net10.0` | Model binders, route constraints, DataAnnotations validator | Microsoft.AspNetCore.Mvc.Testing |
+| `AspNetCore.UnitTests` | `net10.0` | Model binders, route constraints, DataAnnotations validator | Microsoft.AspNetCore.Mvc.Testing |
 | `AspNetCore.SourceGenerators.Tests` | `net10.0` | Minimal API model binder generator output | Verify.SourceGenerators |
-| `EFCore.UnitTests` | `net8.0; net9.0; net10.0` | `ValueConverter` mappings and convention discovery | EF Core InMemory |
+| `EFCore.UnitTests` | `net10.0` | `ValueConverter` mappings and convention discovery | EF Core InMemory |
 | `EFCore.SourceGenerators.Tests` | `net10.0` | EF Core convention generator snapshots | Verify.SourceGenerators |
-| `EFCore.IntegrationTests` | `net8.0; net9.0; net10.0` | Real database querying, migrations, SQLite provider | EF Core SQLite |
-| `Dapper.IntegrationTests` | `net8.0; net9.0; net10.0` | Dapper query parameters, scalar reads, multi-mapping | Dapper, Microsoft.Data.Sqlite |
+| `EFCore.IntegrationTests` | `net10.0` | Real database querying, migrations, SQLite provider | EF Core SQLite |
+| `Dapper.IntegrationTests` | `net10.0` | Dapper query parameters, scalar reads, multi-mapping | Dapper, Microsoft.Data.Sqlite |
 | `Dapper.SourceGenerators.Tests` | `net10.0` | TypeHandler and JSON converter generator snapshots | Verify.SourceGenerators |
-| `OpenApi.Tests` | `net8.0; net9.0; net10.0` | Swagger schema filter generation and schema assertions | Swashbuckle, Microsoft.OpenApi |
+| `OpenApi.Tests` | `net10.0` | Swagger schema filter generation and schema assertions | Swashbuckle, Microsoft.OpenApi |
 | `OpenApi.SourceGenerators.Tests` | `net10.0` | OpenAPI schema filter generator snapshots | Verify.SourceGenerators |
-| `NewtonsoftJson.Tests` | `net8.0; net9.0; net10.0` | Json.NET serialization, deserialization, contract resolvers | Newtonsoft.Json |
-| `Testing.UnitTests` | `net8.0; net9.0; net10.0` | Test assertion helpers, fake factories, scenario builders | Bogus, AwesomeAssertions |
-| `ArchitectureTests` | `net8.0; net9.0; net10.0` | Dependency layering, immutable struct rules, no leaky abstractions | NetArchTest.Rules |
-| `IntegrationTests` | `net8.0; net9.0; net10.0` | Cross-package integration (MVC -> Domain -> EF Core) | Microsoft.AspNetCore.Mvc.Testing |
-| `EndToEndTests` | `net8.0; net9.0; net10.0` | Full CQRS pipeline with transactional persistence and events | SQLite, MediatR simulation |
+| `NewtonsoftJson.Tests` | `net10.0` | Json.NET serialization, deserialization, contract resolvers | Newtonsoft.Json |
+| `Testing.UnitTests` | `net10.0` | Test assertion helpers, fake factories, scenario builders | Bogus, AwesomeAssertions |
+| `ArchitectureTests` | `net10.0` | Dependency layering, immutable struct rules, no leaky abstractions | BCL `System.Reflection` |
+| `IntegrationTests` | `net10.0` | Cross-package integration (MVC -> Domain -> EF Core) | Microsoft.AspNetCore.Mvc.Testing |
+| `EndToEndTests` | `net10.0` | Full CQRS pipeline with transactional persistence and events | SQLite, MediatR simulation |
 | `AotSmokeTest` | `net10.0` | NativeAOT compilation and runtime execution gate (`PublishAot=true`) | Native ILC Toolchain |
 
 ---

@@ -10,9 +10,9 @@ namespace EricksonLopez.DomainPrimitives;
 /// <para>
 /// Use this attribute for string values that need type safety and optional
 /// validation/normalization. Combine with validation attributes
-/// (<see cref="Validation.MinLengthAttribute"/>, <see cref="Validation.MaxLengthAttribute"/>,
-/// <see cref="Validation.RegexAttribute"/>) and normalization attributes
-/// (<see cref="Normalization.TrimAttribute"/>, <see cref="Normalization.LowerCaseAttribute"/>)
+/// (<see cref="MinLengthAttribute"/>, <see cref="MaxLengthAttribute"/>,
+/// <see cref="RegexAttribute"/>) and normalization attributes
+/// (<see cref="TrimAttribute"/>, <see cref="LowerCaseAttribute"/>)
 /// to compose the desired behavior.
 /// </para>
 /// <para>

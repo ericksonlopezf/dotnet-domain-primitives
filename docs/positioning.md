@@ -47,7 +47,7 @@
 
 ### Option A — Technical differentiator focus:
 
-> **"The BCL-native Domain Primitive Library for .NET 8+."**
+> **"The BCL-native Domain Primitive Library for .NET 10 LTS."**
 >
 > *EricksonLopez.DomainPrimitives* generates strictly valid, immutable domain primitives with zero domain-layer contamination. Unlike other generators, it produces types implementing `IUtf8SpanParsable<T>`, `ISpanFormattable`, and `IUtf8SpanFormattable` — the deepest BCL integration available. Includes 30 built-in domain types ([Email], [Money], [CountryCode]...), ReDoS-resistant validation, and auto-discovered EF Core + Dapper converters.
 
@@ -136,38 +136,22 @@ The gap between technical quality and perceived quality is DP's primary business
 
 ---
 
-## Roadmap Recommendation
+## Implemented Parity & Differentiation Summary
 
-> **The authoritative roadmap is now [`docs/roadmap.md`](roadmap.md).**
-> This section is a summary view. For full initiative details, pre-conditions, and dependency
-> tracking, refer to the roadmap document.
+### Phase 1 — Credibility
+- ✅ Complete competitive audit (`docs/competitive-analysis.md`)
+- ✅ Comparative BenchmarkDotNet suite published in `benchmarks/results/` (`docs/benchmark-results.md`)
+- ✅ Migration guides (`from-vogen.md`, `from-stronglytypedid.md`) linked from `README.md`
+- ✅ JSON converter uses `ValueSpan` (`GeneratorHelpers.cs`)
+- ✅ `EricksonLopez.DomainPrimitives.NewtonsoftJson` package shipped ([adr-026](adr/adr-026-newtonsoft-json-gap-plan.md))
 
-### Phase 1 — NOW (0–3 months): Credibility
+### Phase 2 — Parity & Amplification
+- ✅ Global configuration (`[assembly: DomainPrimitivesDefaults]`) ([adr-033](adr/adr-033-global-assembly-configuration.md))
+- ✅ Configurable exception type + `DP0017` ([adr-034](adr/adr-034-configurable-exception-type.md))
+- ✅ SmartEnum `Switch`/`Map` exhaustiveness ([adr-035](adr/adr-035-smartenum-exhaustive-switch-map.md))
+- ✅ Case-insensitive SmartEnum parsing ([adr-036](adr/adr-036-smartenum-case-insensitive-parsing.md))
+- ✅ Security posture documentation (`docs/security.md`)
 
-| # | Item | Status | Roadmap ref |
-|---|------|--------|------------|
-| 1 | ✅ Complete audit | ✅ Done (2026-08-10) | — |
-| 2 | ⬜ Publish BenchmarkDotNet results vs Vogen (GAP-009) | **Open** | [NOW-001](roadmap.md) |
-| 3 | ✅ Write migration guides (from-vogen.md, from-stronglytypedid.md) | ✅ Done | — |
-| 4 | ✅ Verified JSON converter uses ValueSpan (GeneratorHelpers.cs:45-51) | ✅ Done | — |
-| 5 | ✅ Newtonsoft.Json package (GAP-002) | ✅ Done (2026-08-15) | [NOW-002](roadmap.md) / [adr-026](adr/adr-026-newtonsoft-json-gap-plan.md) |
-| 6 | ✅ Verify + promote migration guides visibility | ✅ Done — links in README | [NOW-003](roadmap.md) |
-
-### Phase 2 — NEXT (3–6 months): Parity + Amplification
-
-| # | Item | Status | Roadmap ref |
-|---|------|--------|------------|
-| 1 | ✅ Global configuration (`DomainPrimitivesDefaults`) (GAP-011) | ✅ Done (2026-08-15) | [NEXT-001](roadmap.md) / [adr-033](adr/adr-033-global-assembly-configuration.md) |
-| 2 | ✅ Configurable exception type + DP0017 (GAP-003) | ✅ Done (2026-08-15) | [NEXT-002](roadmap.md) / [adr-034](adr/adr-034-configurable-exception-type.md) |
-| 3 | ✅ SmartEnum Switch/Map exhaustiveness (GAP-006) | ✅ Done (2026-08-15) | [NEXT-003](roadmap.md) / [adr-035](adr/adr-035-smartenum-exhaustive-switch-map.md) |
-| 4 | ✅ Case-insensitive SmartEnum parsing (GAP-007) | ✅ Done (2026-08-15) | [NEXT-004](roadmap.md) / [adr-036](adr/adr-036-smartenum-case-insensitive-parsing.md) |
-| 5 | ⬜ Security story — content and documentation | Open | [NEXT-005](roadmap.md) |
-
-### Phase 3 — LATER (6–12 months): Differentiation
-
-| # | Item | Status | Roadmap ref |
-|---|------|--------|------------|
-| 1 | ⬜ Discriminated Unions (GAP-001) | Deferred — [adr-029](adr/adr-029-defer-discriminated-unions.md) | [LATER-001](roadmap.md) |
-| 2 | ⬜ INumber\<T\> for NumericPrimitive (GAP-004) | Open | [LATER-002](roadmap.md) |
-| 3 | ⬜ Community infrastructure | Open | [LATER-003](roadmap.md) |
-| 4 | ⬜ SuperStrong.Types competitive analysis update (R08) | Quarterly | [LATER-005](roadmap.md) |
+### Phase 3 — Scope Governance
+- Discriminated Unions: Explicitly deferred ([adr-029](adr/adr-029-defer-discriminated-unions.md))
+- SmartFlagEnum: Explicitly deferred ([adr-038](adr/adr-038-smartflagenum-decision.md))

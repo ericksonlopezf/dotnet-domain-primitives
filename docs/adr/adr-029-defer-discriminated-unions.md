@@ -1,13 +1,13 @@
-# adr-029: Discriminated Unions — Deferred to v2.x
+# adr-029: Discriminated Unions — Explicit Scope Exclusion
 
 ## Status
-Accepted
+Accepted (Explicit Scope Exclusion Pending Language-Level Unions)
 
 ## Date
 2026-08-10
 
 **Date:** 2026-08-10 (Revised: 2026-08-19)
-**Status:** Deferred
+**Status:** Accepted (Explicit Non-Goal Pending C# Native Type Unions)
 **Authors:** Core maintainers
 **Related audit items:** GAP-001 (feature-gaps.md), FUNCTIONAL_PARITY_AUDIT.md §19
 
@@ -19,6 +19,12 @@ Accepted
 as first-class generated types. The feature enables modeling domain states as "one of":
 
 ```csharp
+// Usage (exhaustive):
+result.Switch(
+    success: s => ProcessSuccess(s.Amount),
+    declined: d => HandleDecline(d.Reason),
+    pending: p => AwaitTransaction(p.TransactionId));
+
 // Thinktecture pattern:
 [DiscriminatedUnion]
 public abstract partial class PaymentResult
@@ -27,12 +33,6 @@ public abstract partial class PaymentResult
     public sealed partial class Declined(string reason);
     public sealed partial class Pending(Guid transactionId);
 }
-
-// Usage (exhaustive):
-result.Switch(
-    success: s => ProcessSuccess(s.Amount),
-    declined: d => HandleDecline(d.Reason),
-    pending: p => AwaitTransaction(p.TransactionId));
 ```
 
 The functional parity audit (§19) confirmed that while DU support is valuable, establishing an unachievable pre-condition (e.g. 2,000 GitHub stars) creates a circular dependency: without DUs, some teams don't adopt; without adoption, the threshold is never met.
@@ -41,11 +41,11 @@ The functional parity audit (§19) confirmed that while DU support is valuable, 
 
 ## Decision
 
-**Discriminated Union support remains deferred to v2.x**, but with calibrated, realistic triggers.
+**Multi-payload Discriminated Union source generation is excluded from `EricksonLopez.DomainPrimitives`** in favor of native C# type union evolution and `[SmartEnum]` exhaustive matching.
 
-In the interim:
+Design guidance:
 1. Document `[SmartEnum]` with exhaustive `Match<TResult>` / `Map<TResult>` / `Switch` as the recommended lightweight alternative for state-machine style single-value unions.
-2. The triggers to unblock formal DU design are adjusted to reflect active community engagement rather than inflated vanity metrics.
+2. Revisit criteria are anchored to C# language design stability and active community RFCs rather than vanity metrics.
 
 ---
 
@@ -54,6 +54,12 @@ In the interim:
 For state machines and tagged status outcomes where cases do not carry independent multi-property payloads, `[SmartEnum<int>]` or `[SmartEnum<string>]` provides full compile-time exhaustiveness:
 
 ```csharp
+// Exhaustive compile-time pattern matching with 0 allocations:
+var message = status.Match(
+    whenPlaced: () => "Order waiting for payment.",
+    whenPaid: () => "Order paid and being fulfilled.",
+    whenCancelled: () => "Order was cancelled.");
+
 [SmartEnum<string>]
 public readonly partial record struct OrderStatus
 {
@@ -61,12 +67,6 @@ public readonly partial record struct OrderStatus
     public static readonly OrderStatus Paid = new("PAID");
     public static readonly OrderStatus Cancelled = new("CANCELLED");
 }
-
-// Exhaustive compile-time pattern matching with 0 allocations:
-var message = status.Match(
-    whenPlaced: () => "Order waiting for payment.",
-    whenPaid: () => "Order paid and being fulfilled.",
-    whenCancelled: () => "Order was cancelled.");
 ```
 
 ---

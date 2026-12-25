@@ -14,15 +14,18 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class RatingAttribute : Attribute
 {
-    /// <summary>Gets the minimum rating. Default: 0.</summary>
-    public double Min { get; init; } = 0;
+    /// <summary>Gets or sets the minimum allowed rating value (inclusive).</summary>
+    /// <value>The inclusive lower bound. The default value is <c>0</c>.</value>
+    public double Min { get; set; }
 
-    /// <summary>Gets the maximum rating. Default: 5.</summary>
-    public double Max { get; init; } = 5;
+    /// <summary>Gets or sets the maximum allowed rating value (inclusive).</summary>
+    /// <value>The inclusive upper bound. The default value is <c>5</c>.</value>
+    public double Max { get; set; } = 5;
 
     /// <summary>
-    /// Gets the number of decimal places allowed. Default: 1 (e.g., 4.5).
-    /// Use 0 for whole-number-only ratings.
+    /// Gets or sets the maximum number of fractional decimal places allowed.
+    /// Use <c>0</c> for whole-number-only ratings.
     /// </summary>
-    public int Scale { get; init; } = 1;
+    /// <value>The maximum decimal scale. The default value is <c>1</c>.</value>
+    public int Scale { get; set; } = 1;
 }

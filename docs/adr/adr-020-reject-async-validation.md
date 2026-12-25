@@ -1,10 +1,4 @@
-## Status
-Rejected
-
-## Date
-2026-08-10
-
-﻿# adr-020: Reject Async Validation and Async Factories
+# adr-020: Reject Async Validation and Async Factories
 
 **Date:** 2026-08-10
 **Status:** Accepted
@@ -99,7 +93,7 @@ if (await _userRepository.ExistsAsync(email, ct))
     return ConflictError("Email already registered");
 
 // ✅ Correct: Primitive is created after all async checks pass
-var user = User.Create(email, ...);
+var user = User.Create(email, displayName);
 ```
 
 ---

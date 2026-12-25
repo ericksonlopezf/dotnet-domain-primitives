@@ -1,16 +1,16 @@
 # Quick Start
 
-Welcome to `EricksonLopez.DomainPrimitives`! This framework lets you build **Domain Primitives** — strongly-typed types that encapsulate business rules — declaratively, with inherent validation and minimal allocations.
+`EricksonLopez.DomainPrimitives` generates strongly-typed **Domain Primitives** with compile-time validation, normalization, and minimal allocations.
 
 ## 1. Installation
 
-Add the core package to your domain project (typically a .NET 8+ class library). The core package includes abstractions, source generators, and analyzers.
+Add the core package to your domain project (a `.NET 10` class library). The core package includes abstractions, source generators, and analyzers.
 
 ```bash
 dotnet add package EricksonLopez.DomainPrimitives
 ```
 
-> **AOT Note:** The package is 100% reflection-free via Source Generators, making it natively compatible with **NativeAOT** and trimming.
+> **AOT Note:** The core and first-party runtime adapters (`AspNetCore`, `EFCore`, `Dapper`, `OpenApi`) are reflection-free via Source Generators and compatible with **NativeAOT** and trimming. Legacy `NewtonsoftJson` (`[RequiresDynamicCode]`) and test-only `Testing` (`EX-AOT-PARTIAL`) are explicitly excluded from NativeAOT.
 
 ## 2. Creating Your First Primitive
 
@@ -27,7 +27,7 @@ namespace MyProject.Domain;
 public readonly partial record struct EmailAddress;
 ```
 
-**That's it!** The Source Generator creates the rest — factory methods, validators, `IParsable<T>`, `ISpanFormattable`, `IUtf8SpanParsable<T>`, immutability, and security gates.
+The Source Generator emits factory methods, validators, `IParsable<T>`, `ISpanFormattable`, `IUtf8SpanParsable<T>`, immutability, and security gates automatically.
 
 ## 3. Basic Usage
 
@@ -70,7 +70,7 @@ For high-performance scenarios, use `TryParse` with `ReadOnlySpan<char>` or `Rea
 if (EmailAddress.TryParse("user@company.com".AsSpan(), null, out var parsed))
     Console.WriteLine($"Parsed: {parsed}");
 
-// Parse from UTF-8 bytes (NET8+) — ideal for HTTP/gRPC/Kafka
+// Parse from UTF-8 bytes (.NET 10 LTS) — ideal for HTTP/gRPC/Kafka
 ReadOnlySpan<byte> utf8 = "user@company.com"u8;
 if (EmailAddress.TryParse(utf8, null, out var utf8Parsed))
     Console.WriteLine($"UTF-8 parsed: {utf8Parsed}");
@@ -103,9 +103,9 @@ if (childAge < adultAge) // Operator overloads generated automatically
 
 ## 5. Integrations (EF Core, Dapper, ASP.NET Core)
 
-The real power lies in effortless interoperability. Integrations are **auto-discovered** — no per-type attributes needed in your domain layer.
+Adapter packages auto-discover generated domain primitives at compile time or startup without polluting the domain layer with persistence attributes.
 
-Simply install the integration package:
+Install the required adapter package:
 
 ```bash
 dotnet add package EricksonLopez.DomainPrimitives.EFCore

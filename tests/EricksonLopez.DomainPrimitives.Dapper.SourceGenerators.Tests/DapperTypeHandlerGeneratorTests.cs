@@ -5,11 +5,11 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
+using System.Threading.Tasks;
 using AwesomeAssertions;
 using EricksonLopez.DomainPrimitives.Dapper.SourceGenerators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace EricksonLopez.DomainPrimitives.Dapper.SourceGenerators.Tests;
@@ -40,8 +40,12 @@ namespace System
     public struct TimeOnly {}
     public struct DateTimeOffset {}
 }
+namespace Dapper
+{
+    public static class SqlMapper {}
+}
 ";
-        var syntaxTrees = new[] { 
+        var syntaxTrees = new[] {
             CSharpSyntaxTree.ParseText(source),
             CSharpSyntaxTree.ParseText(dummyAttributes)
         };
@@ -75,7 +79,7 @@ public readonly partial struct NameId { }
         generatedSource.Should().Contain("class NameIdTypeHandler");
         generatedSource.Should().Contain("NameId.Create(s)");
     }
-    
+
     [Fact]
     public void Generator_WithGuidBackedPrimitive_ShouldGenerateCode()
     {
@@ -91,7 +95,7 @@ public readonly partial struct UserGuid { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("if (value is Guid g)");
+        generatedSource.Should().Contain("if (value is global::System.Guid g)");
     }
 
     [Fact]
@@ -129,7 +133,7 @@ public readonly partial struct Age { }
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
         generatedSource.Should().Contain("Convert.ChangeType");
     }
-    
+
     [Fact]
     public void Generator_WithPercentageAttribute_ShouldGenerateDecimal()
     {
@@ -145,9 +149,9 @@ public readonly partial struct Discount { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("(decimal)Convert.ChangeType");
+        generatedSource.Should().Contain("(decimal)global::System.Convert.ChangeType");
     }
-    
+
     [Fact]
     public void Generator_WithSmartEnumAttribute_ShouldGenerateCode()
     {
@@ -165,7 +169,7 @@ public readonly partial struct Status { }
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
         generatedSource.Should().Contain("Status.FromValue");
     }
-    
+
     [Fact]
     public void Generator_WithNonGenericSmartEnumAttribute_ShouldGenerateInt()
     {
@@ -181,9 +185,9 @@ public readonly partial struct TypeCode { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("(int)Convert.ChangeType");
+        generatedSource.Should().Contain("(int)global::System.Convert.ChangeType");
     }
-    
+
     [Fact]
     public void Generator_WithDatePrimitiveKind_ShouldGenerateCorrectBackingType()
     {
@@ -205,9 +209,9 @@ public readonly partial struct ScheduledAt { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("(global::DateTime)Convert.ChangeType");
-        generatedSource.Should().Contain("(global::System.TimeOnly)Convert.ChangeType");
-        generatedSource.Should().Contain("(global::System.DateTimeOffset)Convert.ChangeType");
+        generatedSource.Should().Contain("(global::System.DateTime)global::System.Convert.ChangeType");
+        generatedSource.Should().Contain("(global::System.TimeOnly)global::System.Convert.ChangeType");
+        generatedSource.Should().Contain("(global::System.DateTimeOffset)global::System.Convert.ChangeType");
     }
 
     [Fact]
@@ -224,7 +228,7 @@ public readonly partial struct StatusLong { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("(long)Convert.ChangeType");
+        generatedSource.Should().Contain("(long)global::System.Convert.ChangeType");
     }
 
     [Fact]
@@ -249,11 +253,11 @@ public readonly partial struct UnresolvedStruct { }
     {
         var guidInfo = new PrimitiveInfo("MyCompany.Domain", "ShortGuidId", "Guid", isSmartEnum: false);
         var guidCode = DapperTypeHandlerGenerator.GenerateTypeHandler(guidInfo);
-        guidCode.Should().Contain("if (value is Guid g)");
+        guidCode.Should().Contain("if (value is global::System.Guid g)");
 
         var dateInfo = new PrimitiveInfo("MyCompany.Domain", "ShortDate", "DateOnly", isSmartEnum: false);
         var dateCode = DapperTypeHandlerGenerator.GenerateTypeHandler(dateInfo);
-        dateCode.Should().Contain("DateOnly.FromDateTime(dt)");
+        dateCode.Should().Contain("global::System.DateOnly.FromDateTime(dt)");
     }
 
     [Fact]
@@ -270,7 +274,7 @@ public readonly partial struct Price { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("(decimal)Convert.ChangeType");
+        generatedSource.Should().Contain("(decimal)global::System.Convert.ChangeType");
     }
 
     [Fact]
@@ -353,7 +357,7 @@ public readonly partial struct TestPrimitive {{ }}
     }
 
     [Fact]
-    public void IsDomainPrimitiveAttribute_ValidatesAttributesCorrectly()
+    public void DapperTypeHandlerGenerator_IsDomainPrimitiveAttribute_ValidatesAttributesCorrectly()
     {
         string source = @"
 namespace EricksonLopez.DomainPrimitives
@@ -404,7 +408,7 @@ public struct TestAttributesType { }
     }
 
     [Fact]
-    public void Execute_DiscoversInterfaceAndConventionStrongIds()
+    public void DapperTypeHandlerGenerator_Execute_DiscoversInterfaceAndConventionStrongIds()
     {
         string source = @"
 namespace Domain.Common
@@ -533,8 +537,14 @@ namespace Domain.ValueObjects
         var domainRef = MetadataReference.CreateFromStream(ms);
 
         string consumerSource = @"
-namespace Infrastructure;
-public class Dummy { }
+namespace Dapper
+{
+    public static class SqlMapper {}
+}
+namespace Infrastructure
+{
+    public class Dummy { }
+}
 ";
         var consumerCompilation = CSharpCompilation.Create("Infrastructure",
             new[] { CSharpSyntaxTree.ParseText(consumerSource) },
@@ -687,7 +697,7 @@ public readonly partial struct RootId { }
         var generatedTrees = outputCompilation.SyntaxTrees.Skip(2).ToList();
         var generatedSource = string.Join(Environment.NewLine, generatedTrees.Select(t => t.ToString()));
         generatedSource.Should().NotContain("using <global namespace>;");
-        generatedSource.Should().Contain("internal sealed class RootIdTypeHandler : SqlMapper.TypeHandler<RootId>");
+        generatedSource.Should().Contain("internal sealed class RootIdTypeHandler : global::Dapper.SqlMapper.TypeHandler<global::RootId>");
     }
 
     [Fact]
@@ -762,7 +772,7 @@ namespace TestNamespace
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
         generatedSource.Should().Contain("class NoValEntityIdTypeHandler");
-        generatedSource.Should().Contain("if (value is Guid g)");
+        generatedSource.Should().Contain("if (value is global::System.Guid g)");
     }
 
     [Fact]
@@ -796,6 +806,127 @@ namespace TestNamespace
 
         var generatedTrees = outputCompilation.SyntaxTrees.Skip(2).ToList();
         generatedTrees.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Execute_WhenDapperSqlMapperIsNotReferenced_DoesNotEmitDapperSources()
+    {
+        string source = @"
+namespace Domain.Common
+{
+    public interface IEntityId<TSelf> { }
+}
+namespace Domain.Ordering
+{
+    public readonly record struct OrderId(System.Guid Value) : Domain.Common.IEntityId<OrderId>
+    {
+        public static OrderId Create(System.Guid value) => new(value);
+    }
+}
+";
+        var references = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic && !string.IsNullOrWhiteSpace(a.Location) && !a.GetName().Name!.StartsWith("Dapper", StringComparison.Ordinal))
+            .Select(a => MetadataReference.CreateFromFile(a.Location))
+            .Cast<MetadataReference>()
+            .ToArray();
+
+        var presentationCompilation = CSharpCompilation.Create(
+            "Presentation",
+            new[] { CSharpSyntaxTree.ParseText(source) },
+            references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        var generator = new DapperTypeHandlerGenerator();
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(generator);
+        driver = driver.RunGenerators(presentationCompilation);
+
+        driver.GetRunResult().GeneratedTrees.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Execute_CrossAssembly_SkipsInternalTypesAndThirdPartyAssemblies_AndDetectsResultReturningEntityId()
+    {
+        string domainSource = @"
+namespace Domain.Common
+{
+    public readonly struct Result<T>
+    {
+        public bool IsFailure => false;
+        public T Value => default!;
+    }
+    public interface IEntityId<TSelf> { }
+}
+namespace Domain.Sales
+{
+    using Domain.Common;
+    using System;
+
+    public readonly record struct PublicSaleId(Guid Value) : IEntityId<PublicSaleId>
+    {
+        public static Result<PublicSaleId> Create(Guid value) => default;
+    }
+
+    internal readonly record struct InternalSaleId(Guid Value) : IEntityId<InternalSaleId>
+    {
+        public static InternalSaleId Create(Guid value) => new(value);
+    }
+}
+";
+        string platformSource = @"
+namespace EricksonLopez.MultiTenancy
+{
+    public interface IEntityId<TSelf> { }
+    public readonly record struct TenantId(System.Guid Value) : IEntityId<TenantId>
+    {
+        public static TenantId Create(System.Guid value) => new(value);
+    }
+}
+";
+        var references = Basic.Reference.Assemblies.Net80.References.All.ToArray();
+
+        var domainComp = CSharpCompilation.Create("Domain", new[] { CSharpSyntaxTree.ParseText(domainSource) }, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var domainMs = new MemoryStream();
+        domainComp.Emit(domainMs).Success.Should().BeTrue();
+        domainMs.Seek(0, SeekOrigin.Begin);
+
+        var platformComp = CSharpCompilation.Create("EricksonLopez.MultiTenancy", new[] { CSharpSyntaxTree.ParseText(platformSource) }, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var platformMs = new MemoryStream();
+        platformComp.Emit(platformMs).Success.Should().BeTrue();
+        platformMs.Seek(0, SeekOrigin.Begin);
+
+        string infraSource = "namespace Dapper { public static class SqlMapper {} }";
+        var infraComp = CSharpCompilation.Create(
+            "Infrastructure",
+            new[] { CSharpSyntaxTree.ParseText(infraSource) },
+            references.Concat(new[] { MetadataReference.CreateFromStream(domainMs), MetadataReference.CreateFromStream(platformMs) }),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        var generator = new DapperTypeHandlerGenerator();
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(generator);
+        driver = driver.RunGenerators(infraComp);
+
+        var generatedCode = string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(t => t.ToString()));
+        generatedCode.Should().Contain("PublicSaleIdTypeHandler");
+        generatedCode.Should().Contain("PublicSaleId.Create(g).Value");
+        generatedCode.Should().NotContain("InternalSaleIdTypeHandler");
+        generatedCode.Should().NotContain("TenantIdTypeHandler");
+    }
+
+    [Theory]
+    [InlineData("EricksonLopez.MultiTenancy", true)]
+    [InlineData("Google.Protobuf", true)]
+    [InlineData("Grpc.Net.Client", true)]
+    [InlineData("Quartz", true)]
+    [InlineData("BCrypt.Net-Next", true)]
+    [InlineData("Fido2.Models", true)]
+    [InlineData("Konscious.Security.Cryptography.Argon2", true)]
+    [InlineData("Domain", false)]
+    [InlineData("Enterprise.Domain", false)]
+    [InlineData("Systematics.Domain", false)]
+    [InlineData("Microsoftware.Core", false)]
+    public void ShouldSkipReferencedAssembly_EvaluatesExpectedPrefixes(string assemblyName, bool expected)
+    {
+        DapperTypeHandlerGenerator.ShouldSkipReferencedAssembly(assemblyName).Should().Be(expected);
     }
 }
 

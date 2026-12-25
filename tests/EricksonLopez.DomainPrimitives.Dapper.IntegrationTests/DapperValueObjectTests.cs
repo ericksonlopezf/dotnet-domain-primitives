@@ -19,7 +19,7 @@ public class DapperValueObjectTests : IAsyncLifetime
     {
         _connection = new SqliteConnection("DataSource=:memory:");
         await _connection.OpenAsync();
-        
+
         await _connection.ExecuteAsync(@"
             CREATE TABLE Addresses (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,16 +42,16 @@ public class DapperValueObjectTests : IAsyncLifetime
         // Act - Insert
         var parameters = new DynamicParameters();
         parameters.AddParameters(address); // Using generated extension method
-        
+
         await _connection.ExecuteAsync(@"
             INSERT INTO Addresses (Street, City)
-            VALUES (@Street, @City)", 
+            VALUES (@Street, @City)",
             parameters);
 
         // Act - Query
         using var reader = await _connection.ExecuteReaderAsync("SELECT Street, City FROM Addresses LIMIT 1");
         reader.Read();
-        
+
         // Using generated extension method
         var result = reader.ParseValueObject();
 

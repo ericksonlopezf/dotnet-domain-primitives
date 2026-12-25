@@ -47,7 +47,7 @@ This directory documents all architectural decision records for `EricksonLopez.D
 | [ADR-036](adr-036-smartenum-case-insensitive-parsing.md) | SmartEnum Case-Insensitive Parsing | Accepted |
 | [ADR-037](adr-037-osherove-test-naming-convention-and-ide1006-suppression.md) | Method_Scenario_Result Naming Convention | Accepted |
 | [ADR-038](adr-038-smartflagenum-decision.md) | SmartFlagEnum Bitwise Integration | Accepted |
-| [ADR-039](adr-039-abstractions-net8-package-strategy.md) | Abstractions Package Strategy | Accepted |
+| [ADR-039](adr-039-abstractions-net8-package-strategy.md) | Abstractions Package Strategy | Superseded in v4.0.0 (`net10.0`) |
 | [ADR-040](adr-040-dual-paradigm-declarative-generators-vs-prepackaged-catalog.md) | Declarative Generators vs Prepackaged Primitives | Accepted |
 | [ADR-041](adr-041-publicapi-shipped-maintenance-policy.md) | PublicAPI Shipped Maintenance Policy | Accepted |
 | [ADR-042](adr-042-valueobject-dual-paradigm-documentation.md) | ValueObject Ecosystem Taxonomy | Accepted |

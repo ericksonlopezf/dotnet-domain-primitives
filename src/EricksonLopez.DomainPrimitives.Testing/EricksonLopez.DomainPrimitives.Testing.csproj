@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>EricksonLopez.DomainPrimitives.Testing</AssemblyName>
     <RootNamespace>EricksonLopez.DomainPrimitives.Testing</RootNamespace>
     <IsPackable>true</IsPackable>
@@ -9,18 +9,26 @@
     <Description>Testing library for EricksonLopez.DomainPrimitives. Provides Assertions, Builders, and Fakes for unit testing your domain primitives seamlessly with xUnit, NSubstitute and AwesomeAssertions.</Description>
     <!-- This project is a library package, not a test project. Prevent dotnet test from treating it as runnable. -->
     <IsTestProject>false</IsTestProject>
+    <!-- EX-AOT-PARTIAL: Test-only assertions and Verify/Argon snapshot helpers use runtime reflection for test diagnostics and are not intended for NativeAOT runtime publishing. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
     <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
-    <PackageType>TestingTooling</PackageType>
+    <!-- Override Verify.props so the shipping Testing library PDB remains deterministic under CI -->
+    <DeterministicSourcePaths Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</DeterministicSourcePaths>
     <PackageTags>$(CommonPackageTags);unit-testing;testing;assertions;fluent-assertions;test-doubles;test-data</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" />
-    <PackageReference Include="Verify.Xunit" />
+    <PackageReference Include="Verify" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\EricksonLopez.DomainPrimitives\EricksonLopez.DomainPrimitives.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EricksonLopez.DomainPrimitives.Testing.UnitTests" />
   </ItemGroup>
 
   <PropertyGroup>    <DelaySign>false</DelaySign>

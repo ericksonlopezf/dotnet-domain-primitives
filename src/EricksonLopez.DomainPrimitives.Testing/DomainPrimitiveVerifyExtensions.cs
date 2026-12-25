@@ -7,7 +7,6 @@ namespace EricksonLopez.DomainPrimitives.Testing;
 /// <summary>
 /// Provides extension methods and initializers for Verify snapshot testing with domain primitives.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 public static class DomainPrimitiveVerifyExtensions
 {
     private static bool _initialized;

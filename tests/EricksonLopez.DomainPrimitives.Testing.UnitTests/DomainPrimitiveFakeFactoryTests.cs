@@ -9,7 +9,6 @@ namespace EricksonLopez.DomainPrimitives.Testing.UnitTests;
 
 public class DomainPrimitiveFakeFactoryTests
 {
-    // ─── String Primitives ───────────────────────────────────────────────────
 
     [Fact]
     public void ValidEmails_ShouldReturnNonEmpty_AndCreateSuccessfully()
@@ -30,7 +29,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidEmails_ShouldThrowValidationException()
+    public void DomainPrimitiveFakeFactory_InvalidEmails_ShouldThrowValidationException()
     {
         DomainPrimitiveFakeFactory.Strings.InvalidEmails.Should().Equal(
             "",
@@ -68,7 +67,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidPhones_ShouldThrowValidationException()
+    public void DomainPrimitiveFakeFactory_InvalidPhones_ShouldThrowValidationException()
     {
         DomainPrimitiveFakeFactory.Strings.InvalidPhones.Should().Equal(
             "",
@@ -85,7 +84,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void ValidUrls_ShouldReturnNonEmpty()
+    public void DomainPrimitiveFakeFactory_ValidUrls_ShouldReturnNonEmpty()
     {
         DomainPrimitiveFakeFactory.Strings.ValidUrls.Should().Equal(
             "https://www.example.com",
@@ -97,7 +96,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidUrls_ShouldReturnNonEmpty()
+    public void DomainPrimitiveFakeFactory_InvalidUrls_ShouldReturnNonEmpty()
     {
         DomainPrimitiveFakeFactory.Strings.InvalidUrls.Should().Equal(
             "",
@@ -126,7 +125,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidSlugs_ShouldReturnNonEmpty()
+    public void DomainPrimitiveFakeFactory_InvalidSlugs_ShouldReturnNonEmpty()
     {
         DomainPrimitiveFakeFactory.Strings.InvalidSlugs.Should().Equal(
             "",
@@ -152,7 +151,6 @@ public class DomainPrimitiveFakeFactoryTests
         }
     }
 
-    // ─── Numeric Primitives ──────────────────────────────────────────────────
 
     [Fact]
     public void ValidAges_ShouldReturnExpectedValues_AndCreateSuccessfully()
@@ -167,7 +165,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidAges_ShouldThrowValidationException()
+    public void DomainPrimitiveFakeFactory_InvalidAges_ShouldThrowValidationException()
     {
         DomainPrimitiveFakeFactory.Numerics.InvalidAges.Should().NotBeEmpty();
         foreach (var invalidAge in DomainPrimitiveFakeFactory.Numerics.InvalidAges)
@@ -189,7 +187,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidPercentages_ShouldThrowValidationException()
+    public void DomainPrimitiveFakeFactory_InvalidPercentages_ShouldThrowValidationException()
     {
         DomainPrimitiveFakeFactory.Numerics.InvalidPercentages.Should().NotBeEmpty();
         foreach (var invalidPercentage in DomainPrimitiveFakeFactory.Numerics.InvalidPercentages)
@@ -200,7 +198,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void ValidAndInvalidMoneyAmounts_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidMoneyAmounts_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidMoneyAmounts.Should().Equal(0m, 0.01m, 9.99m, 100m, 9999999.99m);
         DomainPrimitiveFakeFactory.Numerics.ValidMoneyAmount.Should().Be(0m);
@@ -208,90 +206,89 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void ValidAndInvalidLatitudes_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidLatitudes_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidLatitudes.Should().Equal(-90.0, -45.5, 0.0, 45.5, 90.0);
         DomainPrimitiveFakeFactory.Numerics.InvalidLatitudes.Should().Equal(-90.1, 90.1, double.MaxValue);
     }
 
     [Fact]
-    public void ValidAndInvalidLongitudes_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidLongitudes_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidLongitudes.Should().Equal(-180.0, -90.0, 0.0, 90.0, 180.0);
         DomainPrimitiveFakeFactory.Numerics.InvalidLongitudes.Should().Equal(-180.1, 180.1, double.MinValue);
     }
 
     [Fact]
-    public void ValidAndInvalidWeights_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidWeights_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidWeights.Should().Equal(0.1, 70.5, 500.0, 1000.0);
         DomainPrimitiveFakeFactory.Numerics.InvalidWeights.Should().Equal(-1.0, 1000.1);
     }
 
     [Fact]
-    public void ValidAndInvalidHeights_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidHeights_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidHeights.Should().Equal(1.0, 175.5, 290.0, 300.0);
         DomainPrimitiveFakeFactory.Numerics.InvalidHeights.Should().Equal(-5.0, 300.1);
     }
 
     [Fact]
-    public void ValidAndInvalidDistances_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidDistances_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidDistances.Should().Equal(0.0, 1000.5, 40075000.0);
         DomainPrimitiveFakeFactory.Numerics.InvalidDistances.Should().Equal(-0.1, -100.0);
     }
 
     [Fact]
-    public void ValidAndInvalidTemperatures_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidTemperatures_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidTemperatures.Should().Equal(-273.15, 0.0, 36.6, 100.0);
         DomainPrimitiveFakeFactory.Numerics.InvalidTemperatures.Should().Equal(-273.16, -500.0);
     }
 
     [Fact]
-    public void ValidAndInvalidScores_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidScores_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidScores.Should().Equal(0, 50, 100);
         DomainPrimitiveFakeFactory.Numerics.InvalidScores.Should().Equal(-1, 101);
     }
 
     [Fact]
-    public void ValidAndInvalidQuantities_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidQuantities_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidQuantities.Should().Equal(0, 1, 100, 1000);
         DomainPrimitiveFakeFactory.Numerics.InvalidQuantities.Should().Equal(-1, -100);
     }
 
     [Fact]
-    public void ValidAndInvalidPrices_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidPrices_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidPrices.Should().Equal(0m, 19.99m, 1500m);
         DomainPrimitiveFakeFactory.Numerics.InvalidPrices.Should().Equal(-0.01m, -100m);
     }
 
     [Fact]
-    public void ValidAndInvalidTaxRates_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidTaxRates_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidTaxRates.Should().Equal(0m, 16m, 21m, 100m);
         DomainPrimitiveFakeFactory.Numerics.InvalidTaxRates.Should().Equal(-0.1m, 100.1m);
     }
 
     [Fact]
-    public void ValidAndInvalidDiscounts_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidAndInvalidDiscounts_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Numerics.ValidDiscounts.Should().Equal(0m, 10m, 50m, 100m);
         DomainPrimitiveFakeFactory.Numerics.InvalidDiscounts.Should().Equal(-1m, 101m);
     }
 
-    // ─── ID Primitives ───────────────────────────────────────────────────────
 
     [Fact]
     public void ValidGuids_ShouldReturnNonEmpty_AndCreateSuccessfully()
     {
         DomainPrimitiveFakeFactory.Identifiers.ValidGuids.Should().NotBeEmpty();
         DomainPrimitiveFakeFactory.Identifiers.ValidGuid.Should().NotBe(Guid.Empty);
-        
+
         foreach (var guid in DomainPrimitiveFakeFactory.Identifiers.ValidGuids)
         {
             var id = ScenarioGuidId.Create(guid);
@@ -300,7 +297,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void ValidGuidStrings_ShouldParseSuccessfully()
+    public void DomainPrimitiveFakeFactory_ValidGuidStrings_ShouldParseSuccessfully()
     {
         DomainPrimitiveFakeFactory.Identifiers.ValidGuidStrings.Should().Equal(
             "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -316,7 +313,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidGuidStrings_ShouldThrowFormatException()
+    public void DomainPrimitiveFakeFactory_InvalidGuidStrings_ShouldThrowFormatException()
     {
         DomainPrimitiveFakeFactory.Identifiers.InvalidGuidStrings.Should().Equal(
             "",
@@ -331,31 +328,30 @@ public class DomainPrimitiveFakeFactoryTests
         }
     }
 
-    // ─── Date Primitives ─────────────────────────────────────────────────────
 
     [Fact]
-    public void ValidBirthDate_ShouldBeDeterministically30YearsInPast()
+    public void DomainPrimitiveFakeFactory_ValidBirthDate_ShouldBeDeterministically30YearsInPast()
     {
         var today = DomainPrimitiveFakeFactory.Dates.Today;
         DomainPrimitiveFakeFactory.Dates.ValidBirthDate.Should().Be(today.AddYears(-30));
     }
 
     [Fact]
-    public void PastDate_ShouldBeDeterministically5YearsInPast()
+    public void DomainPrimitiveFakeFactory_PastDate_ShouldBeDeterministically5YearsInPast()
     {
         var today = DomainPrimitiveFakeFactory.Dates.Today;
         DomainPrimitiveFakeFactory.Dates.PastDate.Should().Be(today.AddYears(-5));
     }
 
     [Fact]
-    public void FutureDate_ShouldBeDeterministically5YearsInFuture()
+    public void DomainPrimitiveFakeFactory_FutureDate_ShouldBeDeterministically5YearsInFuture()
     {
         var today = DomainPrimitiveFakeFactory.Dates.Today;
         DomainPrimitiveFakeFactory.Dates.FutureDate.Should().Be(today.AddYears(5));
     }
 
     [Fact]
-    public void ValidExpirationDates_ShouldHaveExpectedCountAndBeInFuture()
+    public void DomainPrimitiveFakeFactory_ValidExpirationDates_ShouldHaveExpectedCountAndBeInFuture()
     {
         DomainPrimitiveFakeFactory.Dates.ValidExpirationDates.Should().HaveCount(3);
         var baseToday = DomainPrimitiveFakeFactory.Dates.Today;
@@ -365,7 +361,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidExpirationDates_ShouldHaveExpectedCountAndBeInPast()
+    public void DomainPrimitiveFakeFactory_InvalidExpirationDates_ShouldHaveExpectedCountAndBeInPast()
     {
         DomainPrimitiveFakeFactory.Dates.InvalidExpirationDates.Should().HaveCount(2);
         var baseToday = DomainPrimitiveFakeFactory.Dates.Today;
@@ -374,7 +370,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void ValidBusinessDates_ShouldNotFallOnWeekends()
+    public void DomainPrimitiveFakeFactory_ValidBusinessDates_ShouldNotFallOnWeekends()
     {
         DomainPrimitiveFakeFactory.Dates.ValidBusinessDates.Should().HaveCount(7);
         foreach (var date in DomainPrimitiveFakeFactory.Dates.ValidBusinessDates)
@@ -384,7 +380,7 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void InvalidBusinessDates_ShouldFallOnWeekends()
+    public void DomainPrimitiveFakeFactory_InvalidBusinessDates_ShouldFallOnWeekends()
     {
         DomainPrimitiveFakeFactory.Dates.InvalidBusinessDates.Should().HaveCount(2);
         foreach (var date in DomainPrimitiveFakeFactory.Dates.InvalidBusinessDates)
@@ -394,46 +390,45 @@ public class DomainPrimitiveFakeFactoryTests
     }
 
     [Fact]
-    public void FiscalYears_ShouldReturnExpectedValidAndInvalidValues()
+    public void DomainPrimitiveFakeFactory_FiscalYears_ShouldReturnExpectedValidAndInvalidValues()
     {
         DomainPrimitiveFakeFactory.Dates.ValidFiscalYears.Should().BeEquivalentTo([1900, 2024, 2026]);
         DomainPrimitiveFakeFactory.Dates.InvalidFiscalYears.Should().BeEquivalentTo([1899, 0, -1]);
     }
 
-    // ─── Domain Shortcut Fake Data ───────────────────────────────────────────
 
     [Fact]
-    public void ValidCurrencyCodes_ShouldReturnExpectedIsoCodes()
+    public void DomainPrimitiveFakeFactory_ValidCurrencyCodes_ShouldReturnExpectedIsoCodes()
     {
         DomainPrimitiveFakeFactory.Shortcuts.ValidCurrencyCodes.Should().BeEquivalentTo(["USD", "EUR", "GBP", "JPY", "CAD"]);
     }
 
     [Fact]
-    public void ValidIBANs_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidIBANs_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Shortcuts.ValidIBANs.Should().BeEquivalentTo(["DE89370400440532013000", "GB29NWBK60161331926819"]);
     }
 
     [Fact]
-    public void ValidISBNs_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidISBNs_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Shortcuts.ValidISBNs.Should().BeEquivalentTo(["978-3-16-148410-0", "978-0-306-40615-7"]);
     }
 
     [Fact]
-    public void ValidVINs_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidVINs_ShouldReturnExpectedValues()
     {
-        DomainPrimitiveFakeFactory.Shortcuts.ValidVINs.Should().BeEquivalentTo(["1HGCR2F83HA000000", "1FA6P8CF0H5100000"]);
+        DomainPrimitiveFakeFactory.Shortcuts.ValidVINs.Should().BeEquivalentTo(["1M8GDM9AXKP042788", "1HGCM82633A004352"]);
     }
 
     [Fact]
-    public void ValidHexColors_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidHexColors_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Shortcuts.ValidHexColors.Should().BeEquivalentTo(["#FF5733", "#00FF00", "#000000", "#FFFFFF"]);
     }
 
     [Fact]
-    public void ValidRatings_ShouldReturnExpectedValues()
+    public void DomainPrimitiveFakeFactory_ValidRatings_ShouldReturnExpectedValues()
     {
         DomainPrimitiveFakeFactory.Shortcuts.ValidRatings.Should().BeEquivalentTo([0.0m, 2.5m, 4.0m, 4.8m, 5.0m]);
     }

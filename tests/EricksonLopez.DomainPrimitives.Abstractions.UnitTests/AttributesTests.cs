@@ -130,7 +130,7 @@ public class AttributesTests
     public void StringShortcutAttributes_EmailAttribute_Defaults()
     {
         var attr = new EmailAttribute();
-        attr.MaxLength.Should().Be(320);
+        attr.MaxLength.Should().Be(254);
     }
 
     [Fact]
@@ -139,14 +139,14 @@ public class AttributesTests
         var attr = new UrlAttribute();
         attr.AllowedSchemes.Should().BeEquivalentTo(["https", "http"]);
     }
-    
+
     [Fact]
     public void StringShortcutAttributes_SlugAttribute_Defaults()
     {
         var attr = new SlugAttribute();
         attr.MaxLength.Should().Be(200);
     }
-    
+
     [Fact]
     public void StringShortcutAttributes_UsernameAttribute_Defaults()
     {
@@ -161,55 +161,55 @@ public class AttributesTests
         var attr = new BusinessDateAttribute();
         attr.AllowWeekends.Should().BeFalse();
     }
-    
+
     [Fact]
     public void TemporalShortcutAttributes_WeekAttribute_Defaults()
     {
         var attr = new WeekAttribute();
         attr.IsoWeekNumbering.Should().BeTrue();
     }
-    
+
     [Fact]
     public void TemporalShortcutAttributes_BirthDateAttribute_Defaults()
     {
         var attr = new BirthDateAttribute();
         attr.MaxAge.Should().Be(150);
     }
-    
+
     [Fact]
     public void TemporalShortcutAttributes_FiscalYearAttribute_Defaults()
     {
         var attr = new FiscalYearAttribute();
         attr.MinYear.Should().Be(1900);
     }
-    
+
     [Fact]
-    public void DatePrimitiveAttribute_Defaults()
+    public void DatePrimitiveAttribute_Defaults_BehavesAsExpected()
     {
         var attr = new DatePrimitiveAttribute();
         attr.Kind.Should().Be(DatePrimitiveKind.DateOnly);
         attr.PastOnly.Should().BeFalse();
         attr.FutureOnly.Should().BeFalse();
     }
-    
+
     [Fact]
-    public void DatePrimitiveAttribute_Custom()
+    public void DatePrimitiveAttribute_Custom_BehavesAsExpected()
     {
         var attr = new DatePrimitiveAttribute { Kind = DatePrimitiveKind.DateTimeOffset, PastOnly = true, FutureOnly = true };
         attr.Kind.Should().Be(DatePrimitiveKind.DateTimeOffset);
         attr.PastOnly.Should().BeTrue();
         attr.FutureOnly.Should().BeTrue();
     }
-    
+
     [Fact]
-    public void StrongIdAttribute_Defaults()
+    public void StrongIdAttribute_Defaults_BehavesAsExpected()
     {
         var attr = new StrongIdAttribute<Guid>();
         attr.RejectEmpty.Should().BeTrue();
     }
-    
+
     [Fact]
-    public void StrongIdAttribute_Custom()
+    public void StrongIdAttribute_Custom_BehavesAsExpected()
     {
         var attr = new StrongIdAttribute<Guid> { RejectEmpty = true };
         attr.RejectEmpty.Should().BeTrue();
@@ -236,21 +236,21 @@ public class AttributesTests
     }
 
     [Fact]
-    public void MaxLengthAttribute_ShouldStoreLength()
+    public void Attributes_MaxLengthAttribute_ShouldStoreLength()
     {
         var attr = new MaxLengthAttribute(50);
         attr.Length.Should().Be(50);
     }
 
     [Fact]
-    public void MinLengthAttribute_ShouldStoreLength()
+    public void Attributes_MinLengthAttribute_ShouldStoreLength()
     {
         var attr = new MinLengthAttribute(5);
         attr.Length.Should().Be(5);
     }
 
     [Fact]
-    public void RegexAttribute_ShouldStorePattern()
+    public void Attributes_RegexAttribute_ShouldStorePattern()
     {
         var pattern = "^[A-Z]+$";
         var attr = new RegexAttribute(pattern);
@@ -258,7 +258,7 @@ public class AttributesTests
     }
 
     [Fact]
-    public void LengthAttribute_ShouldStoreMinAndMax()
+    public void Attributes_LengthAttribute_ShouldStoreMinAndMax()
     {
         var attr = new LengthAttribute(1, 10);
         attr.Min.Should().Be(1);
@@ -266,7 +266,7 @@ public class AttributesTests
     }
 
     [Fact]
-    public void PrimitiveRangeAttribute_ShouldStoreBounds()
+    public void Attributes_PrimitiveRangeAttribute_ShouldStoreBounds()
     {
         var attr = new PrimitiveRangeAttribute(1, 100);
         attr.Min.Should().Be(1);
@@ -280,7 +280,7 @@ public class AttributesTests
     }
 
     [Fact]
-    public void NormalizationAttributes_CanBeInstantiated()
+    public void NormalizationAttributes_CanBeInstantiated_BehavesAsExpected()
     {
         var notEmpty = new NotEmptyAttribute();
         notEmpty.Should().NotBeNull();

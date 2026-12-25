@@ -1,7 +1,7 @@
 # ADR 032: Exclude Source Generators from Mutation Testing
 
 ## Status
-Accepted
+Superseded (All 14 `src/` packages, including all 5 Roslyn Source Generator projects and `Analyzers`, now participate in per-package Stryker.NET profiles enforced by `mutation-testing.yml` and `scripts/verify-compliance.ps1`)
 
 ## Date
 2026-09-04

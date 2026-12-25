@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 22: CUSTOM IMPLEMENTATIONS
-// ============================================================================
 // In this chapter you will learn to extend the library with your own
 // custom validators, normalizers, and advanced builder patterns.
 //
@@ -10,16 +8,14 @@
 // 2. [CustomValidator<TValidator>]— Applies a custom validator to a primitive.
 // 3. INormalizer<T>               — Custom normalization strategy.
 // 4. [Normalize<TNormalizer>]     — Applies a custom normalizer.
-// 5. PrimitiveBuilder<TPrimitive, TValue> — Fluent builder with extra rules.
+// 5. Chained [CustomValidator<T>] — Composing multiple zero-allocation custom validators.
 // 6. [assembly: DomainPrimitivesDefaults] — Assembly-level global defaults.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Chapter22;
 using EricksonLopez.DomainPrimitives;
-using EricksonLopez.DomainPrimitives.Advanced;
 using EricksonLopez.DomainPrimitives.Validation;
 
 // Assembly-level global defaults (Section 4 demo).
@@ -32,9 +28,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 22: CUSTOM IMPLEMENTATIONS (VALIDATORS & NORMALIZERS)");
 Console.WriteLine("=========================================================\n");
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 1: ICustomValidator<T> + [CustomValidator<TValidator>]
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 🔍 SECTION 1: CUSTOM VALIDATORS ---");
 
 // LuhnCreditCardNumber uses [CustomValidator<LuhnCardValidator>].
@@ -60,9 +54,7 @@ Console.WriteLine($"[CustomValidator] Direct LuhnCardValidator.Validate: IsNone=
 
 Console.WriteLine();
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 2: INormalizer<T> + [Normalize<TNormalizer>]
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 🔄 SECTION 2: CUSTOM NORMALIZERS ---");
 
 // ProductCode uses [Normalize<RemoveHyphensNormalizer>] which strips hyphens
@@ -80,104 +72,51 @@ Console.WriteLine($"  Create('AAAAABBBBBCCCCCDDDDDEEEE') (>20 after normalizatio
 
 Console.WriteLine();
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SECTION 3: PrimitiveBuilder<TPrimitive, TValue> — Fluent Builder
-// ─────────────────────────────────────────────────────────────────────────────
-Console.WriteLine("--- 🏗️ SECTION 3: PrimitiveBuilder<TPrimitive, TValue> ---");
+// SECTION 3: Zero-Allocation Contextual & Chained Custom Validators
+Console.WriteLine("--- 🏗️ SECTION 3: CHAINED CUSTOM VALIDATORS (ZERO-ALLOCATION) ---");
 Console.WriteLine();
-Console.WriteLine("PrimitiveBuilder is designed for complex assembly scenarios where additional");
-Console.WriteLine("runtime rules go beyond what attributes can express at compile time.");
+Console.WriteLine("Multiple invariants can be composed cleanly on value-type primitives using");
+Console.WriteLine("[CustomValidator<T>] without heap-allocated builder objects.");
 Console.WriteLine();
 
-// 3a. For() + WithValue() + Must() + BuildOrThrow()
-Console.WriteLine("[3a] BuildOrThrow() — throws DomainPrimitiveValidationException on failure");
+Console.WriteLine("[3a] Create() — throws DomainPrimitiveValidationException on failure");
 
 try
 {
-    var validScore = PrimitiveBuilder<CustomerScore, int>
-        .For()
-        .WithValue(85)
-        .Must(v => v % 5 == 0, "SCORE.NOT_MULTIPLE", "Score must be a multiple of 5.")
-        .BuildOrThrow();
-
-    Console.WriteLine($"  BuildOrThrow(85, must be multiple of 5): ✅ Value = {validScore.Value}");
+    var validScore = CustomerScore.Create(85);
+    Console.WriteLine($"  CustomerScore.Create(85, must be multiple of 5): ✅ Value = {validScore.Value}");
 }
 catch (DomainPrimitiveValidationException ex)
 {
-    Console.WriteLine($"  BuildOrThrow failed: [{ex.Error.Code}] {ex.Error.Message}");
+    Console.WriteLine($"  Create failed: [{ex.Error.Code}] {ex.Error.Message}");
 }
 
 try
 {
-    var invalidScore = PrimitiveBuilder<CustomerScore, int>
-        .For()
-        .WithValue(83)
-        .Must(v => v % 5 == 0, "SCORE.NOT_MULTIPLE", "Score must be a multiple of 5.")
-        .BuildOrThrow();
-
-    Console.WriteLine($"  BuildOrThrow(83, must be multiple of 5): unexpected success ({invalidScore.Value})");
+    var invalidScore = CustomerScore.Create(83);
+    Console.WriteLine($"  CustomerScore.Create(83, must be multiple of 5): unexpected success ({invalidScore.Value})");
 }
 catch (DomainPrimitiveValidationException ex)
 {
-    Console.WriteLine($"  BuildOrThrow(83, must be multiple of 5): ❌ [{ex.Error.Code}] {ex.Error.Message}");
+    Console.WriteLine($"  CustomerScore.Create(83, must be multiple of 5): ❌ [{ex.Error.Code}] {ex.Error.Message}");
 }
 
 Console.WriteLine();
 
-// 3b. Build() — non-throwing variant that returns bool
-Console.WriteLine("[3b] Build(out result) — non-throwing try-style pattern");
+Console.WriteLine("[3b] TryCreate(value, out result, out error) — non-throwing zero-allocation validation");
 
-bool built = PrimitiveBuilder<CustomerScore, int>
-    .For()
-    .WithValue(90)
-    .Must(v => v % 5 == 0, "SCORE.NOT_MULTIPLE", "Score must be a multiple of 5.")
-    .Build(out var builtScore);
+bool built = CustomerScore.TryCreate(90, out var builtScore, out _);
+Console.WriteLine($"  TryCreate(90): {(built ? "✅ Value = " + builtScore.Value : "❌ Failed")}");
 
-Console.WriteLine($"  Build(90): {(built ? "✅ Value = " + builtScore.Value : "❌ Failed")}");
+bool notBuilt = CustomerScore.TryCreate(77, out _, out var notBuiltErr);
+Console.WriteLine($"  TryCreate(77): {(notBuilt ? "✅ Unexpected" : "❌ Correctly rejected (" + notBuiltErr.Code + ")")}");
 
-bool notBuilt = PrimitiveBuilder<CustomerScore, int>
-    .For()
-    .WithValue(77)
-    .Must(v => v % 5 == 0, "SCORE.NOT_MULTIPLE", "Score must be a multiple of 5.")
-    .Build(out var _);
-
-Console.WriteLine($"  Build(77): {(notBuilt ? "✅ Unexpected" : "❌ Correctly rejected")}");
+bool boundaryZero = CustomerScore.TryCreate(0, out var zeroScore, out _);
+Console.WriteLine($"  TryCreate(0, >=0, <=100, %5==0): {(boundaryZero ? "✅ Value = " + zeroScore.Value : "❌ Unexpected failure")}");
 
 Console.WriteLine();
 
-// 3c. Missing value — null guard
-Console.WriteLine("[3c] BuildOrThrow() with no value set — NULL_INPUT guard");
-
-try
-{
-    PrimitiveBuilder<CustomerScore, int>.For().BuildOrThrow();
-    Console.WriteLine("  Unexpected success");
-}
-catch (DomainPrimitiveValidationException ex)
-{
-    Console.WriteLine($"  BuildOrThrow() with no value: ❌ [{ex.Error.Code}] {ex.Error.Message}");
-}
-
-Console.WriteLine();
-
-// 3d. Multiple Must() rules — first failing rule wins
-Console.WriteLine("[3d] Multiple Must() rules — first failure wins");
-
-bool multipleRules = PrimitiveBuilder<CustomerScore, int>
-    .For()
-    .WithValue(0)
-    .Must(v => v >= 0, "SCORE.NEGATIVE", "Score cannot be negative.")
-    .Must(v => v <= 100, "SCORE.OVERFLOW", "Score cannot exceed 100.")
-    .Must(v => v % 5 == 0, "SCORE.NOT_MULTIPLE", "Score must be a multiple of 5.")
-    .Build(out var multipleResult);
-
-Console.WriteLine($"  Build(0, >=0, <=100, %5==0): {(multipleRules ? "✅ Value = " + multipleResult.Value : "❌ Unexpected failure")}");
-
-Console.WriteLine();
-
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 4: [assembly: DomainPrimitivesDefaults(...)]
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- ⚙️  SECTION 4: [assembly: DomainPrimitivesDefaults] ---");
 Console.WriteLine();
 Console.WriteLine("DomainPrimitivesDefaultsAttribute is declared at assembly level and");
@@ -205,13 +144,10 @@ Console.WriteLine($"    Stored value: '{(trimmedDefault ? trimmed.Value : "(fail
 Console.WriteLine("\nCHAPTER 22 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DOMAIN TYPE DEFINITIONS
-// ============================================================================
 
 namespace Chapter22
 {
-    // ─── Section 1: Custom Validator ────────────────────────────────────────
 
     /// <summary>
     /// Validates a credit card number using the Luhn algorithm.
@@ -219,7 +155,6 @@ namespace Chapter22
     /// </summary>
     public sealed class LuhnCardValidator : ICustomValidator<string>
     {
-#if NET7_0_OR_GREATER
         /// <summary>
         /// Runs the Luhn checksum algorithm and returns an error if the value fails.
         /// </summary>
@@ -250,7 +185,6 @@ namespace Chapter22
                 ? PrimitiveError.None
                 : new PrimitiveError("CARD.LUHN_INVALID", "Value has an invalid Luhn checksum.");
         }
-#endif
     }
 
     /// <summary>
@@ -264,7 +198,6 @@ namespace Chapter22
     public readonly partial record struct LuhnCreditCardNumber;
 
 
-    // ─── Section 2: Custom Normalizer ───────────────────────────────────────
 
     /// <summary>
     /// Removes all hyphen characters from a string before validation.
@@ -272,12 +205,10 @@ namespace Chapter22
     /// </summary>
     public sealed class RemoveHyphensNormalizer : INormalizer<string>
     {
-#if NET7_0_OR_GREATER
         /// <summary>
         /// Returns the value with all hyphen ('-') characters removed.
         /// </summary>
         public static string Normalize(string value) => value.Replace("-", string.Empty);
-#endif
     }
 
     /// <summary>
@@ -292,18 +223,27 @@ namespace Chapter22
     public readonly partial record struct ProductCode;
 
 
-    // ─── Section 3: PrimitiveBuilder usage primitive ─────────────────────────
 
     /// <summary>
-    /// A customer satisfaction score in the 0–100 range (int).
-    /// Uses explicit <c>[NumericPrimitive&lt;int&gt;]</c> + <c>[PrimitiveRange(0, 100)]</c> instead of
-    /// the <c>[Score]</c> shortcut so that <see cref="PrimitiveBuilder{TPrimitive,TValue}"/>
-    /// can satisfy its <c>IDomainPrimitive&lt;CustomerScore, int&gt;</c> generic constraint.
-    /// (The <c>[Score]</c> shortcut generates a different internal backing — use
-    /// <c>[NumericPrimitive&lt;int&gt;]</c> when you need PrimitiveBuilder compatibility.)
+    /// Enforces that a score is divisible by 5.
+    /// </summary>
+    public sealed class MultipleOfFiveScoreValidator : ICustomValidator<int>
+    {
+        /// <summary>
+        /// Validates that <paramref name="value"/> is a multiple of 5.
+        /// </summary>
+        public static PrimitiveError Validate(int value)
+            => value % 5 == 0
+                ? PrimitiveError.None
+                : new PrimitiveError("SCORE.NOT_MULTIPLE", "Score must be a multiple of 5.");
+    }
+
+    /// <summary>
+    /// A customer satisfaction score in the 0–100 range divisible by 5.
     /// </summary>
     [NumericPrimitive<int>]
     [PrimitiveRange(0, 100)]
+    [CustomValidator<MultipleOfFiveScoreValidator>]
     public readonly partial record struct CustomerScore;
 
 

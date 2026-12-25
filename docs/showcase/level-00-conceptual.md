@@ -1,73 +1,35 @@
-# Level 0 — Conceptual Overview
+# Level 00 — Conceptual & Invariant Foundation
 
-## What is EricksonLopez.DomainPrimitives?
+> **Executable Source:** [`Level00_Conceptual.cs`](../../samples/EricksonLopez.DomainPrimitives.Showcase/Levels/Level00_Conceptual.cs)  
+> **Domain Types:** [`DomainTypes.cs`](../../samples/EricksonLopez.DomainPrimitives.Showcase/Domain/DomainTypes.cs)
 
-It is a framework powered by Roslyn **Source Generators** to declare **strongly-typed, immutable, and self-validating domain primitives** in .NET with **zero runtime reflection**.
+## 1. Purpose & Invariant
+Eliminate **Primitive Obsession** (passing raw `Guid`, `string`, `decimal`, and `int` scalars across application methods) by generating compile-time, nominal `readonly partial record struct` wrappers that share zero-allocation value semantics and enforce `IsDefault` guards (`DP0007`).
 
-A **Domain Primitive** is a scalar value object that guarantees that any instantiated instance in memory demonstrably adheres to all its declared invariants and business rules.
+## 2. Trade-Offs vs Traditional Approaches
+- **Compile-Time Nominal Safety**: `CustomerId` and `OrderId` cannot be swapped accidentally across parameter lists.
+- **Zero Heap Churn**: `readonly partial record struct` instances live on the stack or inline inside parent records.
+- **Deliberate Trade-Off**: Requires declaring `readonly partial record struct` types and running C# 14 Roslyn source generation (`Generators` + `Analyzers`).
 
----
-
-## What Problem Does It Solve?
-
-Conventional software architectures frequently suffer from **Primitive Obsession**: using raw BCL types such as `string`, `int`, `decimal`, or `Guid` to model rich business concepts.
-
+## 3. Executed Walkthrough
 ```csharp
-// ❌ Primitive Obsession: High defect probability and fragmented validation
-void ProcessOrder(string email, decimal price, Guid customerId, Guid orderId)
-{
-    // Is the email valid? Is the price negative? Were customerId and orderId transposed?
-}
+using System;
+using EricksonLopez.DomainPrimitives;
 
-// ✅ Domain Primitives: Types guarantee compile-time and runtime correctness
-void ProcessOrder(CustomerEmail email, OrderPrice price, CustomerId customerId, OrderId orderId)
-{
-    // Transposing customerId and orderId causes a compiler error CS1503.
-    // If email and price arrived here, they are demonstrably and mathematically valid.
-}
+var customerId = CustomerId.Create();
+var orderId = OrderId.Create();
+var emptyCustomer = CustomerId.Empty;
+
+Console.WriteLine($"CustomerId ({CustomerId.PrimitiveName}): {customerId}, IsDefault={customerId.IsDefault}");
+Console.WriteLine($"OrderId ({OrderId.PrimitiveName}): {orderId}, IsDefault={orderId.IsDefault}");
+Console.WriteLine($"Empty Sentinel IsDefault={emptyCustomer.IsDefault}");
+
+[StrongId<Guid>]
+public readonly partial record struct CustomerId;
+
+[StrongId<Guid>]
+public readonly partial record struct OrderId;
 ```
 
-| Problem | DomainPrimitives Solution |
-|---|---|
-| Accidentally swapping `OrderId` and `CustomerId` | Prevented at compile time; they are distinct nominal types. |
-| Invalid or un-normalized emails in storage | `[Email]` normalizes casing/whitespace and validates RFC 5321 prior to instantiation. |
-| Negative monetary amounts | `[Money]` / `[Price]` strictly reject negative values. |
-| Fragmented validation rules across layers | Invariants live within the type itself; zero duplication in controllers, services, or DB scripts. |
-| Memory overhead and Garbage Collection (GC) churn | Primitives are `readonly record struct` instances allocating 0 bytes on the heap. |
-
 ---
-
-## Why Does It Exist?
-
-1. **Alignment with Domain-Driven Design (DDD)**: Simplifies creating clean Value Objects without writing hundreds of lines of repetitive boilerplate for every domain concept.
-2. **Zero-Reflection Code Generation (NativeAOT)**: Traditional alternatives rely on reflection, dynamic serializers, or IL emission incompatible with NativeAOT. `EricksonLopez.DomainPrimitives` generates all serialization, conversion, and binding code at compile time.
-3. **Total Safety at System Perimeters**: Rebuilding types at application boundaries (HTTP, messaging, persistence) utilizes `TryCreate` without throwing exceptions, maximizing throughput and reliability.
-
----
-
-## Advantages and Trade-offs
-
-### Advantages
-- ✅ **Zero Heap Allocations**: Implemented using `readonly partial record struct`.
-- ✅ **100% NativeAOT Compatible**: Zero calls to `System.Reflection` or runtime dynamic code emission.
-- ✅ **Automated Ecosystem Integration**: Dedicated source generators for EF Core, Dapper, ASP.NET Core, Swagger OpenAPI, and Newtonsoft.Json.
-- ✅ **IDE Design Diagnostics**: Roslyn Analyzers (DP0001–DP0018) flag architectural errors in real time.
-
-### Trade-offs
-- ⚠️ Requires partial type syntax (`readonly partial record struct`).
-- ⚠️ Requires C# source generator compilation (.NET 8.0+).
-- ⚠️ Stateful, evolving entities with mutable identity must be modeled as Aggregate Roots, not value primitives.
-
----
-
-## Comparison with Alternatives
-
-| Feature | EricksonLopez.DomainPrimitives | Vogen | StronglyTypedId | Manual DDD Implementation |
-|---|---|---|---|---|
-| **Underlying Type** | `readonly record struct` | `struct` / `class` | `struct` | `class` / `record` |
-| **Mathematical Operator Generation** | Yes (`NumericOperations`) | No | No | Manual |
-| **Pre-Validation Normalization** | Yes (`[Trim]`, `[LowerCase]`, `INormalizer`) | No | No | Manual |
-| **Semantic Shortcuts (Email, Phone, IBAN)** | Yes (38+ shortcuts) | No | No | Manual |
-| **Zero Allocation on Error (`PrimitiveError`)** | Yes (immutable struct) | Throws exception | N/A | Manual |
-| **EF Core / Dapper / OpenAPI Generators** | Yes (Automated Source Generators) | Partial | No | Manual |
-| **NativeAOT Ready** | 100% Verified | Yes | Yes | Variable |
+[Index](readme.md) | [Next: Level 01 — Quick Start](level-01-quickstart.md)

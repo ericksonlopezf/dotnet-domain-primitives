@@ -14,6 +14,7 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class BirthDateAttribute : Attribute
 {
-    /// <summary>Gets the maximum allowed age in years. Default: 150.</summary>
-    public int MaxAge { get; init; } = 150;
+    /// <summary>Gets or sets the maximum allowed age in years.</summary>
+    /// <value>The inclusive maximum age in years. The default value is <c>150</c>.</value>
+    public int MaxAge { get; set; } = 150;
 }

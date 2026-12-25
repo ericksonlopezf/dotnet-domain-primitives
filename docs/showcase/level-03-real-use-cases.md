@@ -1,118 +1,39 @@
-# Level 3 — Real Use Cases
+# Level 03 — Real-World Domain Scenarios (`[ValueObject]`, `SmartEnum`, `AmortizationScheduleCalculator`)
 
-This level demonstrates real-world domain modeling scenarios derived strictly from the official public API inventory.
+> **Executable Source:** [`Level03_RealWorldUseCases.cs`](../../samples/EricksonLopez.DomainPrimitives.Showcase/Levels/Level03_RealWorldUseCases.cs)
 
----
+## 1. Purpose & Invariant
+Compose multi-property domain concepts without losing invariant safety:
+- `[ValueObject]` (`MoneyLine`) automatically re-validates on C# `with` expressions via a generated copy constructor.
+- Reference-type `ValueObject` (`TagBundle`) enforces order-sensitive structural equality via `SequenceEqual` and `SequenceHashCode`.
+- `[SmartEnum<int>]` (`OrderStatus`) enforces exhaustive branching via `Match`, `Map`, and `Switch`.
+- `AmortizationScheduleCalculator` computes deterministic IFRS/GAAP accrual schedules (`TryCalculate`, `TryCalculateLinear`, `TryCalculateProportional`) with exact final-period penny reconciliation.
 
-## 1. Specialized Semantic Shortcuts
-
-DomainPrimitives provides over 38 semantic shortcuts that enforce strict normalization and validation without repetitive boilerplate:
-
+## 2. Executed Walkthrough
 ```csharp
-using EricksonLopez.DomainPrimitives;
+using System;
+using EricksonLopez.DomainPrimitives.Financial;
+using EricksonLopez.DomainPrimitives.Showcase.Domain;
 
-// ─── Identity & Networking ───────────────────────────────────────────
-[Email]
-public readonly partial record struct ContactEmail;
+var usd = CurrencyIsoCode.Create("usd");
+var line = MoneyLine.Create("Primary Settlement", usd.Value);
+var updatedLine = line with { Label = "Updated Settlement" };
 
-[Phone]
-public readonly partial record struct MobilePhone;
+var bundleA = new TagBundle(["billing", "priority"]);
+var bundleB = new TagBundle(["billing", "priority"]); // Equals == true
 
-[Url]
-public readonly partial record struct WebhookEndpoint;
+var status = OrderStatus.FromName("confirmed", ignoreCase: true);
+string label = status.Match(
+    whenPending: static () => "Awaiting payment",
+    whenConfirmed: static () => "Inventory reserved",
+    whenShipped: static () => "Dispatched to carrier");
 
-[IPAddress]
-public readonly partial record struct ClientIp;
-
-// ─── Commerce & Finance ──────────────────────────────────────────────
-[Money]
-public readonly partial record struct WalletBalance;
-
-[Price]
-public readonly partial record struct CatalogPrice;
-
-[TaxRate]
-public readonly partial record struct VatRate;
-
-[Discount]
-public readonly partial record struct PromotionalDiscount;
-
-[CurrencyCode]
-public readonly partial record struct TransactionCurrency;
-
-[IBAN]
-public readonly partial record struct BankAccountNumber;
-
-// ─── Geography & Physical Metrics ────────────────────────────────────
-[Latitude]
-public readonly partial record struct WarehouseLatitude;
-
-[Longitude]
-public readonly partial record struct WarehouseLongitude;
-
-[Weight]
-public readonly partial record struct PackageWeight;
-
-[Distance]
-public readonly partial record struct DeliveryDistance;
+var start = new DateOnly(2026, 1, 15);
+var end = new DateOnly(2026, 4, 14);
+AmortizationScheduleCalculator.TryCalculate(1000.00m, start, end, AmortizationMode.Linear, out var slices, out _);
+AmortizationScheduleCalculator.TryCalculateLinear(1000.00m, 3, start, out _, out _);
+AmortizationScheduleCalculator.TryCalculateProportional(1000.00m, start, end, out _, out _);
 ```
 
 ---
-
-## 2. Strongly-Typed Identifiers (`[StrongId<T>]`)
-
-Strongly-typed IDs eliminate accidental transposition of foreign and primary keys:
-
-```csharp
-[StrongId<Guid>]
-public readonly partial record struct AccountId;
-
-[StrongId<long>]
-public readonly partial record struct InvoiceNumber;
-
-[StrongId<string>]
-public readonly partial record struct TenantCode;
-```
-
----
-
-## 3. Composite Value Objects (`[ValueObject]`)
-
-For domain concepts that bundle multiple primitives while maintaining structural value equality:
-
-```csharp
-[ValueObject]
-public readonly partial record struct Address(
-    string Street,
-    string City,
-    CountryCode Country,
-    string PostalCode
-);
-```
-
----
-
-## 4. Bulk Operations on Collections (`PrimitiveCollectionExtensions`)
-
-Safely and efficiently convert raw scalar sequences into validated domain collections:
-
-```csharp
-using EricksonLopez.DomainPrimitives;
-
-var rawEmails = new List<string> { "a@test.com", "b@test.com" };
-
-// Fluent conversion to immutable domain lists
-IReadOnlyList<ContactEmail> validEmails = rawEmails.ToDomainPrimitiveList<ContactEmail, string>();
-
-// Optimized operations over ReadOnlySpan<T>
-ReadOnlySpan<string> span = rawEmails.ToArray();
-ContactEmail[] emailsArray = span.ToDomainPrimitiveArray<ContactEmail, string>();
-```
-
----
-
-## Showcase Reference
-- Executable projects:
-  - [`04-ValueObjects`](file:///d:/DevData/ericksonlopez.dev/dotnet-domain-primitives/samples/OfficialSample/04-ValueObjects/Program.cs)
-  - [`05-StronglyTypedIds`](file:///d:/DevData/ericksonlopez.dev/dotnet-domain-primitives/samples/OfficialSample/05-StronglyTypedIds/Program.cs)
-  - [`13-DomainCollections`](file:///d:/DevData/ericksonlopez.dev/dotnet-domain-primitives/samples/OfficialSample/13-DomainCollections/Program.cs)
+[Previous: Level 02](level-02-full-configuration.md) | [Index](readme.md) | [Next: Level 04 — Advanced Integration](level-04-advanced-integration.md)

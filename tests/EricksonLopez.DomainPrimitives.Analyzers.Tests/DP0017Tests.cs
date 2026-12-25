@@ -7,9 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpAnalyzerTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
-    EricksonLopez.DomainPrimitives.Analyzers.AttributeValidationAnalyzer,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpAnalyzerTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80AnalyzerTest<EricksonLopez.DomainPrimitives.Analyzers.AttributeValidationAnalyzer>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 
@@ -18,7 +16,7 @@ public class DP0017Tests
     private const string DefaultsAttributeCode = RoslynTestSnippets.DefaultsAttributes;
 
     [Fact]
-    public async Task ValidExceptionType_ProducesNoDiagnostics()
+    public async Task DP0017_ValidExceptionType_ProducesNoDiagnostics()
     {
         var testCode = @"
 using System;
@@ -195,7 +193,7 @@ namespace OtherNamespace
     }
 
     [Fact]
-    public async Task DefaultsWithOtherNamedArguments_DoesNotTriggerDP0017()
+    public async Task DP0017_DefaultsWithOtherNamedArguments_DoesNotTriggerDP0017()
     {
         var testCode = @"
 using System;

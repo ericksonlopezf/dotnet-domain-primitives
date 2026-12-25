@@ -6,13 +6,8 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpAnalyzerTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
-    EricksonLopez.DomainPrimitives.Analyzers.ApiReviewAnalyzer,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
-using CSharpCodeFixTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<
-    EricksonLopez.DomainPrimitives.Analyzers.ApiReviewAnalyzer,
-    EricksonLopez.DomainPrimitives.Analyzers.ApiReviewCodeFixProvider,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpAnalyzerTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80AnalyzerTest<EricksonLopez.DomainPrimitives.Analyzers.ApiReviewAnalyzer>;
+using CSharpCodeFixTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80CodeFixTest<EricksonLopez.DomainPrimitives.Analyzers.ApiReviewAnalyzer, EricksonLopez.DomainPrimitives.Analyzers.ApiReviewCodeFixProvider>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 
@@ -102,7 +97,7 @@ public readonly partial record struct UserId
     }
 
     [Fact]
-    public async Task ApiSurfaceBudgetExceeded_TriggersDP0014()
+    public async Task ApiReviewAnalyzer_ApiSurfaceBudgetExceeded_TriggersDP0014()
     {
         var properties = string.Join("\n", Enumerable.Range(1, 26).Select(i => $"    /// <summary>Prop{i}</summary>\n    public string Prop{i} {{ get; set; }}"));
         var testCode = "using EricksonLopez.DomainPrimitives;\r\n" + AttributeCode + @"
@@ -121,7 +116,7 @@ public readonly partial record struct {|DP0014:UserId|}
     }
 
     [Fact]
-    public async Task NonDomainPrimitive_ProducesNoDiagnostics()
+    public async Task ApiReviewAnalyzer_NonDomainPrimitive_ProducesNoDiagnostics()
     {
         var testCode = @"
 public readonly partial record struct PlainStruct
@@ -134,7 +129,7 @@ public readonly partial record struct PlainStruct
     }
 
     [Fact]
-    public async Task OverrideAndNonFactoryMethods_ProduceNoDiagnostics()
+    public async Task OverrideAndNonFactoryMethods_ProduceNoDiagnostics_BehavesAsExpected()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\r\n" + AttributeCode + @"
 [StringPrimitive]
@@ -154,7 +149,7 @@ public readonly partial record struct HelperTest
     }
 
     [Fact]
-    public async Task NumericPrimitive_BudgetBoundaries()
+    public async Task NumericPrimitive_BudgetBoundaries_BehavesAsExpected()
     {
         var methods27 = string.Join("\n", Enumerable.Range(1, 27).Select(i => $"    /// <summary>M{i}</summary>\n    public void M{i}() {{}}"));
         var testCodeExact = "using EricksonLopez.DomainPrimitives;\r\n" + AttributeCode + @"
@@ -178,7 +173,7 @@ public readonly partial record struct {|DP0014:ExceededNum|}
     }
 
     [Fact]
-    public async Task StrongId_BudgetBoundaries()
+    public async Task StrongId_BudgetBoundaries_BehavesAsExpected()
     {
         var methods15 = string.Join("\n", Enumerable.Range(1, 15).Select(i => $"    /// <summary>M{i}</summary>\n    public void M{i}() {{}}"));
         var testCodeExact = "using EricksonLopez.DomainPrimitives;\r\n" + AttributeCode + @"
@@ -202,7 +197,7 @@ public readonly partial record struct {|DP0014:ExceededId|}
     }
 
     [Fact]
-    public async Task DatePrimitive_BudgetBoundaries()
+    public async Task DatePrimitive_BudgetBoundaries_BehavesAsExpected()
     {
         var methods23 = string.Join("\n", Enumerable.Range(1, 23).Select(i => $"    /// <summary>M{i}</summary>\n    public void M{i}() {{}}"));
         var testCodeExact = "using EricksonLopez.DomainPrimitives;\r\n" + AttributeCode + @"
@@ -226,7 +221,7 @@ public readonly partial record struct {|DP0014:ExceededDate|}
     }
 
     [Fact]
-    public async Task ValueObject_BudgetBoundaries()
+    public async Task ValueObject_BudgetBoundaries_BehavesAsExpected()
     {
         // 20 methods + 2 fields = 22 members, budget is 20 + 2 = 22 (Exact)
         var methods20 = string.Join("\n", Enumerable.Range(1, 20).Select(i => $"    /// <summary>M{i}</summary>\n    public void M{i}() {{}}"));
@@ -260,10 +255,10 @@ public readonly partial record struct {|DP0014:ExceededVo|}
     }
 
     [Fact]
-    public async Task SmartEnum_BudgetBoundaries()
+    public async Task SmartEnum_BudgetBoundaries_BehavesAsExpected()
     {
-        // 11 methods + 1 static field (1) + 1 static property (2) = 14 members, budget is 12 + 2 = 14 (Exact)
-        var methods11 = string.Join("\n", Enumerable.Range(1, 11).Select(i => $"    /// <summary>M{i}</summary>\n    public void M{i}() {{}}"));
+        // 12 methods + 1 static field (1) + 1 static property (1) = 14 members, budget is 12 + 2 = 14 (Exact)
+        var methods12 = string.Join("\n", Enumerable.Range(1, 12).Select(i => $"    /// <summary>M{i}</summary>\n    public void M{i}() {{}}"));
         var testCodeExact = "using EricksonLopez.DomainPrimitives;\r\n" + AttributeCode + @"
 [SmartEnum]
 public readonly partial record struct ExactEnum
@@ -272,13 +267,13 @@ public readonly partial record struct ExactEnum
     public static readonly ExactEnum V1 = default;
     /// <summary>V2</summary>
     public static ExactEnum V2 => default;
-" + methods11 + @"
+" + methods12 + @"
 }
 ";
         await new CSharpAnalyzerTest { TestCode = testCodeExact, CompilerDiagnostics = CompilerDiagnostics.None }.RunAsync();
 
-        // 12 methods + 1 static field (1) + 1 static property (2) = 15 members, budget is 12 + 2 = 14 (Exceeded)
-        var methods12 = string.Join("\n", Enumerable.Range(1, 12).Select(i => $"    /// <summary>M{i}</summary>\n    public void M{i}() {{}}"));
+        // 13 methods + 1 static field (1) + 1 static property (1) = 15 members, budget is 12 + 2 = 14 (Exceeded)
+        var methods13 = string.Join("\n", Enumerable.Range(1, 13).Select(i => $"    /// <summary>M{i}</summary>\n    public void M{i}() {{}}"));
         var testCodeExceeded = "using EricksonLopez.DomainPrimitives;\r\n" + AttributeCode + @"
 [SmartEnum]
 public readonly partial record struct {|DP0014:ExceededEnum|}
@@ -287,7 +282,7 @@ public readonly partial record struct {|DP0014:ExceededEnum|}
     public static readonly ExactEnum V1 = default;
     /// <summary>V2</summary>
     public static ExactEnum V2 => default;
-" + methods12 + @"
+" + methods13 + @"
 }
 ";
         await new CSharpAnalyzerTest { TestCode = testCodeExceeded, CompilerDiagnostics = CompilerDiagnostics.None }.RunAsync();
@@ -342,7 +337,7 @@ public readonly partial record struct UserId
     }
 
     [Fact]
-    public async Task NonDomainWith26Props_DoesNotTriggerDP0014()
+    public async Task ApiReviewAnalyzer_NonDomainWith26Props_DoesNotTriggerDP0014()
     {
         var props26 = string.Join("\n", Enumerable.Range(1, 26).Select(i => $"    public string Prop{i} {{ get; set; }}"));
         var testCode = @"
@@ -408,7 +403,7 @@ public readonly partial record struct UserId
     }
 
     [Fact]
-    public async Task MembersInGeneratedFiles_AreIgnoredByAnalyzer()
+    public async Task ApiReviewAnalyzer_MembersInGeneratedFiles_AreIgnoredByAnalyzer()
     {
         var test = new CSharpAnalyzerTest
         {

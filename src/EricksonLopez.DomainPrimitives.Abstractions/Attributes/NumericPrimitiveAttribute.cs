@@ -33,15 +33,11 @@ namespace EricksonLopez.DomainPrimitives;
 /// <typeparam name="TValue">The backing numeric type (e.g., <see cref="int"/>, <see cref="decimal"/>, <see cref="double"/>).</typeparam>
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class NumericPrimitiveAttribute<TValue> : Attribute
-#if NET7_0_OR_GREATER
     where TValue : struct, INumber<TValue>
-#else
-    where TValue : struct
-#endif
 {
     /// <summary>
-    /// Gets the allowed arithmetic operations for this numeric domain primitive.
-    /// Default is <see cref="NumericOperations.None"/>.
+    /// Gets or sets the allowed arithmetic operations for this numeric domain primitive.
     /// </summary>
-    public NumericOperations Operations { get; init; } = NumericOperations.None;
+    /// <value>A bitwise combination of <see cref="NumericOperations"/> flags. The default value is <see cref="NumericOperations.None"/>.</value>
+    public NumericOperations Operations { get; set; } = NumericOperations.None;
 }

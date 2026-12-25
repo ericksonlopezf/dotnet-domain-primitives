@@ -29,19 +29,19 @@ public readonly partial struct CustomerId;
 Domain primitives must never expose public constructors that allow callers to instantiate them without executing validation logic.
 
 ```csharp
-// BAD: Public constructor bypasses factory invariants (Triggers DP0004)
-[StringPrimitive(MinLength = 3, MaxLength = 50)]
-public readonly partial struct Username
-{
-    public Username(string value) => Value = value; // Violates encapsulation
-}
-
 // GOOD: Allow the source generator to emit private constructors.
 // Use Create() for fail-fast exceptions or TryCreate() for non-throwing validation.
 var user = Username.Create("john_doe");
 if (Username.TryCreate(input, out var validatedUser, out var error))
 {
     // Consume validatedUser
+}
+
+// BAD: Public constructor bypasses factory invariants (Triggers DP0004)
+[StringPrimitive(MinLength = 3, MaxLength = 50)]
+public readonly partial struct Username
+{
+    public Username(string value) => Value = value; // Violates encapsulation
 }
 ```
 

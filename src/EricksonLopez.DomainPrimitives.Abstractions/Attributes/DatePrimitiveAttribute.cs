@@ -26,19 +26,22 @@ namespace EricksonLopez.DomainPrimitives;
 public sealed class DatePrimitiveAttribute : Attribute
 {
     /// <summary>
-    /// Gets the backing temporal type. Default: <see cref="DatePrimitiveKind.DateOnly"/>.
+    /// Gets or sets the backing temporal type.
     /// </summary>
-    public DatePrimitiveKind Kind { get; init; } = DatePrimitiveKind.DateOnly;
+    /// <value>One of the <see cref="DatePrimitiveKind"/> values. The default value is <see cref="DatePrimitiveKind.DateOnly"/>.</value>
+    public DatePrimitiveKind Kind { get; set; } = DatePrimitiveKind.DateOnly;
 
     /// <summary>
-    /// Gets a value indicating whether only past dates or times are allowed (before current UTC time).
+    /// Gets or sets a value indicating whether only past dates or times are allowed (strictly before current UTC time).
     /// </summary>
-    public bool PastOnly { get; init; }
+    /// <value><see langword="true"/> to restrict values to the past; otherwise, <see langword="false"/>. The default value is <see langword="false"/>.</value>
+    public bool PastOnly { get; set; }
 
     /// <summary>
-    /// Gets a value indicating whether only future dates or times are allowed (after current UTC time).
+    /// Gets or sets a value indicating whether only future dates or times are allowed (strictly after current UTC time).
     /// </summary>
-    public bool FutureOnly { get; init; }
+    /// <value><see langword="true"/> to restrict values to the future; otherwise, <see langword="false"/>. The default value is <see langword="false"/>.</value>
+    public bool FutureOnly { get; set; }
 }
 
 

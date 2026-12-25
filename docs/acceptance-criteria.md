@@ -2,14 +2,14 @@
 
 > **Version:** 1.0  
 > **Date:** 2026-08-10  
-> **Required by:** AUDIT.md §11.5 · MED-V4-002  
+> **Required by:** Engineering Specification v4.0 §11.5 · MED-V4-002  
 > **Format:** Given/When/Then (BDD-style)
 
 ---
 
 ## Purpose
 
-Per AUDIT.md §11.5, each capability must have formal acceptance criteria in Given/When/Then format.
+Per Engineering Specification v4.0 §11.5, each capability must have formal acceptance criteria in Given/When/Then format.
 This document provides the minimum AC set for the six primitive categories.
 
 ---
@@ -72,10 +72,10 @@ Then result is a valid instance
 And the return value is true
 ```
 
-### AC-SP-07: UTF-8 Span Parse (NET8+)
+### AC-SP-07: UTF-8 Span Parse
 
 ```gherkin
-Given a [StringPrimitive] type running on .NET 8+
+Given a [StringPrimitive] type running on .NET 10
 When a developer calls TryParse("valid"u8, null, out result)
 Then result is a valid instance
 And the return value is true

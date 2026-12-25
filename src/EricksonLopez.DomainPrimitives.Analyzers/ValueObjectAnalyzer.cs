@@ -6,22 +6,28 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using System.Threading.Tasks;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers;
 
 /// <summary>
-/// Enforces immutability on Value Objects by requiring that all
-/// public instance properties declare an <c>init</c> accessor rather than <c>set</c>.
+/// Enforces immutability on Value Objects by requiring <c>init</c> accessors (<c>DP0008</c>) and
+/// prohibiting mutable collection or array property types (<c>DP0018</c>).
 /// </summary>
 /// <remarks>
+/// <para>
 /// Reports <c>DP0008</c> for each public, non-static property on a
 /// <c>[ValueObject]</c> record struct or a type inheriting from <c>ValueObject</c> that declares a mutable <c>set</c> accessor.
 /// Replace <c>set</c> with <c>init</c> (and <c>required</c> in C# 11+) to satisfy the rule.
+/// </para>
+/// <para>
+/// Reports <c>DP0018</c> when a public instance property exposes an array (<c>T[]</c>) or mutable generic collection
+/// such as <c>List&lt;T&gt;</c> or <c>Dictionary&lt;TKey, TValue&gt;</c>. Prefer <c>ImmutableArray&lt;T&gt;</c> or read-only interfaces.
+/// </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
@@ -35,14 +41,14 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        
+
         context.RegisterSyntaxNodeAction(AnalyzePropertyDeclaration, SyntaxKind.PropertyDeclaration);
     }
 
     internal void AnalyzePropertyDeclaration(SyntaxNodeAnalysisContext context)
     {
         var propertyDecl = (PropertyDeclarationSyntax)context.Node;
-        
+
         // Find containing type
         var parentType = propertyDecl.FirstAncestorOrSelf<TypeDeclarationSyntax>();
         if (parentType == null)

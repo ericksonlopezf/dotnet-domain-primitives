@@ -11,9 +11,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpAnalyzerTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
-    EricksonLopez.DomainPrimitives.Analyzers.AttributeValidationAnalyzer,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpAnalyzerTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80AnalyzerTest<EricksonLopez.DomainPrimitives.Analyzers.AttributeValidationAnalyzer>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 
@@ -22,7 +20,7 @@ public class DP0004_DP0005_DP0006Tests
     private const string AttributeCode = RoslynTestSnippets.AllAttributes;
 
     [Fact]
-    public async Task InvalidRegex_TriggersDP0004()
+    public async Task DP0004_DP0005_DP0006_InvalidRegex_TriggersDP0004()
     {
         var testCode = @"
 using EricksonLopez.DomainPrimitives.Validation;
@@ -42,7 +40,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task ValidRegex_DoesNotTriggerDP0004()
+    public async Task DP0004_DP0005_DP0006_ValidRegex_DoesNotTriggerDP0004()
     {
         var testCode = @"
 
@@ -56,7 +54,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task ConflictingNormalization_TriggersDP0005()
+    public async Task DP0004_DP0005_DP0006_ConflictingNormalization_TriggersDP0005()
     {
         var testCode = @"
 using EricksonLopez.DomainPrimitives.Normalization;
@@ -71,7 +69,7 @@ public readonly partial record struct {|DP0005:UserId|} { }
     }
 
     [Fact]
-    public async Task InvalidBounds_TriggersDP0006()
+    public async Task DP0004_DP0005_DP0006_InvalidBounds_TriggersDP0006()
     {
         var testCode = @"
 
@@ -237,7 +235,7 @@ public readonly partial record struct ValidRangeStringId { }
     }
 
     [Fact]
-    public async Task ZeroArgumentAttributes_DoNotThrowOrTriggerDiagnostics()
+    public async Task DP0004_DP0005_DP0006_ZeroArgumentAttributes_DoNotThrowOrTriggerDiagnostics()
     {
         var testCode = @"
 

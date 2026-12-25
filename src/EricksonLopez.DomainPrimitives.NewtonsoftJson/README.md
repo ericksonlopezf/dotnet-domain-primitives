@@ -1,27 +1,40 @@
 # EricksonLopez.DomainPrimitives.NewtonsoftJson
 
-[LEGACY COMPATIBILITY] Newtonsoft.Json (Json.NET) converters and contract resolver for `EricksonLopez.DomainPrimitives`.
+Legacy compatibility `Newtonsoft.Json` converters and contract resolver for `EricksonLopez.DomainPrimitives` (`IsAotCompatible=false`, `IsTrimmable=false`). For Native AOT and modern `.NET 10` services, use the source-generated `System.Text.Json` converters bundled in `EricksonLopez.DomainPrimitives`.
 
-## ⚠️ Native AOT & Trimming Incompatibility Notice
+> **Full Ecosystem Documentation:** [Repository README](https://github.com/ericksonlopezf/dotnet-domain-primitives#readme) | [Official Docs](https://github.com/ericksonlopezf/dotnet-domain-primitives/tree/main/docs) | [Web Portal](https://ericksonlopez.dev/domain-primitives)
 
 > [!WARNING]
-> **This package is NOT compatible with Native AOT or Trimming.**  
-> `Newtonsoft.Json` (Json.NET) relies heavily on dynamic runtime reflection and runtime code generation, which triggers linker warnings (`IL2026`, `IL3050`) and runtime crashes when compiled under `<PublishAot>true</PublishAot>`.
-> 
-> For Native AOT, trimming, high-performance microservices, and modern .NET applications, use the core `EricksonLopez.DomainPrimitives` package which provides zero-allocation, source-generated `System.Text.Json` converters out of the box with 100% Native AOT compatibility.
+> **Native AOT & Trimming Incompatibility:** `Newtonsoft.Json` and this compatibility package rely on runtime reflection (`[RequiresDynamicCode]`, `IsAotCompatible=false`). See [ADR-026](https://github.com/ericksonlopezf/dotnet-domain-primitives/blob/main/docs/adr/adr-026-newtonsoft-json-gap-plan.md).
 
-## Usage
+## Installation
 
-This package is intended exclusively for legacy applications or integrations that still require `Newtonsoft.Json`:
+```bash
+dotnet add package EricksonLopez.DomainPrimitives.NewtonsoftJson
+```
+
+## Quick Start
 
 ```csharp
-using Newtonsoft.Json;
+using EricksonLopez.DomainPrimitives;
 using EricksonLopez.DomainPrimitives.NewtonsoftJson;
+using Newtonsoft.Json;
 
-var settings = new JsonSerializerSettings
-{
-    Converters = { new DomainPrimitiveJsonConverter() }
-};
+var settings = new JsonSerializerSettings().AddDomainPrimitives();
 
-string json = JsonConvert.SerializeObject(myPrimitive, settings);
+CustomerEmail email = CustomerEmail.Create("user@example.com");
+string json = JsonConvert.SerializeObject(email, settings);
+CustomerEmail? restored = JsonConvert.DeserializeObject<CustomerEmail>(json, settings);
+
+[Email]
+public readonly partial record struct CustomerEmail;
 ```
+
+## Key Types & Capabilities
+
+| Type / Extension | Responsibility | Native AOT |
+|---|---|:---:|
+| `NewtonsoftJsonExtensions.AddDomainPrimitives(...)` | Registers `DomainPrimitiveUniversalNewtonsoftJsonConverter` on `JsonSerializerSettings` or `JsonSerializer` | ❌ |
+| `DomainPrimitiveUniversalNewtonsoftJsonConverter` | Reflection-based `JsonConverter` handling all `IDomainPrimitive<TSelf, TValue>` types via `TryCreate` / `Value` | ❌ |
+| `DomainPrimitiveNewtonsoftJsonConverter<TPrimitive, TValue>` | Typed `JsonConverter<TPrimitive>` for explicit converter registration | ❌ |
+| `DomainPrimitivesContractResolver` | `DefaultContractResolver` automatically binding `DomainPrimitiveNewtonsoftJsonConverter<,>` for primitive types | ❌ |

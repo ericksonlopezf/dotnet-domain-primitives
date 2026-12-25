@@ -1,10 +1,15 @@
 <Project>
   <PropertyGroup Condition="'$(IsRoslynComponent)' == 'true'">
     <IncludeSymbols>false</IncludeSymbols>
-    <!-- Source generators and analyzers are compile-time-only tools.
-         Exclude them from Sonar CPD: their code is template-driven and
-         structurally similar across generators by design, not by negligence. -->
-    <SonarQubeExclude>true</SonarQubeExclude>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(SignAssembly)' != 'true'">
+    <PublicSign>false</PublicSign>
+  </PropertyGroup>
+  <ItemGroup Condition="$(MSBuildProjectDirectory.Contains('src')) and Exists('$(MSBuildProjectDirectory)\$(TargetFramework)\PublicAPI.Shipped.txt')">
+    <AdditionalFiles Remove="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Remove="PublicAPI.Unshipped.txt" />
+    <AdditionalFiles Include="$(TargetFramework)\PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="$(TargetFramework)\PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 </Project>
 

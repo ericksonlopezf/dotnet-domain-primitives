@@ -14,73 +14,23 @@ namespace EricksonLopez.DomainPrimitives.Generators;
 [Generator(LanguageNames.CSharp)]
 internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
 {
-    // FQN array for all 16 numeric-primitive trigger attributes.
-    private static readonly string[] TriggerFqns =
-    [
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.NumericPrimitiveFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.MoneyFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.PercentageFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.LatitudeFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.LongitudeFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.AgeFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.WeightFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.HeightFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.DistanceFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.TemperatureFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.ScoreFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.QuantityFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.PriceFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.TaxRateFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.DiscountFqn,
-        EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.RatingFqn,
-    ];
-
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // TD-014: ForAttributeWithMetadataName with merged+deduplicated pattern.
-        // Prevents duplicate hintName when a type carries [NumericPrimitive<T>] AND [Money].
-        IncrementalValuesProvider<NumericPrimitiveTypeInfo?> merged = context.SyntaxProvider
-            .ForAttributeWithMetadataName(
-                TriggerFqns[0],
-                predicate: static (node, ct) => EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.IsReadonlyRecordStruct(node, ct),
-                transform: static (ctx, ct) => ExtractTypeInfo(ctx.SemanticModel, (RecordDeclarationSyntax)ctx.TargetNode, ct));
-
-        for (int i = 1; i < TriggerFqns.Length; i++)
-        {
-            var fqn = TriggerFqns[i];
-            var additional = context.SyntaxProvider
-                .ForAttributeWithMetadataName(
-                    fqn,
-                    predicate: static (node, ct) => EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.IsReadonlyRecordStruct(node, ct),
-                    transform: static (ctx, ct) => ExtractTypeInfo(ctx.SemanticModel, (RecordDeclarationSyntax)ctx.TargetNode, ct));
-            merged = merged.Collect().Combine(additional.Collect())
-                .SelectMany(static (pair, _) =>
-                {
-                    var list = new List<NumericPrimitiveTypeInfo?>(pair.Left.Length + pair.Right.Length);
-                    list.AddRange(pair.Left);
-                    list.AddRange(pair.Right);
-                    return list;
-                });
-        }
-
-        var deduped = merged
+        var provider = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (node, ct) =>
+                    EricksonLopez.DomainPrimitives.Generators.Shared.GeneratorShared.IsReadonlyRecordStruct(node, ct) &&
+                    ((RecordDeclarationSyntax)node).AttributeLists.Count > 0,
+                transform: static (ctx, ct) =>
+                    ExtractTypeInfo(ctx.SemanticModel, (RecordDeclarationSyntax)ctx.Node, ct))
             .Where(static info => info is not null)
-            .Select(static (info, _) => info!)
-            .Collect()
-            .SelectMany(static (all, _) =>
-            {
-                var seen = new HashSet<string>();
-                var result = new List<NumericPrimitiveTypeInfo>();
-                foreach (var info in all)
-                    if (seen.Add($"{info.Namespace}.{info.TypeName}"))
-                        result.Add(info);
-                return result;
-            });
+            .Select(static (info, _) => info!);
 
-        context.RegisterSourceOutput(deduped, static (spc, info) =>
+        context.RegisterSourceOutput(provider, static (spc, info) =>
         {
             var source = GenerateNumericPrimitive(info);
-            spc.AddSource($"{info.TypeName}.g.cs", source);
+            var hintName = EricksonLopez.DomainPrimitives.Internal.GeneratorSharedCatalog.BuildHintName(info.Namespace, info.ContainingTypes.Values, info.TypeName);
+            spc.AddSource(hintName, source);
         });
     }
 
@@ -103,10 +53,20 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         bool allowScalarMultiplication = false;
         bool allowScalarDivision = false;
         bool allowNegation = false;
+        var customValidators = ImmutableArray.CreateBuilder<string>();
 
         foreach (var attr in attributes)
         {
             var attrName = attr.AttributeClass?.Name;
+            if (attr.AttributeClass is { IsGenericType: true } customAc &&
+                customAc.OriginalDefinition.Name == "CustomValidatorAttribute")
+            {
+                var attrNs = attr.AttributeClass?.ContainingNamespace?.ToDisplayString();
+                if (attrNs != null && attrNs.StartsWith("EricksonLopez.DomainPrimitives", StringComparison.Ordinal) && customAc.TypeArguments.Length > 0)
+                {
+                    customValidators.Add(customAc.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+                }
+            }
             if (attrName == "MoneyAttribute") domainShortcut = "Money";
             else if (attrName == "PercentageAttribute") domainShortcut = "Percentage";
             else if (attrName == "LatitudeAttribute") domainShortcut = "Latitude";
@@ -126,6 +86,8 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
                      ac.OriginalDefinition.Name == "NumericPrimitiveAttribute")
             {
                 backingTypeName = GeneratorHelpers.ResolveSpecialType(ac.TypeArguments[0]);
+                if (backingTypeName == "System.Half")
+                    backingTypeName = "global::System.Half";
 
                 foreach (var named in attr.NamedArguments)
                 {
@@ -150,27 +112,40 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         bool rangeMaxExclusive = false;
         string? rangeStringMin = null;
         string? rangeStringMax = null;
+        string? rangeErrorCode = null;
+        string? rangeErrorMessage = null;
 
         foreach (var attr in attributes)
         {
             var attrName = attr.AttributeClass?.Name;
-            if (attrName is "RangeAttribute" or "PrimitiveRangeAttribute" )
+            if (attrName is "RangeAttribute" or "PrimitiveRangeAttribute")
             {
                 if (attr.ConstructorArguments.Length >= 2)
                 {
                     if (attr.ConstructorArguments[0].Type?.SpecialType == SpecialType.System_String)
                     {
-                        rangeStringMin = attr.ConstructorArguments[0].Value as string;
-                        rangeStringMax = attr.ConstructorArguments[1].Value as string;
+                        rangeStringMin = SanitizeNumericLiteral(attr.ConstructorArguments[0].Value as string);
+                        rangeStringMax = SanitizeNumericLiteral(attr.ConstructorArguments[1].Value as string);
                     }
                     else
                     {
                         try
                         {
-                            if (attr.ConstructorArguments[0].Value is not null)
-                                rangeMin = Convert.ToDouble(attr.ConstructorArguments[0].Value, System.Globalization.CultureInfo.InvariantCulture);
-                            if (attr.ConstructorArguments[1].Value is not null)
-                                rangeMax = Convert.ToDouble(attr.ConstructorArguments[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                            var v0 = attr.ConstructorArguments[0].Value;
+                            var v1 = attr.ConstructorArguments[1].Value;
+                            if (v0 is long l0 && (l0 == long.MinValue || l0 == long.MaxValue || Math.Abs(l0) > 9007199254740992L))
+                                rangeStringMin = l0.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            else if (v0 is ulong ul0 && ul0 > 9007199254740992UL)
+                                rangeStringMin = ul0.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            else if (v0 is not null)
+                                rangeMin = Convert.ToDouble(v0, System.Globalization.CultureInfo.InvariantCulture);
+
+                            if (v1 is long l1 && (l1 == long.MinValue || l1 == long.MaxValue || Math.Abs(l1) > 9007199254740992L))
+                                rangeStringMax = l1.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            else if (v1 is ulong ul1 && ul1 > 9007199254740992UL)
+                                rangeStringMax = ul1.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            else if (v1 is not null)
+                                rangeMax = Convert.ToDouble(v1, System.Globalization.CultureInfo.InvariantCulture);
                         }
                         catch
                         {
@@ -182,8 +157,10 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
                 {
                     if (named.Key == "MinExclusive" && named.Value.Value is bool me) rangeMinExclusive = me;
                     if (named.Key == "MaxExclusive" && named.Value.Value is bool mx) rangeMaxExclusive = mx;
-                    if (named.Key == "StringMin" && named.Value.Value is string smn) rangeStringMin = smn;
-                    if (named.Key == "StringMax" && named.Value.Value is string smx) rangeStringMax = smx;
+                    if (named.Key == "StringMin" && named.Value.Value is string smn) rangeStringMin = SanitizeNumericLiteral(smn);
+                    if (named.Key == "StringMax" && named.Value.Value is string smx) rangeStringMax = SanitizeNumericLiteral(smx);
+                    if (named.Key == "ErrorCode" && named.Value.Value is string rec) rangeErrorCode = rec;
+                    if (named.Key == "ErrorMessage" && named.Value.Value is string rem) rangeErrorMessage = rem;
                 }
             }
         }
@@ -277,29 +254,181 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
             rangeMax ??= max;
             scale = scaleVal;
         }
-        else if (domainShortcut is "Weight" or "Height" or "Distance" or "Temperature" or "Score" or "Quantity")
-        {
-            backingTypeName ??= "double";
-        }
-        else if (domainShortcut is "Price" or "TaxRate" or "Discount")
+        else if (domainShortcut == "Price")
         {
             backingTypeName ??= "decimal";
+            allowAddition = true;
+            allowSubtraction = true;
+            double min = 0, max = double.MaxValue;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "PriceAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
+        }
+        else if (domainShortcut == "TaxRate")
+        {
+            backingTypeName ??= "decimal";
+            double min = 0, max = 100;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "TaxRateAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
+        }
+        else if (domainShortcut == "Discount")
+        {
+            backingTypeName ??= "decimal";
+            double min = 0, max = 100;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "DiscountAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
+        }
+        else if (domainShortcut == "Score")
+        {
+            backingTypeName ??= "int";
+            double min = 0, max = 100;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "ScoreAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
+        }
+        else if (domainShortcut == "Quantity")
+        {
+            backingTypeName ??= "int";
+            allowAddition = true;
+            allowSubtraction = true;
+            double min = 0, max = int.MaxValue;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "QuantityAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
+        }
+        else if (domainShortcut == "Weight")
+        {
+            backingTypeName ??= "double";
+            double min = 0, max = 1000;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "WeightAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
+        }
+        else if (domainShortcut == "Height")
+        {
+            backingTypeName ??= "double";
+            double min = 0, max = 300;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "HeightAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
+        }
+        else if (domainShortcut == "Distance")
+        {
+            backingTypeName ??= "double";
+            double min = 0, max = double.MaxValue;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "DistanceAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
+        }
+        else if (domainShortcut == "Temperature")
+        {
+            backingTypeName ??= "double";
+            double min = -273.15, max = double.MaxValue;
+            foreach (var attr in attributes)
+            {
+                if (attr.AttributeClass?.Name == "TemperatureAttribute")
+                {
+                    foreach (var named in attr.NamedArguments)
+                    {
+                        if (named.Key == "Min" && named.Value.Value is not null) min = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                        if (named.Key == "Max" && named.Value.Value is not null) max = Convert.ToDouble(named.Value.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            rangeMin ??= min;
+            rangeMax ??= max;
         }
 
         if (backingTypeName is null) return null;
 
-        var containingType = typeSymbol.ContainingType;
-        var containingList = new List<string>();
-        while (containingType is not null)
-        {
-            containingList.Insert(0, containingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
-            containingType = containingType.ContainingType;
-        }
+        var containingList = EricksonLopez.DomainPrimitives.Internal.GeneratorSharedCatalog.ExtractContainingTypeDeclarations(typeSymbol);
 
         var defaults = GeneratorHelpers.ExtractAssemblyDefaults(semanticModel.Compilation);
 
         return new NumericPrimitiveTypeInfo(
-            Namespace: typeSymbol.ContainingNamespace.ToDisplayString(),
+            Namespace: typeSymbol.ContainingNamespace.IsGlobalNamespace ? string.Empty : typeSymbol.ContainingNamespace.ToDisplayString(),
             TypeName: typeSymbol.Name,
             BackingTypeName: backingTypeName,
             Accessibility: typeSymbol.DeclaredAccessibility switch
@@ -311,7 +440,7 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
                 Accessibility.ProtectedAndInternal => "private protected",
                 _ => "public"
             },
-            ContainingTypes: new EquatableArray<string>(containingList.ToImmutableArray()),
+            ContainingTypes: new EquatableArray<string>(containingList),
             AllowAddition: allowAddition,
             AllowSubtraction: allowSubtraction,
             AllowScalarMultiplication: allowScalarMultiplication,
@@ -325,7 +454,10 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
             Scale: scale,
             RangeStringMin: rangeStringMin,
             RangeStringMax: rangeStringMax,
-            CustomExceptionType: defaults.ExceptionTypeFullName);
+            CustomExceptionType: defaults.ExceptionTypeFullName,
+            CustomValidators: new EquatableArray<string>(customValidators.ToImmutable()),
+            RangeErrorCode: rangeErrorCode,
+            RangeErrorMessage: rangeErrorMessage);
     }
 
 
@@ -334,23 +466,24 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
     {
         var sb = new SourceBuilder();
 
-        sb.AppendLine("// <auto-generated/>");
-        sb.AppendLine("#pragma warning disable");
+        sb.AppendLine("// <auto-generated />");
         sb.AppendLine("#nullable enable");
         sb.AppendLine();
-        sb.AppendLine("using System;");
-        sb.AppendLine("using System.ComponentModel;");
-        sb.AppendLine("using System.Diagnostics.CodeAnalysis;");
-        sb.AppendLine("using System.Globalization;");
-        sb.AppendLine("using System.Runtime.CompilerServices;");
-        sb.AppendLine("using EricksonLopez.DomainPrimitives;");
-        sb.AppendLine("using EricksonLopez.DomainPrimitives.Validation;");
-        sb.AppendLine();
 
-        sb.AppendLine($"namespace {info.Namespace};");
-        sb.AppendLine();
+        if (!string.IsNullOrEmpty(info.Namespace))
+        {
+            sb.AppendLine($"namespace {info.Namespace};");
+            sb.AppendLine();
+        }
+
+        foreach (var containing in info.ContainingTypes.Values)
+        {
+            sb.AppendLine(EricksonLopez.DomainPrimitives.Internal.GeneratorSharedCatalog.FormatContainingDeclarationLine(containing));
+            sb.OpenBrace();
+        }
 
 
+        sb.AppendLine("[global::System.CodeDom.Compiler.GeneratedCode(\"EricksonLopez.DomainPrimitives.Generators\", \"4.0.0\")]");
         sb.AppendLine($"[global::System.Text.Json.Serialization.JsonConverter(typeof({info.TypeName}JsonConverter))]");
         sb.AppendLine($"[global::System.ComponentModel.TypeConverter(typeof({info.TypeName}TypeConverter))]");
         sb.AppendLine($"[global::System.Diagnostics.DebuggerDisplay(\"{{{info.TypeName}}}({{IsDefault ? \\\"<default>\\\" : _value}})\")]");
@@ -360,27 +493,34 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine("[global::System.Diagnostics.DebuggerStepThrough]");
         sb.AppendLine($"{info.Accessibility} readonly partial record struct {info.TypeName} :");
         sb.IncreaseIndent();
-        sb.AppendLine($"IDomainPrimitive<{info.TypeName}, {info.BackingTypeName}>,");
-        sb.AppendLine($"IParsable<{info.TypeName}>,");
-        sb.AppendLine($"ISpanParsable<{info.TypeName}>,");
+        sb.AppendLine($"global::EricksonLopez.DomainPrimitives.IDomainPrimitive<{info.TypeName}, {info.BackingTypeName}>,");
+        sb.AppendLine($"global::System.IParsable<{info.TypeName}>,");
+        sb.AppendLine($"global::System.ISpanParsable<{info.TypeName}>,");
         sb.AppendLine("#if NET8_0_OR_GREATER");
-        sb.AppendLine($"IUtf8SpanParsable<{info.TypeName}>,");
+        sb.AppendLine($"global::System.IUtf8SpanParsable<{info.TypeName}>,");
         sb.AppendLine("#endif");
-        sb.AppendLine("IFormattable,");
-        sb.AppendLine("ISpanFormattable,");
+        sb.AppendLine("global::System.IFormattable,");
+        sb.AppendLine("global::System.ISpanFormattable,");
         sb.AppendLine("#if NET8_0_OR_GREATER");
-        sb.AppendLine("IUtf8SpanFormattable,");
+        sb.AppendLine("global::System.IUtf8SpanFormattable,");
         sb.AppendLine("#endif");
-        sb.AppendLine($"IComparable<{info.TypeName}>,");
-        sb.AppendLine("IComparable,");
-        sb.AppendLine($"System.Numerics.IEqualityOperators<{info.TypeName}, {info.TypeName}, bool>,");
-        sb.Append($"System.Numerics.IComparisonOperators<{info.TypeName}, {info.TypeName}, bool>");
-        if (info.AllowAddition) sb.Append($",\n    System.Numerics.IAdditionOperators<{info.TypeName}, {info.TypeName}, {info.TypeName}>");
-        if (info.AllowSubtraction) sb.Append($",\n    System.Numerics.ISubtractionOperators<{info.TypeName}, {info.TypeName}, {info.TypeName}>");
-        if (info.AllowScalarMultiplication) sb.Append($",\n    System.Numerics.IMultiplyOperators<{info.TypeName}, {info.BackingTypeName}, {info.TypeName}>");
-        if (info.AllowScalarDivision) sb.Append($",\n    System.Numerics.IDivisionOperators<{info.TypeName}, {info.BackingTypeName}, {info.TypeName}>");
-        if (info.AllowNegation) sb.Append($",\n    System.Numerics.IUnaryNegationOperators<{info.TypeName}, {info.TypeName}>");
-        sb.AppendLine();
+        sb.AppendLine($"global::System.IComparable<{info.TypeName}>,");
+        sb.AppendLine("global::System.IComparable,");
+        var opInterfaces = new List<string>
+        {
+            $"global::System.Numerics.IEqualityOperators<{info.TypeName}, {info.TypeName}, bool>",
+            $"global::System.Numerics.IComparisonOperators<{info.TypeName}, {info.TypeName}, bool>"
+        };
+        if (info.AllowAddition) opInterfaces.Add($"global::System.Numerics.IAdditionOperators<{info.TypeName}, {info.TypeName}, {info.TypeName}>");
+        if (info.AllowSubtraction) opInterfaces.Add($"global::System.Numerics.ISubtractionOperators<{info.TypeName}, {info.TypeName}, {info.TypeName}>");
+        if (info.AllowScalarMultiplication) opInterfaces.Add($"global::System.Numerics.IMultiplyOperators<{info.TypeName}, {info.BackingTypeName}, {info.TypeName}>");
+        if (info.AllowScalarDivision) opInterfaces.Add($"global::System.Numerics.IDivisionOperators<{info.TypeName}, {info.BackingTypeName}, {info.TypeName}>");
+        if (info.AllowNegation) opInterfaces.Add($"global::System.Numerics.IUnaryNegationOperators<{info.TypeName}, {info.TypeName}>");
+        for (int i = 0; i < opInterfaces.Count; i++)
+        {
+            string suffix = i < opInterfaces.Count - 1 ? "," : string.Empty;
+            sb.AppendLine(opInterfaces[i] + suffix);
+        }
         sb.DecreaseIndent();
         sb.OpenBrace();
 
@@ -389,16 +529,17 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine("private readonly bool _isInitialized;");
         sb.AppendLine();
 
-        sb.AppendLine("/// <summary>Returns true if this instance was created via default(T) rather than via Create().</summary>");
+        sb.AppendLine("/// <summary>Gets a value indicating whether this instance was created via <see langword=\"default\"/> rather than a factory method.</summary>");
         sb.AppendLine($"public bool IsDefault => !_isInitialized;");
         sb.AppendLine();
-        sb.AppendLine("/// <summary>The underlying primitive value.</summary>");
+        sb.AppendLine($"/// <summary>Gets the underlying validated <c>{info.BackingTypeName.Replace("global::", "")}</c> value.</summary>");
+        sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\">The instance is the uninitialized <see langword=\"default\"/> value.</exception>");
         sb.AppendLine($"public {info.BackingTypeName} Value");
         sb.OpenBrace();
-        sb.AppendLine("[MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        sb.AppendLine("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         sb.AppendLine("get");
         sb.OpenBrace();
-        sb.AppendLine($"if (IsDefault) throw new InvalidOperationException($\"Value accessed on a default instance of {info.TypeName}. Check IsDefault before accessing Value.\");");
+        sb.AppendLine($"if (IsDefault) throw new global::System.InvalidOperationException($\"Value accessed on a default instance of {info.TypeName}. Check IsDefault before accessing Value.\");");
         sb.AppendLine("return _value;");
         sb.CloseBrace();
         sb.CloseBrace();
@@ -409,11 +550,14 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine();
 
         // Error Constants
-        sb.AppendLine("/// <summary>Canonical error codes for this primitive.</summary>");
+        sb.AppendLine($"/// <summary>Defines canonical validation error codes for <see cref=\"{info.TypeName}\"/>.</summary>");
         sb.AppendLine("public static class Errors");
         sb.OpenBrace();
+        sb.AppendLine("/// <summary>Error code emitted when a required input value is <see langword=\"null\"/>.</summary>");
         sb.AppendLine("public const string NullInput = \"NULL_INPUT\";");
+        sb.AppendLine("/// <summary>Error code emitted when the numeric value falls outside the configured range bounds.</summary>");
         sb.AppendLine("public const string Range = \"RANGE\";");
+        sb.AppendLine("/// <summary>Error code emitted when a custom domain invariant fails.</summary>");
         sb.AppendLine("public const string Invariant = \"INVARIANT\";");
         sb.CloseBrace();
         sb.AppendLine();
@@ -444,6 +588,11 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         GeneratorHelpers.GenerateJsonConverter(sb, info.TypeName, info.BackingTypeName);
         sb.CloseBrace();
 
+        foreach (var _ in info.ContainingTypes.Values)
+        {
+            sb.CloseBrace();
+        }
+
         return sb.ToString();
     }
 
@@ -452,7 +601,7 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine("// ─── Validation ─────────────────────────────────────────────────");
         sb.AppendLine();
 
-        sb.AppendLine("[MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        sb.AppendLine("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         sb.AppendLine($"private static void Validate({info.BackingTypeName} value)");
         sb.OpenBrace();
         sb.AppendLine($"var error = TryValidate(value);");
@@ -464,13 +613,13 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         }
         else
         {
-            sb.AppendLine($"throw new DomainPrimitiveValidationException(error);");
+            sb.AppendLine($"throw new global::EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException(error);");
         }
         sb.CloseBrace();
         sb.CloseBrace();
         sb.AppendLine();
 
-        sb.AppendLine("[MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        sb.AppendLine("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         sb.AppendLine($"private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate({info.BackingTypeName} value)");
         sb.OpenBrace();
 
@@ -488,24 +637,39 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
             sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"{info.TypeName} cannot be NaN or Infinity.\");");
             sb.DecreaseIndent();
         }
+        else if (info.BackingTypeName is "Half" or "System.Half" or "global::System.Half")
+        {
+            sb.AppendLine("if (global::System.Half.IsNaN(value) || global::System.Half.IsInfinity(value))");
+            sb.IncreaseIndent();
+            sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"{info.TypeName} cannot be NaN or Infinity.\");");
+            sb.DecreaseIndent();
+        }
+
+        var rangeCodeLit = Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(info.RangeErrorCode ?? "RANGE", quote: true);
+        var customRangeMsgLit = info.RangeErrorMessage is not null
+            ? Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(info.RangeErrorMessage, quote: true)
+            : null;
 
         if (info.RangeStringMin is not null)
         {
             var op = info.RangeMinExclusive ? "<=" : "<";
             var msg = info.RangeMinExclusive ? "greater than" : "at least";
-            var literal = info.BackingTypeName == "decimal" ? $"{info.RangeStringMin}m" : info.RangeStringMin;
+            var literal = FormatStringBoundLiteral(info.RangeStringMin, info.BackingTypeName);
+            var errMsgExpr = customRangeMsgLit ?? $"$\"{info.TypeName} must be {msg} {info.RangeStringMin}. Got {{value}}.\"";
             sb.AppendLine($"if (value {op} {literal})");
             sb.IncreaseIndent();
-            sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"{info.TypeName} must be {msg} {info.RangeStringMin}. Got {{value}}.\");");
+            sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError({rangeCodeLit}, {errMsgExpr});");
             sb.DecreaseIndent();
         }
         else if (info.RangeMin.HasValue)
         {
             var op = info.RangeMinExclusive ? "<=" : "<";
             var msg = info.RangeMinExclusive ? "greater than" : "at least";
-            sb.AppendLine($"if (value {op} ({info.BackingTypeName}){info.RangeMin.Value})");
+            var minInv = FormatInvariantDouble(info.RangeMin.Value);
+            var errMsgExpr = customRangeMsgLit ?? $"$\"{info.TypeName} must be {msg} {minInv}. Got {{value}}.\"";
+            sb.AppendLine($"if (value {op} ({info.BackingTypeName}){minInv})");
             sb.IncreaseIndent();
-            sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"{info.TypeName} must be {msg} {info.RangeMin.Value}. Got {{value}}.\");");
+            sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError({rangeCodeLit}, {errMsgExpr});");
             sb.DecreaseIndent();
         }
 
@@ -513,19 +677,17 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         {
             var op = info.RangeMaxExclusive ? ">=" : ">";
             var msg = info.RangeMaxExclusive ? "less than" : "at most";
-            var literal = info.BackingTypeName == "decimal" ? $"{info.RangeStringMax}m" : info.RangeStringMax;
+            var literal = FormatStringBoundLiteral(info.RangeStringMax, info.BackingTypeName);
+            var errMsgExpr = customRangeMsgLit ?? $"$\"{info.TypeName} must be {msg} {info.RangeStringMax}. Got {{value}}.\"";
             sb.AppendLine($"if (value {op} {literal})");
             sb.IncreaseIndent();
-            sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"{info.TypeName} must be {msg} {info.RangeStringMax}. Got {{value}}.\");");
+            sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError({rangeCodeLit}, {errMsgExpr});");
             sb.DecreaseIndent();
         }
         else if (info.RangeMax.HasValue && info.RangeMax.Value != double.MaxValue)
         {
             var op = info.RangeMaxExclusive ? ">=" : ">";
             var msg = info.RangeMaxExclusive ? "less than" : "at most";
-            // HIGH-05: Guard against decimal overflow. double.MaxValue (~1.8e308) is not representable
-            // as decimal (max ~7.92e28). If the user specified a Max value that overflows decimal,
-            // skip the upper-bound check entirely — no valid decimal value can ever exceed it.
             const double decimalMaxAsDouble = 7.922816251426434e+28; // (double)decimal.MaxValue
             if (info.BackingTypeName == "decimal" && info.RangeMax.Value > decimalMaxAsDouble)
             {
@@ -533,9 +695,11 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
             }
             else
             {
-                sb.AppendLine($"if (value {op} ({info.BackingTypeName}){info.RangeMax.Value})");
+                var maxInv = FormatInvariantDouble(info.RangeMax.Value);
+                var errMsgExpr = customRangeMsgLit ?? $"$\"{info.TypeName} must be {msg} {maxInv}. Got {{value}}.\"";
+                sb.AppendLine($"if (value {op} ({info.BackingTypeName}){maxInv})");
                 sb.IncreaseIndent();
-                sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"{info.TypeName} must be {msg} {info.RangeMax.Value}. Got {{value}}.\");");
+                sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError({rangeCodeLit}, {errMsgExpr});");
                 sb.DecreaseIndent();
             }
         }
@@ -545,15 +709,26 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         {
             if (info.BackingTypeName == "decimal")
             {
-                sb.AppendLine($"if (Math.Round(value, {info.Scale.Value}) != value)");
+                sb.AppendLine($"if (global::System.Math.Round(value, {info.Scale.Value}) != value)");
             }
             else
             {
-                sb.AppendLine($"if (Math.Round((double)value, {info.Scale.Value}) != (double)value)");
+                sb.AppendLine($"if (global::System.Math.Round((double)value, {info.Scale.Value}) != (double)value)");
             }
             sb.IncreaseIndent();
             sb.AppendLine($"return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", $\"{info.TypeName} must have at most {info.Scale.Value} decimal place(s).\");");
             sb.DecreaseIndent();
+        }
+
+        foreach (var validator in info.CustomValidators)
+        {
+            sb.OpenBrace();
+            sb.AppendLine($"var customError = {validator}.Validate(value);");
+            sb.AppendLine("if (customError.IsError)");
+            sb.IncreaseIndent();
+            sb.AppendLine("return customError;");
+            sb.DecreaseIndent();
+            sb.CloseBrace();
         }
 
         sb.AppendLine("return global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;");
@@ -566,7 +741,14 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine("// ─── Factory Methods ─────────────────────────────────────────────");
         sb.AppendLine();
 
-        sb.AppendLine("[MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        var createExceptionType = !string.IsNullOrEmpty(info.CustomExceptionType)
+            ? (info.CustomExceptionType!.StartsWith("global::", StringComparison.Ordinal) ? info.CustomExceptionType : $"global::{info.CustomExceptionType}")
+            : "global::EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException";
+        sb.AppendLine($"/// <summary>Creates a validated <see cref=\"{info.TypeName}\"/> instance from <paramref name=\"value\"/>.</summary>");
+        sb.AppendLine("/// <param name=\"value\">The raw numeric value to validate.</param>");
+        sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> wrapping <paramref name=\"value\"/>.</returns>");
+        sb.AppendLine($"/// <exception cref=\"{createExceptionType}\"><paramref name=\"value\"/> fails domain validation rules.</exception>");
+        sb.AppendLine("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         sb.AppendLine($"public static {info.TypeName} Create({info.BackingTypeName} value)");
         sb.OpenBrace();
         sb.AppendLine("Validate(value);");
@@ -574,10 +756,12 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.CloseBrace();
         sb.AppendLine();
 
-
-
-        sb.AppendLine("/// <summary>Tries to create a valid instance. Returns a boolean indicating success.</summary>");
-        sb.AppendLine("[MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        sb.AppendLine($"/// <summary>Attempts to create a validated <see cref=\"{info.TypeName}\"/> instance without throwing on validation failure.</summary>");
+        sb.AppendLine("/// <param name=\"value\">The raw numeric value to validate.</param>");
+        sb.AppendLine($"/// <param name=\"result\">When this method returns <see langword=\"true\"/>, contains the created <see cref=\"{info.TypeName}\"/>; otherwise, <see langword=\"default\"/>.</param>");
+        sb.AppendLine("/// <param name=\"validationError\">When this method returns <see langword=\"false\"/>, contains the structured validation error; otherwise, <see cref=\"global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None\"/>.</param>");
+        sb.AppendLine("/// <returns><see langword=\"true\"/> if <paramref name=\"value\"/> passed validation; otherwise, <see langword=\"false\"/>.</returns>");
+        sb.AppendLine("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         sb.AppendLine($"public static bool TryCreate({info.BackingTypeName} value, out {info.TypeName} result, out global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError validationError)");
         sb.OpenBrace();
         sb.AppendLine("validationError = TryValidate(value);");
@@ -597,15 +781,29 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine("// ─── Parsing ─────────────────────────────────────────────────────");
         sb.AppendLine();
 
+        sb.AppendLine($"/// <summary>Parses a string representation into a validated <see cref=\"{info.TypeName}\"/> using default formatting rules.</summary>");
+        sb.AppendLine("/// <param name=\"s\">The string representation of the numeric value.</param>");
+        sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> parsed from <paramref name=\"s\"/>.</returns>");
+        sb.AppendLine("/// <exception cref=\"global::System.FormatException\"><paramref name=\"s\"/> is not a valid representation or fails domain validation.</exception>");
         sb.AppendLine($"public static {info.TypeName} Parse(string s) => Parse(s, null);");
-        sb.AppendLine($"public static {info.TypeName} Parse(string s, IFormatProvider? provider)");
+        sb.AppendLine($"/// <summary>Parses a string representation into a validated <see cref=\"{info.TypeName}\"/> using the specified format provider.</summary>");
+        sb.AppendLine("/// <param name=\"s\">The string representation of the numeric value.</param>");
+        sb.AppendLine("/// <param name=\"provider\">An object that supplies culture-specific formatting information, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> parsed from <paramref name=\"s\"/>.</returns>");
+        sb.AppendLine("/// <exception cref=\"global::System.FormatException\"><paramref name=\"s\"/> is not a valid representation or fails domain validation.</exception>");
+        sb.AppendLine($"public static {info.TypeName} Parse(string s, global::System.IFormatProvider? provider)");
         sb.OpenBrace();
         sb.AppendLine("if (TryParse(s, provider, out var result)) return result;");
-        sb.AppendLine($"throw new System.FormatException($\"The value '{{s}}' is not valid for {info.TypeName}.\");");
+        sb.AppendLine($"throw new global::System.FormatException(\"The input value is not valid for {info.TypeName}.\");");
         sb.CloseBrace();
         sb.AppendLine();
 
-        sb.AppendLine($"public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out {info.TypeName} result)");
+        sb.AppendLine($"/// <summary>Attempts to parse a string representation into a validated <see cref=\"{info.TypeName}\"/>.</summary>");
+        sb.AppendLine("/// <param name=\"s\">The string representation to parse, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine("/// <param name=\"provider\">An object that supplies culture-specific formatting information, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine($"/// <param name=\"result\">When this method returns <see langword=\"true\"/>, contains the parsed <see cref=\"{info.TypeName}\"/>; otherwise, <see langword=\"default\"/>.</param>");
+        sb.AppendLine("/// <returns><see langword=\"true\"/> if <paramref name=\"s\"/> was parsed and validated successfully; otherwise, <see langword=\"false\"/>.</returns>");
+        sb.AppendLine($"public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, global::System.IFormatProvider? provider, out {info.TypeName} result)");
         sb.OpenBrace();
         sb.AppendLine($"if ({info.BackingTypeName}.TryParse(s, provider, out var parsed))");
         sb.OpenBrace();
@@ -617,14 +815,24 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.CloseBrace();
         sb.AppendLine();
 
-        sb.AppendLine($"public static {info.TypeName} Parse(ReadOnlySpan<char> s, IFormatProvider? provider)");
+        sb.AppendLine($"/// <summary>Parses a character span into a validated <see cref=\"{info.TypeName}\"/>.</summary>");
+        sb.AppendLine("/// <param name=\"s\">The character span containing the numeric value.</param>");
+        sb.AppendLine("/// <param name=\"provider\">An object that supplies culture-specific formatting information, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> parsed from <paramref name=\"s\"/>.</returns>");
+        sb.AppendLine("/// <exception cref=\"global::System.FormatException\"><paramref name=\"s\"/> is not a valid representation or fails domain validation.</exception>");
+        sb.AppendLine($"public static {info.TypeName} Parse(global::System.ReadOnlySpan<char> s, global::System.IFormatProvider? provider)");
         sb.OpenBrace();
         sb.AppendLine("if (TryParse(s, provider, out var result)) return result;");
-        sb.AppendLine($"throw new System.FormatException(\"The span value is not valid.\");");
+        sb.AppendLine($"throw new global::System.FormatException(\"The span value is not valid.\");");
         sb.CloseBrace();
         sb.AppendLine();
 
-        sb.AppendLine($"public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out {info.TypeName} result)");
+        sb.AppendLine($"/// <summary>Attempts to parse a character span into a validated <see cref=\"{info.TypeName}\"/>.</summary>");
+        sb.AppendLine("/// <param name=\"s\">The character span containing the numeric value.</param>");
+        sb.AppendLine("/// <param name=\"provider\">An object that supplies culture-specific formatting information, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine($"/// <param name=\"result\">When this method returns <see langword=\"true\"/>, contains the parsed <see cref=\"{info.TypeName}\"/>; otherwise, <see langword=\"default\"/>.</param>");
+        sb.AppendLine("/// <returns><see langword=\"true\"/> if <paramref name=\"s\"/> was parsed and validated successfully; otherwise, <see langword=\"false\"/>.</returns>");
+        sb.AppendLine($"public static bool TryParse(global::System.ReadOnlySpan<char> s, global::System.IFormatProvider? provider, out {info.TypeName} result)");
         sb.OpenBrace();
         sb.AppendLine($"if ({info.BackingTypeName}.TryParse(s, provider, out var parsed))");
         sb.OpenBrace();
@@ -637,14 +845,24 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine();
 
         sb.AppendLine("#if NET8_0_OR_GREATER");
-        sb.AppendLine($"public static {info.TypeName} Parse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider = null)");
+        sb.AppendLine($"/// <summary>Parses a UTF-8 byte span into a validated <see cref=\"{info.TypeName}\"/>.</summary>");
+        sb.AppendLine("/// <param name=\"utf8Text\">The UTF-8 encoded character span containing the numeric value.</param>");
+        sb.AppendLine("/// <param name=\"provider\">An object that supplies culture-specific formatting information, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> parsed from <paramref name=\"utf8Text\"/>.</returns>");
+        sb.AppendLine("/// <exception cref=\"global::System.FormatException\"><paramref name=\"utf8Text\"/> is not a valid representation or fails domain validation.</exception>");
+        sb.AppendLine($"public static {info.TypeName} Parse(global::System.ReadOnlySpan<byte> utf8Text, global::System.IFormatProvider? provider = null)");
         sb.OpenBrace();
         sb.AppendLine($"if (TryParse(utf8Text, provider, out var result)) return result;");
-        sb.AppendLine($"throw new System.FormatException(\"The UTF-8 span value is not valid.\");");
+        sb.AppendLine($"throw new global::System.FormatException(\"The UTF-8 span value is not valid.\");");
         sb.CloseBrace();
         sb.AppendLine();
 
-        sb.AppendLine($"public static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, out {info.TypeName} result)");
+        sb.AppendLine($"/// <summary>Attempts to parse a UTF-8 byte span into a validated <see cref=\"{info.TypeName}\"/>.</summary>");
+        sb.AppendLine("/// <param name=\"utf8Text\">The UTF-8 encoded character span containing the numeric value.</param>");
+        sb.AppendLine("/// <param name=\"provider\">An object that supplies culture-specific formatting information, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine($"/// <param name=\"result\">When this method returns <see langword=\"true\"/>, contains the parsed <see cref=\"{info.TypeName}\"/>; otherwise, <see langword=\"default\"/>.</param>");
+        sb.AppendLine("/// <returns><see langword=\"true\"/> if <paramref name=\"utf8Text\"/> was parsed and validated successfully; otherwise, <see langword=\"false\"/>.</returns>");
+        sb.AppendLine($"public static bool TryParse(global::System.ReadOnlySpan<byte> utf8Text, global::System.IFormatProvider? provider, out {info.TypeName} result)");
         sb.OpenBrace();
         sb.AppendLine($"if ({info.BackingTypeName}.TryParse(utf8Text, provider, out var parsed))");
         sb.OpenBrace();
@@ -663,22 +881,49 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine("// ─── Formatting ──────────────────────────────────────────────────");
         sb.AppendLine();
 
-        sb.AppendLine("public void Deconstruct(out " + info.BackingTypeName + " value) => value = _value;");
+        sb.AppendLine("/// <summary>Deconstructs this instance into its underlying numeric value.</summary>");
+        sb.AppendLine("/// <param name=\"value\">When this method returns, receives the underlying validated value.</param>");
+        sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\">The instance is the uninitialized <see langword=\"default\"/> value.</exception>");
+        sb.AppendLine("public void Deconstruct(out " + info.BackingTypeName + " value) => value = Value;");
         sb.AppendLine();
+        sb.AppendLine("/// <summary>Returns the string representation of the underlying value, or an empty string when <see cref=\"IsDefault\"/> is <see langword=\"true\"/>.</summary>");
+        sb.AppendLine("/// <returns>The formatted numeric value, or <see cref=\"string.Empty\"/> for <see langword=\"default\"/> instances.</returns>");
         sb.AppendLine("public override string ToString() => IsDefault ? string.Empty : _value.ToString();");
         sb.AppendLine();
 
-        sb.AppendLine("public string ToString(string? format, IFormatProvider? formatProvider)");
+        sb.AppendLine("/// <summary>Formats the underlying value using the specified format string and format provider.</summary>");
+        sb.AppendLine("/// <param name=\"format\">A standard or custom numeric format string, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine("/// <param name=\"formatProvider\">An object that supplies culture-specific formatting information, or <see langword=\"null\"/>.</param>");
+        sb.AppendLine("/// <returns>The formatted numeric value, or <see cref=\"string.Empty\"/> when <see cref=\"IsDefault\"/> is <see langword=\"true\"/>.</returns>");
+        sb.AppendLine("public string ToString(string? format, global::System.IFormatProvider? formatProvider)");
         sb.AppendLine("    => IsDefault ? string.Empty : _value.ToString(format, formatProvider);");
         sb.AppendLine();
 
-        sb.AppendLine("public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)");
-        sb.AppendLine("    => _value.TryFormat(destination, out charsWritten, format, provider);");
+        sb.AppendLine("/// <summary>Attempts to format the underlying value into the destination character span.</summary>");
+        sb.AppendLine("/// <param name=\"destination\">The span in which to write the formatted characters.</param>");
+        sb.AppendLine("/// <param name=\"charsWritten\">When this method returns, contains the number of characters written to <paramref name=\"destination\"/>.</param>");
+        sb.AppendLine("/// <param name=\"format\">A span containing the characters that represent a standard or custom format string.</param>");
+        sb.AppendLine("/// <param name=\"provider\">An optional object that supplies culture-specific formatting information.</param>");
+        sb.AppendLine("/// <returns><see langword=\"true\"/> if formatting succeeded (or the instance is <see langword=\"default\"/>); otherwise, <see langword=\"false\"/>.</returns>");
+        sb.AppendLine("public bool TryFormat(global::System.Span<char> destination, out int charsWritten, global::System.ReadOnlySpan<char> format = default, global::System.IFormatProvider? provider = null)");
+        sb.OpenBrace();
+        sb.AppendLine("if (IsDefault) { charsWritten = 0; return true; }");
+        sb.AppendLine("return _value.TryFormat(destination, out charsWritten, format, provider);");
+        sb.CloseBrace();
         sb.AppendLine();
 
         sb.AppendLine("#if NET8_0_OR_GREATER");
-        sb.AppendLine("public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)");
-        sb.AppendLine("    => _value.TryFormat(utf8Destination, out bytesWritten, format, provider);");
+        sb.AppendLine("/// <summary>Attempts to format the underlying value into the destination UTF-8 byte span.</summary>");
+        sb.AppendLine("/// <param name=\"utf8Destination\">The span in which to write the UTF-8 encoded bytes.</param>");
+        sb.AppendLine("/// <param name=\"bytesWritten\">When this method returns, contains the number of bytes written to <paramref name=\"utf8Destination\"/>.</param>");
+        sb.AppendLine("/// <param name=\"format\">A span containing the characters that represent a standard or custom format string.</param>");
+        sb.AppendLine("/// <param name=\"provider\">An optional object that supplies culture-specific formatting information.</param>");
+        sb.AppendLine("/// <returns><see langword=\"true\"/> if formatting succeeded (or the instance is <see langword=\"default\"/>); otherwise, <see langword=\"false\"/>.</returns>");
+        sb.AppendLine("public bool TryFormat(global::System.Span<byte> utf8Destination, out int bytesWritten, global::System.ReadOnlySpan<char> format = default, global::System.IFormatProvider? provider = null)");
+        sb.OpenBrace();
+        sb.AppendLine("if (IsDefault) { bytesWritten = 0; return true; }");
+        sb.AppendLine("return _value.TryFormat(utf8Destination, out bytesWritten, format, provider);");
+        sb.CloseBrace();
         sb.AppendLine("#endif");
         sb.AppendLine();
     }
@@ -688,51 +933,130 @@ internal sealed class NumericPrimitiveGenerator : IIncrementalGenerator
         sb.AppendLine("// ─── Operators ────────────────────────────────────────────────────");
         sb.AppendLine();
 
-        sb.AppendLine($"/// <summary>Explicitly converts a <see cref=\"{info.TypeName}\"/> to its underlying <c>{info.BackingTypeName}</c> value.</summary>");
-        sb.AppendLine($"/// <exception cref=\"InvalidOperationException\">Thrown when the instance is the default (uninitialized) value. Always check <c>IsDefault</c> before casting.</exception>");
-        sb.AppendLine("[MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        var cleanBacking = info.BackingTypeName.Replace("global::", "");
+        var opExceptionType = !string.IsNullOrEmpty(info.CustomExceptionType)
+            ? (info.CustomExceptionType!.StartsWith("global::", StringComparison.Ordinal) ? info.CustomExceptionType : $"global::{info.CustomExceptionType}")
+            : "global::EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException";
+        sb.AppendLine($"/// <summary>Explicitly converts a <see cref=\"{info.TypeName}\"/> to its underlying <c>{cleanBacking}</c> value.</summary>");
+        sb.AppendLine($"/// <param name=\"value\">The <see cref=\"{info.TypeName}\"/> instance to convert.</param>");
+        sb.AppendLine($"/// <returns>The underlying validated <c>{cleanBacking}</c> value.</returns>");
+        sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"value\"/> is the uninitialized <see langword=\"default\"/> value.</exception>");
+        sb.AppendLine("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         sb.AppendLine($"public static explicit operator {info.BackingTypeName}({info.TypeName} value) =>");
-        sb.AppendLine($"    value.IsDefault ? throw new InvalidOperationException(\"Cannot convert a default {info.TypeName} to {info.BackingTypeName}. Check IsDefault before casting.\") : value._value;");
+        sb.AppendLine($"    value.IsDefault ? throw new global::System.InvalidOperationException(\"Cannot convert a default {info.TypeName} to {info.BackingTypeName}. Check IsDefault before casting.\") : value._value;");
         sb.AppendLine();
 
-        sb.AppendLine($"/// <summary>Explicitly converts a raw <c>{info.BackingTypeName}</c> to a <see cref=\"{info.TypeName}\"/>. Equivalent to calling <c>Create(value)</c> and enforces all validation rules.</summary>");
-        sb.AppendLine($"/// <exception cref=\"DomainPrimitiveValidationException\">Thrown when the raw value fails validation.</exception>");
+        sb.AppendLine($"/// <summary>Explicitly converts a raw <c>{cleanBacking}</c> to a <see cref=\"{info.TypeName}\"/>, enforcing all validation rules.</summary>");
+        sb.AppendLine($"/// <param name=\"value\">The raw <c>{cleanBacking}</c> value to convert.</param>");
+        sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> wrapping <paramref name=\"value\"/>.</returns>");
+        sb.AppendLine($"/// <exception cref=\"{opExceptionType}\"><paramref name=\"value\"/> fails domain validation rules.</exception>");
         sb.AppendLine($"public static explicit operator {info.TypeName}({info.BackingTypeName} value) => Create(value);");
         sb.AppendLine();
 
         if (info.AllowAddition)
         {
+            sb.AppendLine($"/// <summary>Adds two <see cref=\"{info.TypeName}\"/> values and validates the resulting value.</summary>");
+            sb.AppendLine($"/// <param name=\"left\">The first <see cref=\"{info.TypeName}\"/> operand.</param>");
+            sb.AppendLine($"/// <param name=\"right\">The second <see cref=\"{info.TypeName}\"/> operand.</param>");
+            sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> representing the sum.</returns>");
+            sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"left\"/> or <paramref name=\"right\"/> is <see langword=\"default\"/>.</exception>");
+            sb.AppendLine($"/// <exception cref=\"{opExceptionType}\">The resulting sum fails domain validation rules.</exception>");
             sb.AppendLine($"public static {info.TypeName} operator +({info.TypeName} left, {info.TypeName} right) => Create(checked(({info.BackingTypeName})(left.Value + right.Value)));");
             sb.AppendLine();
         }
 
         if (info.AllowSubtraction)
         {
+            sb.AppendLine($"/// <summary>Subtracts <paramref name=\"right\"/> from <paramref name=\"left\"/> and validates the resulting value.</summary>");
+            sb.AppendLine($"/// <param name=\"left\">The minuend <see cref=\"{info.TypeName}\"/> operand.</param>");
+            sb.AppendLine($"/// <param name=\"right\">The subtrahend <see cref=\"{info.TypeName}\"/> operand.</param>");
+            sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> representing the difference.</returns>");
+            sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"left\"/> or <paramref name=\"right\"/> is <see langword=\"default\"/>.</exception>");
+            sb.AppendLine($"/// <exception cref=\"{opExceptionType}\">The resulting difference fails domain validation rules.</exception>");
             sb.AppendLine($"public static {info.TypeName} operator -({info.TypeName} left, {info.TypeName} right) => Create(checked(({info.BackingTypeName})(left.Value - right.Value)));");
             sb.AppendLine();
         }
 
         if (info.AllowScalarMultiplication)
         {
+            sb.AppendLine($"/// <summary>Multiplies a <see cref=\"{info.TypeName}\"/> by a scalar <c>{cleanBacking}</c> factor and validates the result.</summary>");
+            sb.AppendLine($"/// <param name=\"left\">The <see cref=\"{info.TypeName}\"/> operand.</param>");
+            sb.AppendLine($"/// <param name=\"right\">The scalar <c>{cleanBacking}</c> multiplier.</param>");
+            sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> representing the product.</returns>");
+            sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"left\"/> is <see langword=\"default\"/>.</exception>");
+            sb.AppendLine($"/// <exception cref=\"{opExceptionType}\">The resulting product fails domain validation rules.</exception>");
             sb.AppendLine($"public static {info.TypeName} operator *({info.TypeName} left, {info.BackingTypeName} right) => Create(checked(({info.BackingTypeName})(left.Value * right)));");
+            sb.AppendLine($"/// <summary>Multiplies a scalar <c>{cleanBacking}</c> factor by a <see cref=\"{info.TypeName}\"/> and validates the result.</summary>");
+            sb.AppendLine($"/// <param name=\"left\">The scalar <c>{cleanBacking}</c> multiplier.</param>");
+            sb.AppendLine($"/// <param name=\"right\">The <see cref=\"{info.TypeName}\"/> operand.</param>");
+            sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> representing the product.</returns>");
+            sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"right\"/> is <see langword=\"default\"/>.</exception>");
+            sb.AppendLine($"/// <exception cref=\"{opExceptionType}\">The resulting product fails domain validation rules.</exception>");
             sb.AppendLine($"public static {info.TypeName} operator *({info.BackingTypeName} left, {info.TypeName} right) => Create(checked(({info.BackingTypeName})(left * right.Value)));");
             sb.AppendLine();
         }
 
         if (info.AllowScalarDivision)
         {
+            sb.AppendLine($"/// <summary>Divides a <see cref=\"{info.TypeName}\"/> by a scalar <c>{cleanBacking}</c> divisor and validates the result.</summary>");
+            sb.AppendLine($"/// <param name=\"left\">The dividend <see cref=\"{info.TypeName}\"/> operand.</param>");
+            sb.AppendLine($"/// <param name=\"right\">The scalar <c>{cleanBacking}</c> divisor.</param>");
+            sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> representing the quotient.</returns>");
+            sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"left\"/> is <see langword=\"default\"/>.</exception>");
+            sb.AppendLine("/// <exception cref=\"global::System.DivideByZeroException\"><paramref name=\"right\"/> is zero.</exception>");
+            sb.AppendLine($"/// <exception cref=\"{opExceptionType}\">The resulting quotient fails domain validation rules.</exception>");
             sb.AppendLine($"public static {info.TypeName} operator /({info.TypeName} left, {info.BackingTypeName} right) => Create(checked(({info.BackingTypeName})(left.Value / right)));");
             sb.AppendLine();
         }
 
-        if (info.AllowNegation)
+        var isUnsigned = info.BackingTypeName is "byte" or "ushort" or "uint" or "ulong" or "nuint";
+        if (info.AllowNegation && !isUnsigned)
         {
-            var isIntegral = info.BackingTypeName is "int" or "long" or "short" or "byte" or "sbyte" or "uint" or "ulong" or "ushort";
-            var negExpr = isIntegral ? $"checked(({info.BackingTypeName})(-value.Value))" : $"({info.BackingTypeName})(-value.Value)";
+            var isSignedIntegral = info.BackingTypeName is "int" or "long" or "short" or "sbyte" or "nint";
+            var negExpr = isSignedIntegral ? $"checked(({info.BackingTypeName})(-value.Value))" : $"({info.BackingTypeName})(-value.Value)";
+            sb.AppendLine($"/// <summary>Negates a <see cref=\"{info.TypeName}\"/> value and validates the result.</summary>");
+            sb.AppendLine($"/// <param name=\"value\">The <see cref=\"{info.TypeName}\"/> operand to negate.</param>");
+            sb.AppendLine($"/// <returns>A validated <see cref=\"{info.TypeName}\"/> representing the negated value.</returns>");
+            sb.AppendLine("/// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"value\"/> is <see langword=\"default\"/>.</exception>");
+            sb.AppendLine($"/// <exception cref=\"{opExceptionType}\">The negated value fails domain validation rules.</exception>");
             sb.AppendLine($"public static {info.TypeName} operator -({info.TypeName} value) => Create({negExpr});");
             sb.AppendLine();
         }
     }
+
+    private static string FormatInvariantDouble(double val)
+    {
+        if (double.IsNegativeInfinity(val)) return "double.NegativeInfinity";
+        if (double.IsPositiveInfinity(val)) return "double.PositiveInfinity";
+        if (val == double.MinValue) return "double.MinValue";
+        if (val == double.MaxValue) return "double.MaxValue";
+        return val.ToString("G17", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static string? SanitizeNumericLiteral(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var trimmed = raw!.Trim();
+        if (decimal.TryParse(trimmed, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var dec))
+            return dec.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (long.TryParse(trimmed, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var lng))
+            return lng.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (ulong.TryParse(trimmed, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var ulng))
+            return ulng.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (double.TryParse(trimmed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var dbl) && !double.IsNaN(dbl) && !double.IsInfinity(dbl))
+            return dbl.ToString("G17", System.Globalization.CultureInfo.InvariantCulture);
+        return null;
+    }
+
+    private static string FormatStringBoundLiteral(string sanitized, string backingType) => backingType switch
+    {
+        "decimal" => $"{sanitized}m",
+        "float" => $"{sanitized}f",
+        "long" => sanitized == "-9223372036854775808" ? "long.MinValue" : $"{sanitized}L",
+        "ulong" => $"{sanitized}UL",
+        "uint" => $"{sanitized}U",
+        _ => $"({backingType}){sanitized}"
+    };
 }
 
 
