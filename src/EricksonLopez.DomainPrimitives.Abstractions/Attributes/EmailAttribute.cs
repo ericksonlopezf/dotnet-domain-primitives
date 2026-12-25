@@ -5,11 +5,11 @@ namespace EricksonLopez.DomainPrimitives;
 
 /// <summary>
 /// Specifies that a struct is an email address domain primitive.
-/// Equivalent to: <c>[StringPrimitive] [Trim] [LowerCase] [MaxLength(320)] [Regex(RFC5322)]</c>.
+/// Equivalent to: <c>[StringPrimitive] [Trim] [LowerCase] [MaxLength(254)] [Regex(RFC5322)]</c>.
 /// </summary>
 /// <remarks>
 /// <para>Generates RFC 5322-compliant email validation with automatic trimming and lowercasing.</para>
-/// <para>Override <see cref="MaxLength"/> to change the default 320-character limit.</para>
+/// <para>Override <see cref="MaxLength"/> to change the default 254-character limit.</para>
 /// </remarks>
 /// <example>
 /// <code>
@@ -20,6 +20,7 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class EmailAttribute : Attribute
 {
-    /// <summary>Gets the maximum length. Default: 320 (RFC 5321).</summary>
-    public int MaxLength { get; init; } = 320;
+    /// <summary>Gets or sets the maximum allowed email address length in characters (RFC 5321 path limit).</summary>
+    /// <value>The inclusive maximum length in characters. The default value is <c>254</c>.</value>
+    public int MaxLength { get; set; } = 254;
 }

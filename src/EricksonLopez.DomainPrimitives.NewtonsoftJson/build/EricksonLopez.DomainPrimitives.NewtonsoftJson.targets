@@ -1,0 +1,8 @@
+<Project>
+  <Target Name="_CheckNewtonsoftJsonAotCompatibility"
+          BeforeTargets="PrepareForBuild;BeforeBuild;Publish"
+          Condition="'$(PublishAot)' == 'true' or '$(PublishTrimmed)' == 'true'">
+    <Warning Code="DP_AOT001"
+             Text="Package 'EricksonLopez.DomainPrimitives.NewtonsoftJson' uses reflection and is not compatible with Native AOT or trimming. Use System.Text.Json source generation instead when PublishAot=true." />
+  </Target>
+</Project>

@@ -8,7 +8,7 @@ namespace EricksonLopez.DomainPrimitives;
 public enum DatePrimitiveKind
 {
     /// <summary>
-    /// Specifies backing by <see cref="System.DateOnly"/> for dates without time components.
+    /// Specifies backing by <c>System.DateOnly</c> for dates without time components.
     /// </summary>
     DateOnly,
 
@@ -23,7 +23,7 @@ public enum DatePrimitiveKind
     DateTimeOffset,
 
     /// <summary>
-    /// Specifies backing by <see cref="System.TimeOnly"/> for time-of-day without a date component.
+    /// Specifies backing by <c>System.TimeOnly</c> for time-of-day without a date component.
     /// </summary>
     TimeOnly
 }

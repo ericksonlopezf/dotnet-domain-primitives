@@ -24,6 +24,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>
     internal ImmutableArray<T> Values => _array.IsDefault ? ImmutableArray<T>.Empty : _array;
     internal int Length => Values.Length;
     internal T this[int index] => Values[index];
+    public ImmutableArray<T>.Enumerator GetEnumerator() => Values.GetEnumerator();
 
     public bool Equals(EquatableArray<T> other)
     {

@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 07: DOMAIN EVENTS AND DECOUPLING
-// ============================================================================
 // In this chapter you will learn to use `IDomainEvent` and domain events
 // in Aggregate Roots to decouple side effects (e.g. notifications,
 // integrations, auditing).
@@ -11,7 +9,6 @@
 // 2. Transactionality: Events are registered in the Aggregate's memory (`RaiseDomainEvent`),
 //    and are only dispatched WHEN the transaction or persistence has been successfully committed.
 // 3. ClearDomainEvents(): Cleaning the event queue after processing by infrastructure.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,9 +22,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 07: DOMAIN EVENTS (DECOUPLING)");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. EXECUTION OF BUSINESS OPERATION THAT GENERATES EVENTS
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 📦 EVENT REGISTRATION INSIDE THE AGGREGATE ROOT ---");
 
 var orderId = OrderId.Create();
@@ -46,9 +41,7 @@ if (orderResult.IsSuccess)
 
     Console.WriteLine($"[Aggregate] Accumulated events pending dispatch: {order.DomainEvents.Count}");
 
-    // ----------------------------------------------------------------------------
     // 2. SIMULATION OF DISPATCH INFRASTRUCTURE / BUS
-    // ----------------------------------------------------------------------------
     Console.WriteLine("\n--- 🚀 DOMAIN EVENTS DISPATCH (BUS SIMULATOR) ---");
 
     foreach (var @event in order.DomainEvents)
@@ -64,9 +57,7 @@ if (orderResult.IsSuccess)
 Console.WriteLine("\nCHAPTER 07 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // EVENT BUS SIMULATOR
-// ============================================================================
 
 static void DispatchEvent(IDomainEvent domainEvent)
 {
@@ -86,9 +77,7 @@ static void DispatchEvent(IDomainEvent domainEvent)
     }
 }
 
-// ============================================================================
 // EVENT DEFINITIONS AND AGGREGATE ROOT
-// ============================================================================
 
 namespace Chapter07
 {

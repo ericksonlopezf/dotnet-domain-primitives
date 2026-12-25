@@ -10,9 +10,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class PercentageAttribute : Attribute
 {
-    /// <summary>Gets the minimum allowed value. Default: 0.</summary>
-    public double Min { get; init; }
+    /// <summary>Gets or sets the minimum allowed percentage value (inclusive).</summary>
+    /// <value>The inclusive lower bound. The default value is <c>0</c>.</value>
+    public double Min { get; set; }
 
-    /// <summary>Gets the maximum allowed value. Default: 100.</summary>
-    public double Max { get; init; } = 100;
+    /// <summary>Gets or sets the maximum allowed percentage value (inclusive).</summary>
+    /// <value>The inclusive upper bound. The default value is <c>100</c>.</value>
+    public double Max { get; set; } = 100;
 }

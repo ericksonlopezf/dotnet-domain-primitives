@@ -4,7 +4,7 @@ First off, thank you for considering contributing to `EricksonLopez.DomainPrimit
 
 ## Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (pinned to `10.0.302` via [`global.json`](global.json); `rollForward: latestFeature` allows newer patches).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (pinned to `10.0.100` via [`global.json`](global.json); `rollForward: latestFeature` allows newer patches).
 - Java 17 (required only if you want to run SonarScanner locally).
 
 ## Build Process
@@ -61,10 +61,25 @@ Performance is critical. If your change touches the generator core or hot paths 
 
 ```bash
 dotnet run --project benchmarks/EricksonLopez.DomainPrimitives.Benchmarks/EricksonLopez.DomainPrimitives.Benchmarks.csproj \
-  --configuration Release --framework net10.0 -- --filter "*" --job short --runtimes net8.0 net9.0 net10.0
+  --configuration Release --framework net10.0 -- --filter "*" --job short --runtimes net10.0
 ```
 
 Results are written to `benchmarks/results/`. See [docs/benchmark-plan.md](docs/benchmark-plan.md) for the expected scenarios and [docs/benchmark-results.md](docs/benchmark-results.md) for the latest run results.
+
+### Repository Compliance Gate (`verify-compliance.ps1`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "./scripts/verify-compliance.ps1" -RepoPath "."
+```
+
+Enforces 11 automated architectural checks including `kebab-case.md` naming in `docs/`, ASCII `Erickson Lopez` identity, zero `[Obsolete]` in `src/`, single top-level type per `.cs` file in `src/` (`Count == 1`), `<ImplicitUsings>disable</ImplicitUsings>`, zero Spanish prose, and Stryker `>= 95%` threshold parity.
+
+### Coding & Naming Standards
+
+- **Explicit Imports:** `<ImplicitUsings>disable</ImplicitUsings>`, `<Nullable>enable</Nullable>`, `<LangVersion>14.0</LangVersion>`, and `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` (`CS1591 = 0`).
+- **Single Top-Level Type Per File:** Every `.cs` file under `src/` must declare strictly one (`Count == 1`) top-level type matching its filename.
+- **Test Naming (Roy Osherove Standard):** Test methods follow `[UnitOfWork]_[ScenarioUnderTest]_[ExpectedBehavior]`.
+- **100% English & ASCII Identity:** All code, comments, and documentation must be written in English using ASCII `Erickson Lopez`.
 
 ## Branch Naming Convention
 
@@ -89,7 +104,8 @@ Examples:
 4. Update documentation if you are changing public APIs or architecture (`README.md`, `/docs/*.md`, `docs/architecture.md`, `docs/boundary.md`, XML comments).
 5. Update `CHANGELOG.md` under `[Unreleased]`.
 6. Create the PR and ensure the CI checks pass:
-   - Build (Release, `TreatWarningsAsErrors`)
+   - Build (Release, `TreatWarningsAsErrors`, `CS1591 = 0`)
+   - Compliance script (`scripts/verify-compliance.ps1`)
    - Test (all unit + integration tests with code coverage)
    - API Compatibility Check (package validation against baseline)
    - SonarQube static analysis

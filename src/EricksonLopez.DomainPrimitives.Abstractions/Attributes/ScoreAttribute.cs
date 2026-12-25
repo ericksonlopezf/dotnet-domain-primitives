@@ -14,9 +14,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class ScoreAttribute : Attribute
 {
-    /// <summary>Gets the minimum score (inclusive). Default: 0.</summary>
-    public int Min { get; init; } = 0;
+    /// <summary>Gets or sets the minimum allowed score (inclusive).</summary>
+    /// <value>The inclusive lower bound. The default value is <c>0</c>.</value>
+    public int Min { get; set; }
 
-    /// <summary>Gets the maximum score (inclusive). Default: 100.</summary>
-    public int Max { get; init; } = 100;
+    /// <summary>Gets or sets the maximum allowed score (inclusive).</summary>
+    /// <value>The inclusive upper bound. The default value is <c>100</c>.</value>
+    public int Max { get; set; } = 100;
 }

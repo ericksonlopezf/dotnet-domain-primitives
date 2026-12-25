@@ -1,15 +1,11 @@
 // Copyright © Erickson Lopez. MIT License.
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Threading;
+using EricksonLopez.DomainPrimitives.Internal;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using System.Threading.Tasks;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers;
 
@@ -17,17 +13,11 @@ namespace EricksonLopez.DomainPrimitives.Analyzers;
 /// Detects domain primitive types that share identical attribute configurations within the
 /// same compilation, indicating potential copy-paste duplication of domain concepts.
 /// </summary>
-/// <remarks>
-/// Reports <c>DP0013</c> at compile-end for each pair of <c>readonly partial record struct</c>
-/// types whose attribute signatures are identical. The diagnostic is informational — the
-/// types may intentionally share structure but represent distinct concepts, in which case
-/// the warning should be suppressed with a justification comment.
-/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DuplicatePrimitiveLogicAnalyzer : DiagnosticAnalyzer
 {
     /// <inheritdoc />
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => 
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(DiagnosticDescriptors.DP0013_PossibleDuplicatePrimitiveLogic);
 
     /// <inheritdoc />
@@ -35,46 +25,60 @@ public sealed class DuplicatePrimitiveLogicAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        
+
         context.RegisterCompilationStartAction(compilationContext =>
         {
             var symbols = new ConcurrentBag<INamedTypeSymbol>();
-            
+
             compilationContext.RegisterSymbolAction(symbolContext =>
             {
                 var typeSymbol = (INamedTypeSymbol)symbolContext.Symbol;
-                
-                // Only consider record structs with domain primitive attributes
+
                 if (typeSymbol.TypeKind == TypeKind.Struct && typeSymbol.IsRecord)
                 {
-                    bool isDomainPrimitive = typeSymbol.GetAttributes().Any(IsDomainPrimitiveAttribute);
+                    var attrs = typeSymbol.GetAttributes();
+                    bool hasDomainAttr = false;
+                    bool isStrongId = false;
 
-                    if (isDomainPrimitive)
+                    foreach (var attr in attrs)
+                    {
+                        if (IsDomainPrimitiveAttribute(attr))
+                        {
+                            hasDomainAttr = true;
+                            if (attr.AttributeClass?.Name == "StrongIdAttribute")
+                                isStrongId = true;
+                        }
+                    }
+
+                    // StrongId<T> types represent distinct entity identities by design (CustomerId vs OrderId).
+                    if (hasDomainAttr && !isStrongId)
                     {
                         symbols.Add(typeSymbol);
                     }
                 }
             }, SymbolKind.NamedType);
-            
+
             compilationContext.RegisterCompilationEndAction(endContext =>
             {
-                // Group by identical attribute configurations
                 var grouped = symbols
-                    .OrderBy(s => s.Name)
-                    .GroupBy(GetAttributeSignature)
-                    .Where(g => !string.IsNullOrEmpty(g.Key));
+                    .OrderBy(static s => s.Name, StringComparer.Ordinal)
+                    .ThenBy(static s => s.ToDisplayString(), StringComparer.Ordinal)
+                    .GroupBy(GetAttributeSignature, StringComparer.Ordinal)
+                    .Where(static g => !string.IsNullOrEmpty(g.Key));
 
                 foreach (var group in grouped)
                 {
                     var symbolList = group.ToList();
-                    for (int i = 0; i < symbolList.Count; i++)
+                    if (symbolList.Count < 2)
+                        continue;
+
+                    var primary = symbolList[0];
+                    for (int j = 1; j < symbolList.Count; j++)
                     {
-                        var primary = symbolList[i];
-                        for (int j = i + 1; j < symbolList.Count; j++)
+                        var duplicate = symbolList[j];
+                        foreach (var location in duplicate.Locations)
                         {
-                            var duplicate = symbolList[j];
-                            // Report on the duplicate (or both)
-                            foreach (var location in duplicate.Locations)
+                            if (location.IsInSource && !PublicConstructorBypassAnalyzer.IsInGeneratedCode(location))
                             {
                                 endContext.ReportDiagnostic(Diagnostic.Create(
                                     DiagnosticDescriptors.DP0013_PossibleDuplicatePrimitiveLogic,
@@ -89,46 +93,78 @@ public sealed class DuplicatePrimitiveLogicAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>
-    /// Returns <see langword="true"/> when <paramref name="name"/> is the name of a
-    /// domain shortcut attribute (e.g., <c>EmailAttribute</c>, <c>PhoneAttribute</c>).
-    /// </summary>
-    /// <param name="name">The attribute class name to test. May be <see langword="null"/>.</param>
     internal static bool IsShortcutAttribute(string? name) =>
-        name != null && MissingValidationAnalyzer.DomainShortcutAttributeNames.Contains(name);
+        GeneratorSharedCatalog.TryGetShortcutMetadata(name, out _);
 
-    /// <summary>
-    /// Returns <see langword="true"/> when <paramref name="a"/> originates from the
-    /// <c>EricksonLopez.DomainPrimitives</c> attribute namespace.
-    /// </summary>
-    /// <param name="a">The attribute data to inspect.</param>
     internal static bool IsDomainPrimitiveAttribute(AttributeData a) =>
-        a.AttributeClass?.ContainingNamespace?.ToDisplayString().StartsWith("EricksonLopez.DomainPrimitives", StringComparison.Ordinal) == true;
+        GeneratorSharedCatalog.IsEricksonLopezDomainPrimitiveNamespace(a.AttributeClass?.ContainingNamespace);
 
-    /// <summary>
-    /// Computes a canonical string that uniquely identifies the combination of domain primitive
-    /// attributes applied to <paramref name="symbol"/>, used to group types with identical configurations.
-    /// </summary>
-    /// <param name="symbol">The named type symbol to derive a signature from.</param>
-    /// <returns>
-    /// A pipe-delimited string encoding each attribute name, its constructor arguments, and its
-    /// named arguments in sorted order. Returns an empty string when no domain primitive
-    /// attributes are present.
-    /// </returns>
     internal static string GetAttributeSignature(INamedTypeSymbol symbol)
     {
-        var attributes = symbol.GetAttributes()
+        var domainAttrs = symbol.GetAttributes()
             .Where(IsDomainPrimitiveAttribute)
-            .OrderBy(a => a.AttributeClass?.Name)
-            .Select(a =>
-            {
-                var args = string.Join(",", a.ConstructorArguments.Select(arg => arg.Value?.ToString() ?? "null"));
-                var namedArgs = string.Join(",", a.NamedArguments.OrderBy(n => n.Key).Select(n => $"{n.Key}={n.Value.Value?.ToString() ?? "null"}"));
-                return $"{a.AttributeClass?.Name}({args}){{{namedArgs}}}";
-            });
+            .OrderBy(static a => a.AttributeClass?.Name, StringComparer.Ordinal)
+            .ToList();
 
-        return string.Join("|", attributes);
+        if (domainAttrs.Count == 0)
+            return string.Empty;
+
+        bool isValueObject = false;
+        bool isSmartEnum = false;
+
+        var parts = domainAttrs.Select(a =>
+        {
+            var ac = a.AttributeClass;
+            if (ac?.Name == "ValueObjectAttribute") isValueObject = true;
+            if (ac?.Name == "SmartEnumAttribute") isSmartEnum = true;
+
+            var typeArgs = ac is { IsGenericType: true, TypeArguments.Length: > 0 }
+                ? "<" + string.Join(",", ac.TypeArguments.Select(static t => t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))) + ">"
+                : string.Empty;
+            var args = string.Join(",", a.ConstructorArguments.Select(FormatTypedConstant));
+            var namedArgs = string.Join(",", a.NamedArguments.OrderBy(static n => n.Key, StringComparer.Ordinal).Select(n => $"{n.Key}={FormatTypedConstant(n.Value)}"));
+            return $"{ac?.Name}{typeArgs}({args}){{{namedArgs}}}";
+        }).ToList();
+
+        if (isValueObject)
+        {
+            var props = symbol.GetMembers()
+                .OfType<IPropertySymbol>()
+                .Where(static p => !p.IsStatic && !p.IsImplicitlyDeclared && p.DeclaredAccessibility == Accessibility.Public)
+                .OrderBy(static p => p.Name, StringComparer.Ordinal)
+                .Select(static p => $"{p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}:{p.Name}");
+            parts.Add("VOProps[" + string.Join(",", props) + "]");
+        }
+
+        if (isSmartEnum)
+        {
+            var members = symbol.GetMembers()
+                .Where(m => m.IsStatic && !m.IsImplicitlyDeclared && m.DeclaredAccessibility == Accessibility.Public &&
+                            ((m is IFieldSymbol fs && SymbolEqualityComparer.Default.Equals(fs.Type, symbol)) ||
+                             (m is IPropertySymbol ps && SymbolEqualityComparer.Default.Equals(ps.Type, symbol))))
+                .OrderBy(static m => m.Name, StringComparer.Ordinal)
+                .Select(static m => m.Name);
+            parts.Add("EnumMembers[" + string.Join(",", members) + "]");
+        }
+
+        return string.Join("|", parts);
+    }
+
+    internal static string FormatTypedConstant(TypedConstant constant)
+    {
+        if (constant.IsNull)
+            return "null";
+
+        if (constant.Kind == TypedConstantKind.Array)
+        {
+            return "[" + string.Join(",", constant.Values.Select(FormatTypedConstant)) + "]";
+        }
+
+        if (constant.Kind == TypedConstantKind.Type && constant.Value is ITypeSymbol typeVal)
+        {
+            return typeVal.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        }
+
+        return Convert.ToString(constant.Value, System.Globalization.CultureInfo.InvariantCulture) ?? "null";
     }
 }
-
-

@@ -1,2 +1,26 @@
 #nullable enable
-#nullable enable
+EricksonLopez.DomainPrimitives.AspNetCore.DefaultDomainPrimitiveActionFilter
+EricksonLopez.DomainPrimitives.AspNetCore.DefaultDomainPrimitiveActionFilter.DefaultDomainPrimitiveActionFilter() -> void
+EricksonLopez.DomainPrimitives.AspNetCore.DefaultDomainPrimitiveActionFilter.InvokeAsync(Microsoft.AspNetCore.Http.EndpointFilterInvocationContext! context, Microsoft.AspNetCore.Http.EndpointFilterDelegate! next) -> System.Threading.Tasks.ValueTask<object?>
+EricksonLopez.DomainPrimitives.AspNetCore.DefaultDomainPrimitiveActionFilter.OnActionExecuted(Microsoft.AspNetCore.Mvc.Filters.ActionExecutedContext! context) -> void
+EricksonLopez.DomainPrimitives.AspNetCore.DefaultDomainPrimitiveActionFilter.OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext! context) -> void
+EricksonLopez.DomainPrimitives.AspNetCore.DefaultDomainPrimitiveActionFilter.Order.get -> int
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveFallbackModelBinderProvider
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveFallbackModelBinderProvider.DomainPrimitiveFallbackModelBinderProvider() -> void
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveFallbackModelBinderProvider.GetBinder(Microsoft.AspNetCore.Mvc.ModelBinding.ModelBinderProviderContext! context) -> Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinder?
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<T>
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<T>.BindModelAsync(Microsoft.AspNetCore.Mvc.ModelBinding.ModelBindingContext! bindingContext) -> System.Threading.Tasks.Task!
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<T>.DomainPrimitiveModelBinder() -> void
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveValidationAttribute<TPrimitive, TValue>
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveValidationAttribute<TPrimitive, TValue>.DomainPrimitiveValidationAttribute() -> void
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveValidator
+EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitivesMvcBuilderExtensions
+EricksonLopez.DomainPrimitives.AspNetCore.Routing.RemoveGuidRouteConstraintConvention
+EricksonLopez.DomainPrimitives.AspNetCore.Routing.RemoveGuidRouteConstraintConvention.Apply(Microsoft.AspNetCore.Mvc.ApplicationModels.ApplicationModel! application) -> void
+EricksonLopez.DomainPrimitives.AspNetCore.Routing.RemoveGuidRouteConstraintConvention.RemoveGuidRouteConstraintConvention() -> void
+static EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveValidator.Validate<TPrimitive, TValue>(TValue rawValue, string! memberName) -> System.Collections.Generic.IEnumerable<System.ComponentModel.DataAnnotations.ValidationResult!>!
+static EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveValidator.ValidateSingle<TPrimitive, TValue>(TValue rawValue, string! memberName) -> System.ComponentModel.DataAnnotations.ValidationResult?
+static EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitivesMvcBuilderExtensions.AddDomainPrimitivesModelBinding(this Microsoft.AspNetCore.Mvc.MvcOptions! options) -> Microsoft.AspNetCore.Mvc.MvcOptions!
+static EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitivesMvcBuilderExtensions.AddDomainPrimitivesModelBinding(this Microsoft.Extensions.DependencyInjection.IMvcBuilder! builder) -> Microsoft.Extensions.DependencyInjection.IMvcBuilder!
+static EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitivesMvcBuilderExtensions.AddDomainPrimitivesModelBinding(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitivesMvcBuilderExtensions.RemoveGuidRouteConstraints(this Microsoft.AspNetCore.Mvc.MvcOptions! options) -> Microsoft.AspNetCore.Mvc.MvcOptions!

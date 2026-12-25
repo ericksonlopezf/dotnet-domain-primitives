@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 21: BACKGROUND PROCESSING WITH DOMAIN PRIMITIVES
-// ============================================================================
 // In this chapter you will learn to use domain primitives inside background
 // processing pipelines: typed queues, hosted workers, and cancellation.
 //
@@ -12,7 +10,6 @@
 // 3. Cancellation: graceful shutdown respects CancellationToken.
 // 4. Error isolation: invalid messages are rejected without stopping the worker.
 // 5. Strongly-typed message envelopes using domain primitives.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -25,9 +22,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 21: BACKGROUND PROCESSING WITH DOMAIN PRIMITIVES");
 Console.WriteLine("=========================================================\n");
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 1: Typed Channel Queue with domain primitive messages
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- 📨 SECTION 1: TYPED CHANNEL WITH DOMAIN PRIMITIVE MESSAGES ---\n");
 
 // A bounded channel acts as the message queue between producer and consumer.
@@ -36,9 +31,7 @@ var channel = Channel.CreateBounded<RawOrderMessage>(capacity: 10);
 
 using var cts = new CancellationTokenSource();
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 2: Producer — enqueues raw order messages
-// ─────────────────────────────────────────────────────────────────────────────
 var producerTask = Task.Run(async () =>
 {
     Console.WriteLine("[Producer] Starting — enqueuing 5 raw messages...");
@@ -66,9 +59,7 @@ var producerTask = Task.Run(async () =>
     Console.WriteLine("[Producer] All messages enqueued. Channel closed.\n");
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // SECTION 3: Consumer worker — reads messages and reconstructs domain types
-// ─────────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- ⚙️  SECTION 2: CONSUMER WORKER — SAFE DOMAIN RECONSTRUCTION ---\n");
 
 int processed = 0;
@@ -126,9 +117,7 @@ Console.WriteLine($"  ❌ Rejected:  {rejected} messages (failed domain invarian
 
 Console.WriteLine("\nCHAPTER 21 COMPLETED SUCCESSFULLY.\n");
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Business processing of a validated domain message
-// ─────────────────────────────────────────────────────────────────────────────
 static void ProcessDomainOrder(DomainOrderMessage msg)
 {
     Console.WriteLine($"  ✅ ORDER PROCESSED:");
@@ -138,13 +127,10 @@ static void ProcessDomainOrder(DomainOrderMessage msg)
     Console.WriteLine($"       Email:      {msg.Email.Value}");
 }
 
-// ============================================================================
 // DOMAIN TYPE DEFINITIONS
-// ============================================================================
 
 namespace Chapter21
 {
-    // ─── Domain Primitives ──────────────────────────────────────────────────
 
     /// <summary>Strongly-typed order identifier.</summary>
     [StrongId<Guid>]
@@ -163,7 +149,6 @@ namespace Chapter21
     public readonly partial record struct CustomerEmail;
 
 
-    // ─── Message Envelopes ──────────────────────────────────────────────────
 
     /// <summary>
     /// Raw unvalidated message arriving from a queue or bus.

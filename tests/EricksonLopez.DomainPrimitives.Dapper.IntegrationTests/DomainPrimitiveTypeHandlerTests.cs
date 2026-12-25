@@ -46,7 +46,7 @@ public class DomainPrimitiveTypeHandlerTests
             return true;
         }
 
-            }
+    }
 
     private readonly struct GuidStubPrimitive : IDomainPrimitive<GuidStubPrimitive, Guid>
     {
@@ -71,7 +71,7 @@ public class DomainPrimitiveTypeHandlerTests
             return true;
         }
 
-            }
+    }
 
     private sealed class StringConvertible : IConvertible
     {
@@ -98,7 +98,7 @@ public class DomainPrimitiveTypeHandlerTests
     }
 
     [Fact]
-    public void SetValue_ShouldSetCorrectParameterValue()
+    public void DomainPrimitiveTypeHandler_SetValue_ShouldSetCorrectParameterValue()
     {
         // Arrange
         var handler = new DomainPrimitiveTypeHandler<StubPrimitive, string>();

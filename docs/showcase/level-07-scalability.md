@@ -1,51 +1,31 @@
-# Level 7 — Scalability and Performance
+# Level 07 — High-Throughput, Zero-Allocation & UTF-8 Span Paths
 
-This level details memory allocation profiles, `Span<T>`-based processing, and throughput optimization techniques implemented in DomainPrimitives.
+> **Executable Source:** [`Level07_Scalability.cs`](../../samples/EricksonLopez.DomainPrimitives.Showcase/Levels/Level07_Scalability.cs)
 
----
+## 1. Purpose & Invariant
+Exercise stack-allocated `ReadOnlySpan<byte>` / `Span<char>` parsing and formatting (`IUtf8SpanParsable`, `ISpanFormattable`, `IUtf8SpanFormattable`), RFC 9562 Version 7 monotonic `[StrongId<Guid>(UuidVersion = UuidVersion.V7)]`, deterministic `TimeProvider` temporal construction, and historical `Reconstitute(...)` hydration.
 
-## 1. Memory Allocation Profile: Zero GC Allocations
-
-Domain primitives are generated as **`readonly partial record struct`**. In contrast to traditional DDD class-based Value Objects:
-- **Stack Residence**: When passed across local methods, they incur zero heap allocation.
-- **Zero GC Pressure**: Millions of primitives can be created and destroyed per second without triggering garbage collection pauses (Gen0/Gen1).
-- **Clean Success Path**: `TryCreate` returns the struct by value and a sentinel `PrimitiveError.None` with zero allocations.
-
----
-
-## 2. Span-Based Ingestion with `ISpanParsable<T>`
-
-Every generated primitive implements `ISpanParsable<TSelf>`, `IParsable<TSelf>`, and `IUtf8SpanParsable<TSelf>` (on .NET 8+), allowing parsing from character and UTF-8 byte buffers without allocating intermediate strings:
-
+## 2. Executed Walkthrough
 ```csharp
-ReadOnlySpan<char> buffer = "user@example.com".AsSpan();
+using System;
+using EricksonLopez.DomainPrimitives.Showcase.Domain;
 
-if (CustomerEmail.TryParse(buffer, null, out var email))
+ReadOnlySpan<byte> utf8Email = "fastpath@example.com"u8;
+if (CustomerEmail.TryParse(utf8Email, null, out var parsedFromUtf8))
 {
-    // Zero intermediate string allocations
-    Console.WriteLine(email.Value);
+    Span<char> charBuf = stackalloc char[64];
+    Span<byte> utf8Buf = stackalloc byte[64];
+    parsedFromUtf8.TryFormat(charBuf, out int charsWritten);
+    parsedFromUtf8.TryFormat(utf8Buf, out int bytesWritten);
 }
+
+var t1 = EventStreamId.Create();
+var t2 = EventStreamId.Create(DateTimeOffset.UtcNow.AddMilliseconds(10));
+bool monotonic = t1 < t2;
+
+var auditDate = AuditDate.Create(new DateOnly(2025, 6, 1), TimeProvider.System);
+var reconstituted = AuditDate.Reconstitute(new DateOnly(2020, 1, 1));
 ```
 
 ---
-
-## 3. Arithmetic Operator Optimization (`NumericOperations`)
-
-For high-frequency numeric domains (e.g. real-time market pricing, high-speed billing engines), `[NumericPrimitive<TValue>]` allows emitting strongly-typed arithmetic operators (`+`, `-`, `*`, `/`) inlined by the JIT compiler:
-
-```csharp
-[NumericPrimitive<decimal>(Operations = NumericOperations.Additive)]
-[PrimitiveRange(0, 1_000_000)]
-public readonly partial record struct AccountBalance;
-
-var balance1 = AccountBalance.Create(100.50m);
-var balance2 = AccountBalance.Create(50.25m);
-
-// Operator '+' is inlined by the JIT compiler with zero boxing
-AccountBalance total = balance1 + balance2;
-```
-
----
-
-## Showcase Reference
-- Executable project: [`14-Performance`](file:///d:/DevData/ericksonlopez.dev/dotnet-domain-primitives/samples/OfficialSample/14-Performance/Program.cs)
+[Previous: Level 06](level-06-error-handling.md) | [Index](readme.md) | [Next: Level 08 — Custom Extensibility](level-08-customization.md)

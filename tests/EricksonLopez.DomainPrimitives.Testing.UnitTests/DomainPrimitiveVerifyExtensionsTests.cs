@@ -26,22 +26,54 @@ public class DomainPrimitiveVerifyExtensionsTests
     }
 
     [Fact]
-    public Task Verify_ShouldSerializeAsInnerValue()
+    public Task DomainPrimitiveVerifyConverter_WriteJson_SerializesAsInnerValue()
     {
         var primitive = VerifyTestPrimitive.Create("HelloVerify");
         // Verify will serialize it. The converter should output just the string.
-        return Verifier.Verify(primitive);
+        return Verifier.Verify(primitive).UseMethodName("Verify_ShouldSerializeAsInnerValue");
     }
 
     [Fact]
-    public void Initialize_CanBeCalledMultipleTimes()
+    public void Initialize_CanBeCalledMultipleTimes_BehavesAsExpected()
     {
         // Act
         var action = () => DomainPrimitiveVerifyExtensions.Initialize();
         action();
-        
+
         // Assert
         action.Should().NotThrow();
+    }
+
+    private readonly struct ValueTypeWithoutValueProperty;
+
+    [Fact]
+    public void DomainPrimitiveVerifyJsonConverter_DirectContract_ShouldBehaveAsExpected()
+    {
+        var converter = new DomainPrimitiveVerifyJsonConverter();
+
+        converter.CanRead.Should().BeFalse();
+        converter.CanConvert(typeof(string)).Should().BeFalse();
+        converter.CanConvert(typeof(int)).Should().BeFalse();
+        converter.CanConvert(typeof(System.Collections.Generic.KeyValuePair<int, int>)).Should().BeFalse();
+        converter.CanConvert(typeof(VerifyTestPrimitive)).Should().BeTrue();
+
+        var sw = new System.IO.StringWriter();
+        using (var writer = new Argon.JsonTextWriter(sw))
+        {
+            converter.WriteJson(writer, VerifyTestPrimitive.Create("abc"), new Argon.JsonSerializer());
+        }
+        sw.ToString().Should().Be("\"abc\"");
+
+        var swNoProp = new System.IO.StringWriter();
+        using (var writerNoProp = new Argon.JsonTextWriter(swNoProp))
+        {
+            converter.WriteJson(writerNoProp, new ValueTypeWithoutValueProperty(), new Argon.JsonSerializer());
+        }
+        swNoProp.ToString().Should().Be("null");
+
+        using var reader = new Argon.JsonTextReader(new System.IO.StringReader("\"abc\""));
+        Action readAct = () => converter.ReadJson(reader, typeof(VerifyTestPrimitive), null, new Argon.JsonSerializer());
+        readAct.Should().Throw<NotSupportedException>();
     }
 }
 

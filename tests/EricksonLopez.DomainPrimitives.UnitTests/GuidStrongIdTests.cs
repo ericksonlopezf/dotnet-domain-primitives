@@ -10,7 +10,6 @@ namespace EricksonLopez.DomainPrimitives.UnitTests;
 
 public sealed class GuidStrongIdTests
 {
-    // ─── Construction ────────────────────────────────────────────────────────
 
     [Fact]
     public void New_Creates_UniqueId()
@@ -53,7 +52,6 @@ public sealed class GuidStrongIdTests
         act.Should().Throw<InvalidOperationException>();
     }
 
-    // ─── Equality ────────────────────────────────────────────────────────────
 
     [Fact]
     public void Equal_Ids_Are_Equal()
@@ -86,7 +84,6 @@ public sealed class GuidStrongIdTests
         id1.GetHashCode().Should().Be(id2.GetHashCode());
     }
 
-    // ─── Parsing ─────────────────────────────────────────────────────────────
 
     [Fact]
     public void Parse_String_Succeeds()
@@ -139,7 +136,6 @@ public sealed class GuidStrongIdTests
         id.Value.Should().Be(guid);
     }
 
-    // ─── Formatting ──────────────────────────────────────────────────────────
 
     [Fact]
     public void ToString_Returns_Guid_String()
@@ -164,7 +160,6 @@ public sealed class GuidStrongIdTests
         new string(buffer).Should().Be(guid.ToString());
     }
 
-    // ─── Operators ───────────────────────────────────────────────────────────
 
     [Fact]
     public void Explicit_Operator_To_Guid()
@@ -185,10 +180,9 @@ public sealed class GuidStrongIdTests
         id.Value.Should().Be(guid);
     }
 
-    // ─── Comparison ──────────────────────────────────────────────────────────
 
     [Fact]
-    public void CompareTo_Works()
+    public void GuidStrongId_CompareTo_Works()
     {
         var guid1 = Guid.Parse("00000000-0000-0000-0000-000000000001");
         var guid2 = Guid.Parse("00000000-0000-0000-0000-000000000002");
@@ -197,13 +191,12 @@ public sealed class GuidStrongIdTests
 
         (id1 < id2).Should().BeTrue();
         (id2 > id1).Should().BeTrue();
-        
+
         var id1Copy = CustomerId.Create(guid1);
         (id1 <= id1Copy).Should().BeTrue();
         (id1 >= id1Copy).Should().BeTrue();
     }
 
-    // ─── Dictionary / HashSet ────────────────────────────────────────────────
 
     [Fact]
     public void Works_In_Dictionary()
@@ -231,7 +224,6 @@ public sealed class GuidStrongIdTests
         set.Add(CustomerId.Create(id.Value)).Should().BeFalse(); // duplicate
     }
 
-    // ─── PrimitiveName ───────────────────────────────────────────────────────
 
     [Fact]
     public void PrimitiveName_Returns_TypeName()

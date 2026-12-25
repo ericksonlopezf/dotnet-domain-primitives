@@ -4,11 +4,11 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives.Generators.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators.Models;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests;
 
@@ -26,7 +26,7 @@ public class SmartEnumGeneratorUnitTests
     }
 
     [Fact]
-    public void ExtractTypeInfo_NullWhenNotSmartEnum()
+    public void ExtractTypeInfo_NullWhenNotSmartEnum_BehavesAsExpected()
     {
         var source = @"
 using System;
@@ -203,17 +203,17 @@ namespace TestNamespace
         code.Should().Contain("namespace TestNamespace;\n");
         code.Should().Contain("readonly partial record struct StatusEnum :");
         code.Should().Contain("All = global::System.Array.AsReadOnly(new StatusEnum[] { Pending, Active, Completed });");
-        code.Should().Contain("if (EqualityComparer<int>.Default.Equals(item.Value, value))");
+        code.Should().Contain("if (global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(item.Value, value))");
         code.Should().Contain("throw new global::System.InvalidOperationException($\"No StatusEnum found with value {value}\");");
         code.Should().Contain("throw new global::System.InvalidOperationException($\"No StatusEnum found with name '{name}'\");");
 
         // Pattern matching
-        code.Should().Contain("public TResult Match<TResult>(Func<TResult> whenPending, Func<TResult> whenActive, Func<TResult> whenCompleted)");
-        code.Should().Contain("public TResult Map<TResult>(Func<StatusEnum, TResult> whenPending, Func<StatusEnum, TResult> whenActive, Func<StatusEnum, TResult> whenCompleted)");
-        code.Should().Contain("public void Switch(Action whenPending, Action whenActive, Action whenCompleted)");
+        code.Should().Contain("public TResult Match<TResult>(global::System.Func<TResult> whenPending, global::System.Func<TResult> whenActive, global::System.Func<TResult> whenCompleted)");
+        code.Should().Contain("public TResult Map<TResult>(global::System.Func<StatusEnum, TResult> whenPending, global::System.Func<StatusEnum, TResult> whenActive, global::System.Func<StatusEnum, TResult> whenCompleted)");
+        code.Should().Contain("public void Switch(global::System.Action whenPending, global::System.Action whenActive, global::System.Action whenCompleted)");
 
         // TryFormat
-        code.Should().Contain("var nameSpan = (Name ?? string.Empty).AsSpan();");
+        code.Should().Contain("var nameSpan = global::System.MemoryExtensions.AsSpan(Name ?? string.Empty);");
         code.Should().Contain("if (nameSpan.Length <= destination.Length)");
 
         code.Should().EndWith("}\n\n");
@@ -235,8 +235,8 @@ namespace TestNamespace
         code.Should().NotContain("namespace ;");
         code.Should().Contain("All = global::System.Array.AsReadOnly(global::System.Array.Empty<EmptyRefEnum>());");
         code.Should().Contain("if (item.Value is not null && item.Value.Equals(value))");
-        code.Should().Contain("throw new ArgumentException($\"No EmptyRefEnum found with value {value}\", nameof(value));");
-        code.Should().Contain("throw new ArgumentException($\"No EmptyRefEnum found with name {name}\", nameof(name));");
+        code.Should().Contain("throw new global::System.ArgumentException($\"No EmptyRefEnum found with value {value}\", nameof(value));");
+        code.Should().Contain("throw new global::System.ArgumentException($\"No EmptyRefEnum found with name {name}\", nameof(name));");
 
         // No pattern matching when no members
         code.Should().NotContain("public TResult Match");

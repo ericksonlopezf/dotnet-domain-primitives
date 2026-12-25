@@ -10,9 +10,7 @@ using EricksonLopez.DomainPrimitives.Analyzers;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpAnalyzerTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
-    EricksonLopez.DomainPrimitives.Analyzers.DuplicatePrimitiveLogicAnalyzer,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpAnalyzerTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80AnalyzerTest<EricksonLopez.DomainPrimitives.Analyzers.DuplicatePrimitiveLogicAnalyzer>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 
@@ -21,7 +19,7 @@ public class DP0013Tests
     private const string AttributeCode = RoslynTestSnippets.AllAttributes;
 
     [Fact]
-    public async Task DuplicatePrimitives_TriggersDP0013()
+    public async Task DP0013_DuplicatePrimitives_TriggersDP0013()
     {
         var testCode = @"
 using EricksonLopez.DomainPrimitives;
@@ -42,7 +40,7 @@ public readonly partial record struct EmployeeId { }
     }
 
     [Fact]
-    public async Task DuplicateId_TriggersDP0013()
+    public async Task DP0013_DuplicateId_TriggersDP0013()
     {
         var testCode = @"
 
@@ -58,7 +56,7 @@ public readonly partial record struct EmployeeId { }
     }
 
     [Fact]
-    public async Task DuplicateValueObject_TriggersDP0013()
+    public async Task DP0013_DuplicateValueObject_TriggersDP0013()
     {
         var testCode = @"
 
@@ -74,7 +72,7 @@ public readonly partial record struct {|DP0013:Location|} { }
     }
 
     [Fact]
-    public async Task DuplicateCodeAttribute_TriggersDP0013()
+    public async Task DP0013_DuplicateCodeAttribute_TriggersDP0013()
     {
         var testCode = @"
 
@@ -90,7 +88,7 @@ public readonly partial record struct {|DP0013:CodeB|} { }
     }
 
     [Fact]
-    public async Task DuplicateShortcutAttribute_TriggersDP0013()
+    public async Task DP0013_DuplicateShortcutAttribute_TriggersDP0013()
     {
         var testCode = @"
 
@@ -106,7 +104,7 @@ public readonly partial record struct AdminEmail { }
     }
 
     [Fact]
-    public async Task AttributesInDifferentOrder_TriggersDP0013()
+    public async Task DP0013_AttributesInDifferentOrder_TriggersDP0013()
     {
         var testCode = @"
 
@@ -122,7 +120,7 @@ public readonly partial record struct {|DP0013:OrderB|} { }
     }
 
     [Fact]
-    public async Task NamedArgumentsInDifferentOrder_TriggersDP0013()
+    public async Task DP0013_NamedArgumentsInDifferentOrder_TriggersDP0013()
     {
         var testCode = @"
 
@@ -138,7 +136,7 @@ public readonly partial record struct {|DP0013:DateB|} { }
     }
 
     [Fact]
-    public async Task DistinctAttributeValues_ProducesNoDiagnostics()
+    public async Task DP0013_DistinctAttributeValues_ProducesNoDiagnostics()
     {
         var testCode = @"
 
@@ -156,7 +154,7 @@ public readonly partial record struct TypeB { }
     }
 
     [Fact]
-    public async Task NullAttributeArgument_ProducesDeterministicSignature()
+    public async Task DP0013_NullAttributeArgument_ProducesDeterministicSignature()
     {
         var testCode = @"
 
@@ -172,7 +170,7 @@ public readonly partial record struct {|DP0013:RangeB|} { }
     }
 
     [Fact]
-    public async Task NonDomainAttributesWithPrimitive_DoesNotPreventDetection()
+    public async Task DP0013_NonDomainAttributesWithPrimitive_DoesNotPreventDetection()
     {
         var testCode = @"
 
@@ -209,7 +207,7 @@ public readonly partial record struct UniqueSolo { }
     }
 
     [Fact]
-    public async Task DifferentNamespaceAttributes_ProducesNoDiagnostics()
+    public async Task DP0013_DifferentNamespaceAttributes_ProducesNoDiagnostics()
     {
         var testCode = @"
 
@@ -229,7 +227,7 @@ public readonly partial record struct OtherB { }
     }
 
     [Fact]
-    public async Task DuplicateRecordClass_DoesNotTriggerDP0013()
+    public async Task DP0013_DuplicateRecordClass_DoesNotTriggerDP0013()
     {
         var testCode = @"
 

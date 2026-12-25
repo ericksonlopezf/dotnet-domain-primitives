@@ -1,11 +1,7 @@
 // Copyright © Erickson Lopez. MIT License.
-using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -21,11 +17,6 @@ namespace EricksonLopez.DomainPrimitives.Analyzers;
 /// Provides code fixes for <c>DP0015</c> (missing XML documentation) and <c>DP0016</c>
 /// (invalid factory method name) reported by <see cref="ApiReviewAnalyzer"/>.
 /// </summary>
-/// <remarks>
-/// The fix for <c>DP0015</c> inserts a skeleton XML <c>&lt;summary&gt;</c> comment.
-/// The fix for <c>DP0016</c> renames the non-conforming factory method to <c>Create</c>
-/// across the entire solution using the Roslyn rename service.
-/// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ApiReviewCodeFixProvider)), Shared]
 public sealed class ApiReviewCodeFixProvider : CodeFixProvider
 {
@@ -38,7 +29,8 @@ public sealed class ApiReviewCodeFixProvider : CodeFixProvider
     /// <inheritdoc />
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = (await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false))!;
+        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
+        if (root is null) return;
 
         foreach (var diagnostic in context.Diagnostics)
         {
@@ -62,25 +54,37 @@ public sealed class ApiReviewCodeFixProvider : CodeFixProvider
                 var methodDeclaration = root.FindToken(diagnosticSpan.Start).Parent?.FirstAncestorOrSelf<MethodDeclarationSyntax>();
                 if (methodDeclaration != null)
                 {
-                    var newName = "Create";
+                    var semanticModel = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
+                    var methodSymbol = semanticModel?.GetDeclaredSymbol(methodDeclaration, context.CancellationToken);
 
-                    context.RegisterCodeFix(
-                        CodeAction.Create(
-                            title: $"Rename to '{newName}'",
-                            createChangedSolution: c => RenameMethodAsync(context.Document, methodDeclaration, newName, c),
-                            equivalenceKey: "RenameFactoryMethod"),
-                        diagnostic);
+                    // Avoid offering a colliding rename to 'Create' if an overload with identical parameter types already exists.
+                    bool collidesWithExistingCreate = false;
+                    if (methodSymbol?.ContainingType is INamedTypeSymbol containingType)
+                    {
+                        collidesWithExistingCreate = containingType.GetMembers("Create")
+                            .OfType<IMethodSymbol>()
+                            .Any(existing =>
+                                !SymbolEqualityComparer.Default.Equals(existing, methodSymbol) &&
+                                existing.Parameters.Length == methodSymbol.Parameters.Length &&
+                                existing.Parameters.Select(static p => p.Type)
+                                    .SequenceEqual(methodSymbol.Parameters.Select(static p => p.Type), SymbolEqualityComparer.Default));
+                    }
+
+                    if (!collidesWithExistingCreate)
+                    {
+                        const string newName = "Create";
+                        context.RegisterCodeFix(
+                            CodeAction.Create(
+                                title: $"Rename to '{newName}'",
+                                createChangedSolution: c => RenameMethodAsync(context.Document, methodDeclaration, newName, c),
+                                equivalenceKey: "RenameFactoryMethod"),
+                            diagnostic);
+                    }
                 }
             }
         }
     }
 
-    /// <summary>
-    /// Returns the identifier text of the given <paramref name="memberDeclaration"/>
-    /// (method name, property name, or first variable declarator name).
-    /// </summary>
-    /// <param name="memberDeclaration">The member declaration syntax node to inspect.</param>
-    /// <returns>The member's identifier text, or <c>"member"</c> if the kind is unrecognised.</returns>
     internal static string GetMemberName(MemberDeclarationSyntax memberDeclaration) => memberDeclaration switch
     {
         MethodDeclarationSyntax method => method.Identifier.Text,
@@ -89,14 +93,6 @@ public sealed class ApiReviewCodeFixProvider : CodeFixProvider
         _ => "member"
     };
 
-    /// <summary>
-    /// Builds the leading XML documentation trivia for the given <paramref name="memberDeclaration"/>,
-    /// inserting a skeleton <c>&lt;summary&gt;</c> block that preserves the existing indentation.
-    /// </summary>
-    /// <param name="memberDeclaration">The member declaration syntax node to prepend documentation to.</param>
-    /// <returns>
-    /// A <see cref="SyntaxTriviaList"/> containing the merged original trivia plus the generated XML comment block.
-    /// </returns>
     internal static SyntaxTriviaList CreateXmlDocTrivia(MemberDeclarationSyntax memberDeclaration)
     {
         var name = GetMemberName(memberDeclaration);
@@ -113,7 +109,8 @@ public sealed class ApiReviewCodeFixProvider : CodeFixProvider
 
     private static async Task<Document> AddXmlDocumentationAsync(Document document, MemberDeclarationSyntax memberDeclaration, CancellationToken cancellationToken)
     {
-        var root = (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
+        var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        if (root is null) return document;
         var newMember = memberDeclaration.WithLeadingTrivia(CreateXmlDocTrivia(memberDeclaration));
         var newRoot = root.ReplaceNode(memberDeclaration, newMember);
 
@@ -122,19 +119,15 @@ public sealed class ApiReviewCodeFixProvider : CodeFixProvider
 
     private static async Task<Solution> RenameMethodAsync(Document document, MethodDeclarationSyntax methodDeclaration, string newName, CancellationToken cancellationToken)
     {
-        var semanticModel = (await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false))!;
-        var methodSymbol = semanticModel.GetDeclaredSymbol(methodDeclaration, cancellationToken)!;
-
-        var originalSolution = document.Project.Solution;
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (semanticModel?.GetDeclaredSymbol(methodDeclaration, cancellationToken) is not IMethodSymbol methodSymbol)
+            return document.Project.Solution;
 
         return await Renamer.RenameSymbolAsync(
-            originalSolution, 
-            methodSymbol, 
+            document.Project.Solution,
+            methodSymbol,
             new SymbolRenameOptions(),
-            newName, 
+            newName,
             cancellationToken).ConfigureAwait(false);
     }
 }
-
-
-

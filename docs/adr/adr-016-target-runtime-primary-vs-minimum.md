@@ -1,12 +1,12 @@
 # adr-016: Target Runtime — Primary vs Minimum Supported
 
 ## Status
-Accepted
+Superseded in v4.0.0 (All 8 runtime packages consolidated onto pure `.NET 10 LTS` (`net10.0`) with zero legacy `#if` / `netstandard2.0` runtime polyfills; `netstandard2.0` is preserved exclusively for the 6 Roslyn analyzer and source-generator packages)
 
 ## Date
 2026-08-10
 
-**Status:** Accepted  
+**Status:** Superseded in v4.0.0 (`net10.0` pure `.NET 10 LTS` runtime floor)  
 **Date:** 2026-08-10  
 **Authors:** Core maintainers  
 **Linked audit item:** CRIT-V4-001 (Audit v4.0)
@@ -15,7 +15,7 @@ Accepted
 
 ## Context
 
-The Engineering Specification v4.0 (AUDIT.md) declares:
+The Engineering Specification v4.0 declares:
 
 > **Target runtime:** .NET 10 LTS (C# 14) with forward-compat to .NET 11 (C# 15)
 
@@ -90,7 +90,7 @@ Integration packages (EF Core, Dapper, ASP.NET Core):
   - net8.0 minimum (follows their own dependency requirements)
 ```
 
-The AUDIT.md §TECHNICAL PRINCIPLES is updated as part of this ADR acceptance.
+The Engineering Specification v4.0 §TECHNICAL PRINCIPLES is updated as part of this ADR acceptance.
 
 ---
 

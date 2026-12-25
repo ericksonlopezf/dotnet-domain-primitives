@@ -17,7 +17,7 @@ namespace EricksonLopez.DomainPrimitives.Generators.Tests
     public class SmartEnumGeneratorSnapshotTests
     {
         [Fact]
-        public Task GeneratesSmartEnumCorrectly()
+        public Task Execute_WhenGeneratingSmartEnum_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -52,17 +52,17 @@ namespace EricksonLopez.DomainPrimitives
             var generator = new SmartEnumGenerator();
             var driver = (GeneratorDriver)CSharpGeneratorDriver.Create(generator);
             driver = driver.RunGenerators(compilation);
-            
+
             var runResult = driver.GetRunResult();
             var diagnostics = runResult.Diagnostics;
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesSmartEnumCorrectly");
         }
 
         [Fact]
-        public Task GeneratesSmartEnum_StringValueCorrectly()
+        public Task SmartEnumGenerator_StringValue_MatchesVerifiedSnapshot()
         {
             string source = @"
 namespace TestNamespace
@@ -97,10 +97,10 @@ namespace EricksonLopez.DomainPrimitives
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesSmartEnum_StringValueCorrectly");
         }
         [Fact]
-        public Task GeneratesNestedTypeCorrectly()
+        public Task Execute_WhenGeneratingNestedType_MatchesVerifiedSnapshot()
         {
             string source = @"
 namespace TestNamespace
@@ -128,7 +128,7 @@ namespace EricksonLopez.DomainPrimitives
             driver = driver.RunGenerators(compilation);
             var runResult = driver.GetRunResult();
             Assert.NotEmpty(runResult.GeneratedTrees);
-            return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots");
+            return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesNestedTypeCorrectly");
         }
     }
 }

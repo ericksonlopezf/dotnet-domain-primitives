@@ -6,5 +6,11 @@ EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitiveUniversalNewtonsoft
 EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitivesContractResolver
 EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitivesContractResolver.DomainPrimitivesContractResolver() -> void
 EricksonLopez.DomainPrimitives.NewtonsoftJson.NewtonsoftJsonExtensions
-static EricksonLopez.DomainPrimitives.NewtonsoftJson.NewtonsoftJsonExtensions.AddDomainPrimitives(this Newtonsoft.Json.JsonSerializer serializer) -> Newtonsoft.Json.JsonSerializer
-static EricksonLopez.DomainPrimitives.NewtonsoftJson.NewtonsoftJsonExtensions.AddDomainPrimitives(this Newtonsoft.Json.JsonSerializerSettings settings) -> Newtonsoft.Json.JsonSerializerSettings
+override EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitiveNewtonsoftJsonConverter<TPrimitive, TValue>.ReadJson(Newtonsoft.Json.JsonReader! reader, System.Type! objectType, TPrimitive existingValue, bool hasExistingValue, Newtonsoft.Json.JsonSerializer! serializer) -> TPrimitive
+override EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitiveNewtonsoftJsonConverter<TPrimitive, TValue>.WriteJson(Newtonsoft.Json.JsonWriter! writer, TPrimitive value, Newtonsoft.Json.JsonSerializer! serializer) -> void
+override EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitiveUniversalNewtonsoftJsonConverter.CanConvert(System.Type! objectType) -> bool
+override EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitiveUniversalNewtonsoftJsonConverter.ReadJson(Newtonsoft.Json.JsonReader! reader, System.Type! objectType, object? existingValue, Newtonsoft.Json.JsonSerializer! serializer) -> object?
+override EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitiveUniversalNewtonsoftJsonConverter.WriteJson(Newtonsoft.Json.JsonWriter! writer, object? value, Newtonsoft.Json.JsonSerializer! serializer) -> void
+override EricksonLopez.DomainPrimitives.NewtonsoftJson.DomainPrimitivesContractResolver.CreateContract(System.Type! objectType) -> Newtonsoft.Json.Serialization.JsonContract!
+static EricksonLopez.DomainPrimitives.NewtonsoftJson.NewtonsoftJsonExtensions.AddDomainPrimitives(this Newtonsoft.Json.JsonSerializer! serializer) -> Newtonsoft.Json.JsonSerializer!
+static EricksonLopez.DomainPrimitives.NewtonsoftJson.NewtonsoftJsonExtensions.AddDomainPrimitives(this Newtonsoft.Json.JsonSerializerSettings! settings) -> Newtonsoft.Json.JsonSerializerSettings!

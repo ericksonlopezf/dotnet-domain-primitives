@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 02: THE RESULT PATTERN - FLOW CONTROL WITHOUT EXCEPTIONS
-// ============================================================================
 // In this chapter you will learn to manage domain flow through `Result<T>`
 // and the "Railway-Oriented Programming" (ROP) approach using `dotnet-result`.
 //
@@ -10,7 +8,6 @@
 // 2. Transparency: A method signature that throws exceptions is deceiving `decimal Divide(decimal a, decimal b)`
 //    does not indicate that it might throw `DivideByZeroException`.
 // 3. Complexity: The code fills up with nested try-catch blocks.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,9 +21,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 02: FLOW CONTROL WITH RESULT<T>");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. TRADITIONAL CODE (BEFORE) - WITH EXCEPTIONS
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ❌ BEFORE (EXCEPTIONS FOR VALID BUSINESS RULES) ---");
 
 try
@@ -41,9 +36,7 @@ catch (ArgumentException ex)
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 2. CODE WITH RESULT (AFTER) - ROP AND FUNCTIONAL FLOW
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ✅ AFTER (RESULT PATTERN WITH ZERO STACKTRACE ALLOCATIONS) ---");
 
 // Creating the primitive via TryCreate returns a Result<Money>
@@ -71,9 +64,7 @@ if (transactionResult.IsFailure)
 Console.WriteLine("\nCHAPTER 02 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // HELPER METHODS
-// ============================================================================
 
 static void ProcessTraditionalPayment(decimal amount)
 {
@@ -91,9 +82,7 @@ static Result<Money> ValidateAllowedAmount(Money money)
     return money;
 }
 
-// ============================================================================
 // DOMAIN PRIMITIVE DEFINITION
-// ============================================================================
 namespace Chapter02
 {
     [Money(Min = 0.01, Max = 1_000_000)]

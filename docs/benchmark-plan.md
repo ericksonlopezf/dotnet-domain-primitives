@@ -37,7 +37,7 @@ public class BenchmarkConfig : ManualConfig
 ```
 
 **Mandatory settings:**
-- **Frameworks:** `net8.0`, `net9.0` (add `net10.0` when available)
+- **Framework:** `net10.0` (.NET 10 LTS)
 - **Build:** Release, optimized
 - **MemoryDiagnoser:** REQUIRED (proves "zero-allocation" claim)
 - **Columns:** Mean, Error, StdDev, Gen0, Gen1, Gen2, Allocated, P95
@@ -374,7 +374,7 @@ public bool DomainPrimitivesEmail(string input)
 
 ## Publishing Requirements
 
-1. Run on: `net8.0` and `net9.0` minimum
+1. Run on: `net10.0` (.NET 10 LTS)
 2. Machine: Document CPU, OS, .NET version
 3. Commit to: `benchmarks/results/YYYY-MM-DD/`
 4. Embed summary table in README

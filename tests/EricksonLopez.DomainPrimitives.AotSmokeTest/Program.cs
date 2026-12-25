@@ -1,82 +1,90 @@
 // Copyright © Erickson Lopez. MIT License.
-// TD-001: NativeAOT trimming probe for EricksonLopez.DomainPrimitives.Abstractions
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Text;
+using System.Text.Json;
 using EricksonLopez.DomainPrimitives;
 using EricksonLopez.DomainPrimitives.AotSmokeTest;
+using EricksonLopez.DomainPrimitives.Diagnostics;
 using EricksonLopez.DomainPrimitives.Validation;
 
-Console.WriteLine("NativeAOT probe started.");
+Console.WriteLine("NativeAOT zero-descriptor probe started.");
+
+// Note: When primitives and JsonSerializerContext reside in the same compilation,
+// Roslyn executes both incremental source generators in parallel over the initial syntax trees,
+// so generated converters are attached via JsonSerializerOptions passed to JsonSerializerContext.
+// (When primitives reside in a referenced Domain assembly, [JsonConverter] is discovered automatically.)
+var jsonContext = new AotSmokeJsonContext(new JsonSerializerOptions
+{
+    Converters =
+    {
+        new AotOrderId.AotOrderIdJsonConverter(),
+        new AotCustomerName.AotCustomerNameJsonConverter(),
+        new AotPrice.AotPriceJsonConverter(),
+        new AotLatitude.AotLatitudeJsonConverter(),
+        new AotOrderDate.AotOrderDateJsonConverter(),
+        new AotPriority.AotPriorityJsonConverter(),
+        new AotAddress.AotAddressJsonConverter()
+    }
+});
 
 var error = new PrimitiveError("TEST", "Test message");
-Console.WriteLine($"PrimitiveError: {error.Code} / IsError: {error.IsError}");
+if (!error.IsError || PrimitiveError.None.IsError)
+    throw new InvalidOperationException("PrimitiveError invariant failure.");
 
-var noError = PrimitiveError.None;
-Console.WriteLine($"None.IsError: {noError.IsError}");
-
-var stringAttr = typeof(StringPrimitiveAttribute);
-var strongIdAttr = typeof(StrongIdAttribute<Guid>);
-Console.WriteLine($"Attributes: {stringAttr.Name}, {strongIdAttr.Name}");
-
-// 1. StrongId
+// 1. StrongId + Dictionary<AotOrderId, string> STJ source-gen roundtrip
 var sampleId = AotOrderId.Create();
-Console.WriteLine($"AotOrderId generated: {sampleId} (IsDefault: {sampleId.IsDefault})");
+var idDict = new Dictionary<AotOrderId, string> { [sampleId] = "order-payload" };
+var idDictJson = JsonSerializer.Serialize(idDict, jsonContext.DictionaryAotOrderIdString);
+var idDictRestored = JsonSerializer.Deserialize(idDictJson, jsonContext.DictionaryAotOrderIdString)!;
+if (idDictRestored[sampleId] != "order-payload")
+    throw new InvalidOperationException("Dictionary<AotOrderId, string> AOT roundtrip failed.");
 
-// 2. StringPrimitive
-if (AotCustomerName.TryCreate("Alice Cooper", out var customer, out var createErr))
-{
-    Console.WriteLine($"AotCustomerName created: {customer.Value} (Length: {customer.Value.Length})");
-}
-else
-{
-    Console.WriteLine($"Failed to create customer: {createErr.Message}");
-}
+// 2. StringPrimitive + UTF-8 Span parsing/formatting + STJ roundtrip
+var utf8Name = Encoding.UTF8.GetBytes("Alice Cooper");
+if (!AotCustomerName.TryParse(utf8Name, null, out var customer))
+    throw new InvalidOperationException("UTF-8 TryParse failed on AotCustomerName.");
+Span<byte> utf8Out = stackalloc byte[64];
+if (!customer.TryFormat(utf8Out, out int written) || written != 12)
+    throw new InvalidOperationException("UTF-8 TryFormat failed on AotCustomerName.");
+var nameJson = JsonSerializer.Serialize(customer, jsonContext.AotCustomerName);
+if (JsonSerializer.Deserialize(nameJson, jsonContext.AotCustomerName) != customer)
+    throw new InvalidOperationException("AotCustomerName STJ AOT roundtrip failed.");
 
-// Span parsing probe
-if (AotCustomerName.TryParse("Bob Dylan".AsSpan(), null, out var parsedCustomer))
-{
-    Console.WriteLine($"AotCustomerName span parsed: {parsedCustomer.Value}");
-}
+// 3. NumericPrimitive<decimal> & [Latitude] (double) STJ roundtrip without reflection
+var price = AotPrice.Create(99.99m);
+var priceJson = JsonSerializer.Serialize(price, jsonContext.AotPrice);
+if (JsonSerializer.Deserialize(priceJson, jsonContext.AotPrice) != price)
+    throw new InvalidOperationException("AotPrice STJ AOT roundtrip failed.");
 
-// 3. NumericPrimitive
-if (AotPrice.TryCreate(99.99m, out var price, out var priceErr))
-{
-    Console.WriteLine($"AotPrice created: {price.Value} (ToString: {price})");
-}
-else
-{
-    Console.WriteLine($"Failed to create price: {priceErr.Message}");
-}
+var lat = AotLatitude.Create(37.7749);
+var latJson = JsonSerializer.Serialize(lat, jsonContext.AotLatitude);
+if (JsonSerializer.Deserialize(latJson, jsonContext.AotLatitude) != lat)
+    throw new InvalidOperationException("AotLatitude (double) STJ AOT roundtrip failed.");
 
-// 4. DatePrimitive
+// 4. DatePrimitive STJ roundtrip
 var today = DateOnly.FromDateTime(DateTime.UtcNow);
-if (AotOrderDate.TryCreate(today, out var orderDate, out var dateErr))
-{
-    Console.WriteLine($"AotOrderDate created: {orderDate.Value} (ToString: {orderDate})");
-}
-else
-{
-    Console.WriteLine($"Failed to create order date: {dateErr.Message}");
-}
+var orderDate = AotOrderDate.Create(today);
+var dateJson = JsonSerializer.Serialize(orderDate, jsonContext.AotOrderDate);
+if (JsonSerializer.Deserialize(dateJson, jsonContext.AotOrderDate) != orderDate)
+    throw new InvalidOperationException("AotOrderDate STJ AOT roundtrip failed.");
 
-// 5. SmartEnum
-var priority = AotPriority.High;
-Console.WriteLine($"AotPriority: {priority.Name} = {priority.Value}");
-if (AotPriority.TryFromName("Medium", out var parsedPriority))
-{
-    Console.WriteLine($"AotPriority parsed: {parsedPriority.Name}");
-}
+// 5. SmartEnum + Dictionary<AotPriority, int> STJ roundtrip
+var priorityDict = new Dictionary<AotPriority, int> { [AotPriority.High] = 3 };
+var prioJson = JsonSerializer.Serialize(priorityDict, jsonContext.DictionaryAotPriorityInt32);
+var prioRestored = JsonSerializer.Deserialize(prioJson, jsonContext.DictionaryAotPriorityInt32)!;
+if (prioRestored[AotPriority.High] != 3)
+    throw new InvalidOperationException("Dictionary<AotPriority, int> STJ AOT roundtrip failed.");
 
-// 6. ValueObject
+// 6. ValueObject STJ roundtrip
 var address = AotAddress.Create("123 Main St", "Seattle");
-Console.WriteLine($"AotAddress created: {address.Street}, {address.City}");
+var addrJson = JsonSerializer.Serialize(address, jsonContext.AotAddress);
+if (JsonSerializer.Deserialize(addrJson, jsonContext.AotAddress) != address)
+    throw new InvalidOperationException("AotAddress ValueObject STJ AOT roundtrip failed.");
+
+// 7. Diagnostics trim-safe emission
+DomainPrimitivesMetrics.RecordCreation(AotCustomerName.PrimitiveName);
+DomainPrimitivesDiagnostics.WriteValidationSuccess(AotCustomerName.PrimitiveName);
+DomainPrimitivesDiagnostics.WriteValidationFailure(AotCustomerName.PrimitiveName, "TEST", "Trim-safe failure check");
 
 Console.WriteLine("NativeAOT probe completed successfully.");
-
-
-

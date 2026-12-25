@@ -93,7 +93,7 @@ DDD value:             Medium — enables generic algorithms on domain types
 Performance value:     High — SIMD and generic math algorithms
 Implementation:        Medium — requires conditional compilation (#if NET7_0_OR_GREATER)
 Priority:              P2 — Useful
-Status:                NOT YET IMPLEMENTED — opt-in feature planned for v2.0
+Status:                INTENTIONALLY EXCLUDED — Preserves base NumericPrimitive API surface budget
 ```
 
 **Clarification (2026-08-10, HIGH-V4-002):** `INumber<T>` is **opt-in only** via `EnableGenericMath = true` flag on the attribute:
@@ -265,7 +265,7 @@ Status:                ✅ IMPLEMENTED — [assembly: DomainPrimitivesDefaults] 
 ### REJECT-004: XML Serialization Support
 
 **Competitor:** Legacy frameworks  
-**Reason:** XML is legacy. System.Text.Json is the .NET 8+ standard. Adding XML serialization bloats the generator surface and creates maintenance burden. The only valid XML scenario (SOAP services) requires a full infrastructure overhaul that DP should not own. **Reject.**
+**Reason:** XML is legacy. `System.Text.Json` is the .NET 10 LTS standard. Adding XML serialization bloats the generator surface and creates maintenance burden. The only valid XML scenario (SOAP services) requires a full infrastructure overhaul that DP should not own. **Reject.**
 
 ---
 

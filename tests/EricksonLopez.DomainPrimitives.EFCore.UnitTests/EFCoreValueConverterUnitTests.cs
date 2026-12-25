@@ -12,7 +12,7 @@ namespace EricksonLopez.DomainPrimitives.EFCore.UnitTests;
 public class EFCoreValueConverterUnitTests
 {
     [Fact]
-    public void EmailValueConverter_ConvertsToAndFromProvider()
+    public void EFCoreValueConverter_EmailValueConverter_ConvertsToAndFromProvider()
     {
         var converter = new EFCoreTestEmailValueConverter();
         var email = EFCoreTestEmail.Create("test@example.com");
@@ -38,7 +38,7 @@ public class EFCoreValueConverterUnitTests
     }
 
     [Fact]
-    public void CustomerIdValueConverter_ConvertsToAndFromProvider()
+    public void EFCoreValueConverter_CustomerIdValueConverter_ConvertsToAndFromProvider()
     {
         var converter = new EFCoreTestCustomerIdValueConverter();
         var guid = Guid.NewGuid();
@@ -55,7 +55,7 @@ public class EFCoreValueConverterUnitTests
     }
 
     [Fact]
-    public void ScoreValueConverter_ConvertsToAndFromProvider()
+    public void EFCoreValueConverter_ScoreValueConverter_ConvertsToAndFromProvider()
     {
         var converter = new EFCoreTestScoreValueConverter();
         var score = EFCoreTestScore.Create(95);
@@ -71,7 +71,7 @@ public class EFCoreValueConverterUnitTests
     }
 
     [Fact]
-    public void MoneyValueConverter_ConvertsToAndFromProvider()
+    public void EFCoreValueConverter_MoneyValueConverter_ConvertsToAndFromProvider()
     {
         var converter = new EFCoreTestMoneyValueConverter();
         var money = EFCoreTestMoney.Create(149.99m);
@@ -87,7 +87,7 @@ public class EFCoreValueConverterUnitTests
     }
 
     [Fact]
-    public void SmartEnumValueConverter_ConvertsToAndFromProvider()
+    public void EFCoreValueConverter_SmartEnumValueConverter_ConvertsToAndFromProvider()
     {
         var converter = new EFCoreTestStatusValueConverter();
         var status = EFCoreTestStatus.Completed;
@@ -103,7 +103,7 @@ public class EFCoreValueConverterUnitTests
     }
 
     [Fact]
-    public void ConfigureDomainPrimitives_CanBeInvokedOnModelConfigurationBuilder()
+    public void ConfigureDomainPrimitives_CanBeInvokedOnModelConfigurationBuilder_BehavesAsExpected()
     {
         // ModelConfigurationBuilder is an EF Core builder class
         // We verify that the extension method is generated, callable and builds the model correctly
