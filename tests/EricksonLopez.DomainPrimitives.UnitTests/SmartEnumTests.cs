@@ -9,7 +9,7 @@ namespace EricksonLopez.DomainPrimitives.UnitTests;
 public class SmartEnumTests
 {
     [Fact]
-    public void Match_ExecutesCorrectCase()
+    public void SmartEnum_Match_ExecutesCorrectCase()
     {
         var status = TestOrderStatus.Processing;
 
@@ -23,7 +23,7 @@ public class SmartEnumTests
     }
 
     [Fact]
-    public void Switch_ExecutesCorrectAction()
+    public void SmartEnum_Switch_ExecutesCorrectAction()
     {
         var status = TestOrderStatus.Completed;
         var executed = false;
@@ -132,7 +132,7 @@ public class SmartEnumTests
     }
 
     [Fact]
-    public void All_ContainsAllDefinedMembers()
+    public void SmartEnum_All_ContainsAllDefinedMembers()
     {
         var all = TestOrderStatus.All;
 

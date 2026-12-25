@@ -1,21 +1,13 @@
 #nullable enable
-~override EricksonLopez.DomainPrimitives.Validation.PrimitiveError.Equals(object obj) -> bool
-~override EricksonLopez.DomainPrimitives.Validation.PrimitiveError.ToString() -> string
-abstract EricksonLopez.DomainPrimitives.ValueObject.<Clone>$() -> EricksonLopez.DomainPrimitives.ValueObject!
-EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>
-EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.Build(out TPrimitive result) -> bool
-EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.BuildOrThrow() -> TPrimitive
-EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.Must(System.Func<TValue, bool>! predicate, string! errorCode, string! errorMessage) -> EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>!
-EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.WithValue(TValue value) -> EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>!
 EricksonLopez.DomainPrimitives.AgeAttribute
 EricksonLopez.DomainPrimitives.AgeAttribute.AgeAttribute() -> void
 EricksonLopez.DomainPrimitives.BirthDateAttribute
 EricksonLopez.DomainPrimitives.BirthDateAttribute.BirthDateAttribute() -> void
 EricksonLopez.DomainPrimitives.BirthDateAttribute.MaxAge.get -> int
-EricksonLopez.DomainPrimitives.BirthDateAttribute.MaxAge.init -> void
+EricksonLopez.DomainPrimitives.BirthDateAttribute.MaxAge.set -> void
 EricksonLopez.DomainPrimitives.BusinessDateAttribute
 EricksonLopez.DomainPrimitives.BusinessDateAttribute.AllowWeekends.get -> bool
-EricksonLopez.DomainPrimitives.BusinessDateAttribute.AllowWeekends.init -> void
+EricksonLopez.DomainPrimitives.BusinessDateAttribute.AllowWeekends.set -> void
 EricksonLopez.DomainPrimitives.BusinessDateAttribute.BusinessDateAttribute() -> void
 EricksonLopez.DomainPrimitives.CountryCodeAttribute
 EricksonLopez.DomainPrimitives.CountryCodeAttribute.CountryCodeAttribute() -> void
@@ -24,11 +16,11 @@ EricksonLopez.DomainPrimitives.CurrencyCodeAttribute.CurrencyCodeAttribute() -> 
 EricksonLopez.DomainPrimitives.DatePrimitiveAttribute
 EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.DatePrimitiveAttribute() -> void
 EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.FutureOnly.get -> bool
-EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.FutureOnly.init -> void
+EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.FutureOnly.set -> void
 EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.Kind.get -> EricksonLopez.DomainPrimitives.DatePrimitiveKind
-EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.Kind.init -> void
+EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.Kind.set -> void
 EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.PastOnly.get -> bool
-EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.PastOnly.init -> void
+EricksonLopez.DomainPrimitives.DatePrimitiveAttribute.PastOnly.set -> void
 EricksonLopez.DomainPrimitives.DatePrimitiveKind
 EricksonLopez.DomainPrimitives.DatePrimitiveKind.DateOnly = 0 -> EricksonLopez.DomainPrimitives.DatePrimitiveKind
 EricksonLopez.DomainPrimitives.DatePrimitiveKind.DateTime = 1 -> EricksonLopez.DomainPrimitives.DatePrimitiveKind
@@ -39,15 +31,21 @@ EricksonLopez.DomainPrimitives.DateRangeAttribute.DateRangeAttribute() -> void
 EricksonLopez.DomainPrimitives.DiscountAttribute
 EricksonLopez.DomainPrimitives.DiscountAttribute.DiscountAttribute() -> void
 EricksonLopez.DomainPrimitives.DiscountAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.DiscountAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.DiscountAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.DiscountAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.DiscountAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.DiscountAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.DistanceAttribute
 EricksonLopez.DomainPrimitives.DistanceAttribute.DistanceAttribute() -> void
 EricksonLopez.DomainPrimitives.DistanceAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.DistanceAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.DistanceAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.DistanceAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.DistanceAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.DistanceAttribute.Min.set -> void
+EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException
+EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(EricksonLopez.DomainPrimitives.Validation.PrimitiveError error) -> void
+EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, System.Exception? innerException) -> void
+EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, System.Exception? innerException, string! paramName) -> void
+EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, string! paramName) -> void
+EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.Error.get -> EricksonLopez.DomainPrimitives.Validation.PrimitiveError
 EricksonLopez.DomainPrimitives.DomainPrimitivesDefaultsAttribute
 EricksonLopez.DomainPrimitives.DomainPrimitivesDefaultsAttribute.DomainPrimitivesDefaultsAttribute() -> void
 EricksonLopez.DomainPrimitives.DomainPrimitivesDefaultsAttribute.ExceptionType.get -> System.Type?
@@ -58,16 +56,10 @@ EricksonLopez.DomainPrimitives.DomainPrimitivesDefaultsAttribute.NotEmpty.get ->
 EricksonLopez.DomainPrimitives.DomainPrimitivesDefaultsAttribute.NotEmpty.set -> void
 EricksonLopez.DomainPrimitives.DomainPrimitivesDefaultsAttribute.Trim.get -> bool
 EricksonLopez.DomainPrimitives.DomainPrimitivesDefaultsAttribute.Trim.set -> void
-EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException
-EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, string! paramName) -> void
-EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, System.Exception? innerException, string! paramName) -> void
-EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, System.Exception? innerException) -> void
-EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(EricksonLopez.DomainPrimitives.Validation.PrimitiveError error) -> void
-EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException.Error.get -> EricksonLopez.DomainPrimitives.Validation.PrimitiveError
 EricksonLopez.DomainPrimitives.EmailAttribute
 EricksonLopez.DomainPrimitives.EmailAttribute.EmailAttribute() -> void
 EricksonLopez.DomainPrimitives.EmailAttribute.MaxLength.get -> int
-EricksonLopez.DomainPrimitives.EmailAttribute.MaxLength.init -> void
+EricksonLopez.DomainPrimitives.EmailAttribute.MaxLength.set -> void
 EricksonLopez.DomainPrimitives.ExactLengthAttribute
 EricksonLopez.DomainPrimitives.ExactLengthAttribute.ErrorCode.get -> string?
 EricksonLopez.DomainPrimitives.ExactLengthAttribute.ErrorCode.set -> void
@@ -80,13 +72,13 @@ EricksonLopez.DomainPrimitives.ExpirationDateAttribute.ExpirationDateAttribute()
 EricksonLopez.DomainPrimitives.FiscalYearAttribute
 EricksonLopez.DomainPrimitives.FiscalYearAttribute.FiscalYearAttribute() -> void
 EricksonLopez.DomainPrimitives.FiscalYearAttribute.MinYear.get -> int
-EricksonLopez.DomainPrimitives.FiscalYearAttribute.MinYear.init -> void
+EricksonLopez.DomainPrimitives.FiscalYearAttribute.MinYear.set -> void
 EricksonLopez.DomainPrimitives.HeightAttribute
 EricksonLopez.DomainPrimitives.HeightAttribute.HeightAttribute() -> void
 EricksonLopez.DomainPrimitives.HeightAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.HeightAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.HeightAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.HeightAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.HeightAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.HeightAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.HexColorAttribute
 EricksonLopez.DomainPrimitives.HexColorAttribute.HexColorAttribute() -> void
 EricksonLopez.DomainPrimitives.IBANAttribute
@@ -98,6 +90,8 @@ EricksonLopez.DomainPrimitives.IDomainPrimitive<TSelf, TValue>.Value.get -> TVal
 EricksonLopez.DomainPrimitives.IDomainPrimitive<TSelf>
 EricksonLopez.DomainPrimitives.IDomainPrimitive<TSelf>.IsDefault.get -> bool
 EricksonLopez.DomainPrimitives.IDomainPrimitive<TSelf>.PrimitiveName.get -> string!
+EricksonLopez.DomainPrimitives.IGuidStrongId<TSelf>
+EricksonLopez.DomainPrimitives.IGuidStrongId<TSelf>.Create() -> TSelf
 EricksonLopez.DomainPrimitives.INormalizer<T>
 EricksonLopez.DomainPrimitives.INormalizer<T>.Normalize(T value) -> T
 EricksonLopez.DomainPrimitives.IPAddressAttribute
@@ -105,7 +99,6 @@ EricksonLopez.DomainPrimitives.IPAddressAttribute.IPAddressAttribute() -> void
 EricksonLopez.DomainPrimitives.ISBNAttribute
 EricksonLopez.DomainPrimitives.ISBNAttribute.ISBNAttribute() -> void
 EricksonLopez.DomainPrimitives.IStrongId<TSelf, TValue>
-EricksonLopez.DomainPrimitives.IStrongId<TSelf, TValue>.Create() -> TSelf
 EricksonLopez.DomainPrimitives.IStrongId<TSelf, TValue>.Empty.get -> TSelf
 EricksonLopez.DomainPrimitives.LanguageCodeAttribute
 EricksonLopez.DomainPrimitives.LanguageCodeAttribute.LanguageCodeAttribute() -> void
@@ -141,14 +134,14 @@ EricksonLopez.DomainPrimitives.MinLengthAttribute.Length.get -> int
 EricksonLopez.DomainPrimitives.MinLengthAttribute.MinLengthAttribute(int length) -> void
 EricksonLopez.DomainPrimitives.MoneyAttribute
 EricksonLopez.DomainPrimitives.MoneyAttribute.Currency.get -> string!
-EricksonLopez.DomainPrimitives.MoneyAttribute.Currency.init -> void
+EricksonLopez.DomainPrimitives.MoneyAttribute.Currency.set -> void
 EricksonLopez.DomainPrimitives.MoneyAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.MoneyAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.MoneyAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.MoneyAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.MoneyAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.MoneyAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.MoneyAttribute.MoneyAttribute() -> void
-EricksonLopez.DomainPrimitives.MoneyAttribute.MoneyAttribute(string! currency, double min, double max = 1.7976931348623157E+308) -> void
 EricksonLopez.DomainPrimitives.MoneyAttribute.MoneyAttribute(string! currency) -> void
+EricksonLopez.DomainPrimitives.MoneyAttribute.MoneyAttribute(string! currency, double min, double max = 1.7976931348623157E+308) -> void
 EricksonLopez.DomainPrimitives.MonthAttribute
 EricksonLopez.DomainPrimitives.MonthAttribute.MonthAttribute() -> void
 EricksonLopez.DomainPrimitives.NormalizeAttribute<TNormalizer>
@@ -174,22 +167,22 @@ EricksonLopez.DomainPrimitives.NumericOperations.Subtraction = 2 -> EricksonLope
 EricksonLopez.DomainPrimitives.NumericPrimitiveAttribute<TValue>
 EricksonLopez.DomainPrimitives.NumericPrimitiveAttribute<TValue>.NumericPrimitiveAttribute() -> void
 EricksonLopez.DomainPrimitives.NumericPrimitiveAttribute<TValue>.Operations.get -> EricksonLopez.DomainPrimitives.NumericOperations
-EricksonLopez.DomainPrimitives.NumericPrimitiveAttribute<TValue>.Operations.init -> void
+EricksonLopez.DomainPrimitives.NumericPrimitiveAttribute<TValue>.Operations.set -> void
 EricksonLopez.DomainPrimitives.PasswordHashAttribute
 EricksonLopez.DomainPrimitives.PasswordHashAttribute.PasswordHashAttribute() -> void
 EricksonLopez.DomainPrimitives.PercentageAttribute
 EricksonLopez.DomainPrimitives.PercentageAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.PercentageAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.PercentageAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.PercentageAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.PercentageAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.PercentageAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.PercentageAttribute.PercentageAttribute() -> void
 EricksonLopez.DomainPrimitives.PhoneAttribute
 EricksonLopez.DomainPrimitives.PhoneAttribute.PhoneAttribute() -> void
 EricksonLopez.DomainPrimitives.PriceAttribute
 EricksonLopez.DomainPrimitives.PriceAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.PriceAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.PriceAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.PriceAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.PriceAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.PriceAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.PriceAttribute.PriceAttribute() -> void
 EricksonLopez.DomainPrimitives.PrimitiveCollectionExtensions
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute
@@ -199,30 +192,30 @@ EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.ErrorMessage.get -> strin
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.ErrorMessage.set -> void
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.Max.get -> double
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.MaxExclusive.get -> bool
-EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.MaxExclusive.init -> void
+EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.MaxExclusive.set -> void
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.Min.get -> double
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.MinExclusive.get -> bool
-EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.MinExclusive.init -> void
+EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.MinExclusive.set -> void
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.PrimitiveRangeAttribute(double min, double max) -> void
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.PrimitiveRangeAttribute(string! stringMin, string! stringMax) -> void
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.StringMax.get -> string?
 EricksonLopez.DomainPrimitives.PrimitiveRangeAttribute.StringMin.get -> string?
 EricksonLopez.DomainPrimitives.QuantityAttribute
 EricksonLopez.DomainPrimitives.QuantityAttribute.Max.get -> int
-EricksonLopez.DomainPrimitives.QuantityAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.QuantityAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.QuantityAttribute.Min.get -> int
-EricksonLopez.DomainPrimitives.QuantityAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.QuantityAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.QuantityAttribute.QuantityAttribute() -> void
 EricksonLopez.DomainPrimitives.QuarterAttribute
 EricksonLopez.DomainPrimitives.QuarterAttribute.QuarterAttribute() -> void
 EricksonLopez.DomainPrimitives.RatingAttribute
 EricksonLopez.DomainPrimitives.RatingAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.RatingAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.RatingAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.RatingAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.RatingAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.RatingAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.RatingAttribute.RatingAttribute() -> void
 EricksonLopez.DomainPrimitives.RatingAttribute.Scale.get -> int
-EricksonLopez.DomainPrimitives.RatingAttribute.Scale.init -> void
+EricksonLopez.DomainPrimitives.RatingAttribute.Scale.set -> void
 EricksonLopez.DomainPrimitives.RegexAttribute
 EricksonLopez.DomainPrimitives.RegexAttribute.ErrorCode.get -> string?
 EricksonLopez.DomainPrimitives.RegexAttribute.ErrorCode.set -> void
@@ -232,13 +225,13 @@ EricksonLopez.DomainPrimitives.RegexAttribute.Pattern.get -> string!
 EricksonLopez.DomainPrimitives.RegexAttribute.RegexAttribute(string! pattern) -> void
 EricksonLopez.DomainPrimitives.ScoreAttribute
 EricksonLopez.DomainPrimitives.ScoreAttribute.Max.get -> int
-EricksonLopez.DomainPrimitives.ScoreAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.ScoreAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.ScoreAttribute.Min.get -> int
-EricksonLopez.DomainPrimitives.ScoreAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.ScoreAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.ScoreAttribute.ScoreAttribute() -> void
 EricksonLopez.DomainPrimitives.SlugAttribute
 EricksonLopez.DomainPrimitives.SlugAttribute.MaxLength.get -> int
-EricksonLopez.DomainPrimitives.SlugAttribute.MaxLength.init -> void
+EricksonLopez.DomainPrimitives.SlugAttribute.MaxLength.set -> void
 EricksonLopez.DomainPrimitives.SlugAttribute.SlugAttribute() -> void
 EricksonLopez.DomainPrimitives.SmartEnumAttribute<TValue>
 EricksonLopez.DomainPrimitives.SmartEnumAttribute<TValue>.SmartEnumAttribute() -> void
@@ -248,17 +241,19 @@ EricksonLopez.DomainPrimitives.StrongIdAttribute<TValue>
 EricksonLopez.DomainPrimitives.StrongIdAttribute<TValue>.RejectEmpty.get -> bool
 EricksonLopez.DomainPrimitives.StrongIdAttribute<TValue>.RejectEmpty.set -> void
 EricksonLopez.DomainPrimitives.StrongIdAttribute<TValue>.StrongIdAttribute() -> void
+EricksonLopez.DomainPrimitives.StrongIdAttribute<TValue>.UuidVersion.get -> EricksonLopez.DomainPrimitives.UuidVersion
+EricksonLopez.DomainPrimitives.StrongIdAttribute<TValue>.UuidVersion.set -> void
 EricksonLopez.DomainPrimitives.TaxRateAttribute
 EricksonLopez.DomainPrimitives.TaxRateAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.TaxRateAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.TaxRateAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.TaxRateAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.TaxRateAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.TaxRateAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.TaxRateAttribute.TaxRateAttribute() -> void
 EricksonLopez.DomainPrimitives.TemperatureAttribute
 EricksonLopez.DomainPrimitives.TemperatureAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.TemperatureAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.TemperatureAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.TemperatureAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.TemperatureAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.TemperatureAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.TemperatureAttribute.TemperatureAttribute() -> void
 EricksonLopez.DomainPrimitives.TimeRangeAttribute
 EricksonLopez.DomainPrimitives.TimeRangeAttribute.TimeRangeAttribute() -> void
@@ -272,14 +267,19 @@ EricksonLopez.DomainPrimitives.UpperCaseAttribute
 EricksonLopez.DomainPrimitives.UpperCaseAttribute.UpperCaseAttribute() -> void
 EricksonLopez.DomainPrimitives.UrlAttribute
 EricksonLopez.DomainPrimitives.UrlAttribute.AllowedSchemes.get -> string![]!
-EricksonLopez.DomainPrimitives.UrlAttribute.AllowedSchemes.init -> void
+EricksonLopez.DomainPrimitives.UrlAttribute.AllowedSchemes.set -> void
 EricksonLopez.DomainPrimitives.UrlAttribute.UrlAttribute() -> void
 EricksonLopez.DomainPrimitives.UsernameAttribute
 EricksonLopez.DomainPrimitives.UsernameAttribute.MaxLength.get -> int
-EricksonLopez.DomainPrimitives.UsernameAttribute.MaxLength.init -> void
+EricksonLopez.DomainPrimitives.UsernameAttribute.MaxLength.set -> void
 EricksonLopez.DomainPrimitives.UsernameAttribute.MinLength.get -> int
-EricksonLopez.DomainPrimitives.UsernameAttribute.MinLength.init -> void
+EricksonLopez.DomainPrimitives.UsernameAttribute.MinLength.set -> void
 EricksonLopez.DomainPrimitives.UsernameAttribute.UsernameAttribute() -> void
+EricksonLopez.DomainPrimitives.UuidVersion
+EricksonLopez.DomainPrimitives.UuidVersion.V4 = 4 -> EricksonLopez.DomainPrimitives.UuidVersion
+EricksonLopez.DomainPrimitives.UuidVersion.V7 = 7 -> EricksonLopez.DomainPrimitives.UuidVersion
+EricksonLopez.DomainPrimitives.VINAttribute
+EricksonLopez.DomainPrimitives.VINAttribute.VINAttribute() -> void
 EricksonLopez.DomainPrimitives.Validation.CustomValidatorAttribute<TValidator>
 EricksonLopez.DomainPrimitives.Validation.CustomValidatorAttribute<TValidator>.CustomValidatorAttribute() -> void
 EricksonLopez.DomainPrimitives.Validation.ICustomValidator<T>
@@ -299,32 +299,36 @@ EricksonLopez.DomainPrimitives.ValueObject.ValueObject() -> void
 EricksonLopez.DomainPrimitives.ValueObject.ValueObject(EricksonLopez.DomainPrimitives.ValueObject! original) -> void
 EricksonLopez.DomainPrimitives.ValueObjectAttribute
 EricksonLopez.DomainPrimitives.ValueObjectAttribute.ValueObjectAttribute() -> void
-EricksonLopez.DomainPrimitives.VINAttribute
-EricksonLopez.DomainPrimitives.VINAttribute.VINAttribute() -> void
 EricksonLopez.DomainPrimitives.WeekAttribute
 EricksonLopez.DomainPrimitives.WeekAttribute.IsoWeekNumbering.get -> bool
-EricksonLopez.DomainPrimitives.WeekAttribute.IsoWeekNumbering.init -> void
+EricksonLopez.DomainPrimitives.WeekAttribute.IsoWeekNumbering.set -> void
 EricksonLopez.DomainPrimitives.WeekAttribute.WeekAttribute() -> void
 EricksonLopez.DomainPrimitives.WeightAttribute
 EricksonLopez.DomainPrimitives.WeightAttribute.Max.get -> double
-EricksonLopez.DomainPrimitives.WeightAttribute.Max.init -> void
+EricksonLopez.DomainPrimitives.WeightAttribute.Max.set -> void
 EricksonLopez.DomainPrimitives.WeightAttribute.Min.get -> double
-EricksonLopez.DomainPrimitives.WeightAttribute.Min.init -> void
+EricksonLopez.DomainPrimitives.WeightAttribute.Min.set -> void
 EricksonLopez.DomainPrimitives.WeightAttribute.WeightAttribute() -> void
+abstract EricksonLopez.DomainPrimitives.ValueObject.<Clone>$() -> EricksonLopez.DomainPrimitives.ValueObject!
 override EricksonLopez.DomainPrimitives.Validation.PrimitiveError.GetHashCode() -> int
 override EricksonLopez.DomainPrimitives.ValueObject.Equals(object? obj) -> bool
 override EricksonLopez.DomainPrimitives.ValueObject.GetHashCode() -> int
 override EricksonLopez.DomainPrimitives.ValueObject.ToString() -> string!
-static EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.For() -> EricksonLopez.DomainPrimitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>!
 static EricksonLopez.DomainPrimitives.PrimitiveCollectionExtensions.ToDomainPrimitiveArray<TPrimitive, TValue>(this System.Collections.Generic.IEnumerable<TValue>! values) -> TPrimitive[]!
+static EricksonLopez.DomainPrimitives.PrimitiveCollectionExtensions.ToDomainPrimitiveArray<TPrimitive, TValue>(this System.Collections.Generic.IEnumerable<TValue>! values, System.Func<TValue, TPrimitive>! factory) -> TPrimitive[]!
 static EricksonLopez.DomainPrimitives.PrimitiveCollectionExtensions.ToDomainPrimitiveArray<TPrimitive, TValue>(this System.ReadOnlySpan<TValue> values) -> TPrimitive[]!
 static EricksonLopez.DomainPrimitives.PrimitiveCollectionExtensions.ToDomainPrimitiveList<TPrimitive, TValue>(this System.Collections.Generic.IEnumerable<TValue>! values) -> System.Collections.Generic.List<TPrimitive>!
+static EricksonLopez.DomainPrimitives.PrimitiveCollectionExtensions.ToDomainPrimitiveList<TPrimitive, TValue>(this System.Collections.Generic.IEnumerable<TValue>! values, System.Func<TValue, TPrimitive>! factory) -> System.Collections.Generic.List<TPrimitive>!
 static EricksonLopez.DomainPrimitives.Validation.PrimitiveError.Create(string! code, string! message) -> EricksonLopez.DomainPrimitives.Validation.PrimitiveError
 static EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None.get -> EricksonLopez.DomainPrimitives.Validation.PrimitiveError
 static EricksonLopez.DomainPrimitives.Validation.PrimitiveError.operator !=(EricksonLopez.DomainPrimitives.Validation.PrimitiveError left, EricksonLopez.DomainPrimitives.Validation.PrimitiveError right) -> bool
 static EricksonLopez.DomainPrimitives.Validation.PrimitiveError.operator ==(EricksonLopez.DomainPrimitives.Validation.PrimitiveError left, EricksonLopez.DomainPrimitives.Validation.PrimitiveError right) -> bool
+static EricksonLopez.DomainPrimitives.ValueObject.SequenceEqual<T>(System.Collections.Generic.IEnumerable<T>? left, System.Collections.Generic.IEnumerable<T>? right) -> bool
+static EricksonLopez.DomainPrimitives.ValueObject.SequenceHashCode<T>(System.Collections.Generic.IEnumerable<T>? source) -> int
 static EricksonLopez.DomainPrimitives.ValueObject.operator !=(EricksonLopez.DomainPrimitives.ValueObject? left, EricksonLopez.DomainPrimitives.ValueObject? right) -> bool
 static EricksonLopez.DomainPrimitives.ValueObject.operator ==(EricksonLopez.DomainPrimitives.ValueObject? left, EricksonLopez.DomainPrimitives.ValueObject? right) -> bool
 virtual EricksonLopez.DomainPrimitives.ValueObject.EqualityContract.get -> System.Type!
 virtual EricksonLopez.DomainPrimitives.ValueObject.Equals(EricksonLopez.DomainPrimitives.ValueObject? other) -> bool
 virtual EricksonLopez.DomainPrimitives.ValueObject.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override EricksonLopez.DomainPrimitives.Validation.PrimitiveError.Equals(object obj) -> bool
+~override EricksonLopez.DomainPrimitives.Validation.PrimitiveError.ToString() -> string

@@ -4,7 +4,7 @@ This document defines the core public API surface, design decisions, and NativeA
 
 ## Core Abstractions
 
-The library provides marker attributes and contracts located in the `EricksonLopez.DomainPrimitives.Abstractions` assembly. These are intentionally kept lightweight and zero-dependency (`netstandard2.0; net8.0; net9.0; net10.0`).
+The library provides marker attributes and contracts located in the `EricksonLopez.DomainPrimitives.Abstractions` assembly. These are intentionally kept lightweight and zero-dependency (`net10.0`).
 
 ### `[StrongId<T>]`
 Applied to a `readonly partial record struct`. Emits the backing field of type `T`, parsing, equality, and formatting logic.

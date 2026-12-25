@@ -5,14 +5,13 @@ using System.Reflection;
 
 namespace EricksonLopez.DomainPrimitives.Testing;
 
-[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 internal sealed class DomainPrimitiveVerifyJsonConverter : Argon.JsonConverter
 {
     public override bool CanConvert(Type objectType)
     {
-        return objectType.IsValueType && 
-               objectType.GetInterfaces().Any(i => 
-                   i.IsGenericType && 
+        return objectType.IsValueType &&
+               objectType.GetInterfaces().Any(i =>
+                   i.IsGenericType &&
                    i.GetGenericTypeDefinition() == typeof(IDomainPrimitive<,>));
     }
 
@@ -31,8 +30,10 @@ internal sealed class DomainPrimitiveVerifyJsonConverter : Argon.JsonConverter
         }
     }
 
+    public override bool CanRead => false;
+
     public override object? ReadJson(Argon.JsonReader reader, Type objectType, object? existingValue, Argon.JsonSerializer serializer)
     {
-        throw new NotImplementedException("Deserialization is not needed for Verify snapshot generation.");
+        throw new NotSupportedException("Deserialization is not supported for Verify snapshot generation.");
     }
 }

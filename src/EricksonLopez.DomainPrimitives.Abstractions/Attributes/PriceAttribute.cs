@@ -15,9 +15,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class PriceAttribute : Attribute
 {
-    /// <summary>Gets the minimum price. Default: 0.</summary>
-    public double Min { get; init; } = 0;
+    /// <summary>Gets or sets the minimum allowed price (inclusive).</summary>
+    /// <value>The inclusive lower bound. The default value is <c>0</c>.</value>
+    public double Min { get; set; }
 
-    /// <summary>Gets the maximum price. Default: <see cref="double.MaxValue"/>.</summary>
-    public double Max { get; init; } = double.MaxValue;
+    /// <summary>Gets or sets the maximum allowed price (inclusive).</summary>
+    /// <value>The inclusive upper bound. The default value is <see cref="double.MaxValue"/>.</value>
+    public double Max { get; set; } = double.MaxValue;
 }

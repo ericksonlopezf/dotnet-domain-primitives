@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 11: SMART ENUMS (ENUMERATIONS RICH IN BEHAVIOR)
-// ============================================================================
 // In this chapter you will learn to use `[SmartEnum<TValue>]` to replace
 // traditional primitive `enum`s in C# that lack methods and behavior.
 //
@@ -10,7 +8,6 @@
 // 2. Type-Safety and Invariants: Impossible to assign arbitrary integer values outside the allowed ones.
 // 3. Auto-Discovery: Access to the `All` collection with all declared items.
 // 4. Parsing by Name or by Value: `TryFromValue()`, `TryFromName()`, `TryCreate()`.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,9 +21,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 11: SMART ENUMS (ENUMERATIONS WITH BEHAVIOR)");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. BASIC USAGE AND NAVIGATION
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🏷️ ACCESS TO VALUES AND COMPLETE LISTING ---");
 
 Console.WriteLine($"Pending State:      {OrderStatus.Pending} (Value: {OrderStatus.Pending.Value})");
@@ -41,9 +36,7 @@ foreach (var status in OrderStatus.All)
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 2. PARSING AND SAFE SEARCH (FROM DB OR USER INPUT)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🔍 SAFE PARSING BY VALUE AND BY NAME ---");
 
 bool isparseSuccess = OrderStatus.TryCreate(2, out var parse, out var parseError);
@@ -65,9 +58,7 @@ if (!isinvalidValueSuccess)
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 3. INTEGRATED BEHAVIOR AND BUSINESS RULES
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ⚙️ LOGIC AND STATE TRANSITIONS IN THE SMART ENUM ---");
 
 var current = OrderStatus.Pending;
@@ -78,9 +69,7 @@ Console.WriteLine($"Can Pending transition to Delivered directly?: {current.CanT
 Console.WriteLine("\nCHAPTER 11 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DOMAIN SMART ENUM DEFINITION
-// ============================================================================
 
 namespace Chapter11
 {

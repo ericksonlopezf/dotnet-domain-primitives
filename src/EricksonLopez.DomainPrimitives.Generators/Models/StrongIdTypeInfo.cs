@@ -15,7 +15,9 @@ internal sealed record StrongIdTypeInfo(
     string Accessibility,
     EquatableArray<string> ContainingTypes,
     bool RejectEmpty,
-    string? CustomExceptionType = null) : IEquatable<StrongIdTypeInfo>
+    string? CustomExceptionType = null,
+    EquatableArray<string> CustomValidators = default,
+    int UuidVersion = 4) : IEquatable<StrongIdTypeInfo>
 {
     /// <summary>
     /// Whether the backing type is Guid (has New() factory).

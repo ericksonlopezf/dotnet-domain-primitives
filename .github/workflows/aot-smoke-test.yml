@@ -21,10 +21,6 @@ name: NativeAOT Smoke Test
 on:
   # Called from ci.yml for every push/PR — blocking gate
   workflow_call:
-    secrets:
-      SNK_KEY:
-        description: "Base64-encoded Strong Name key (.snk) for assembly signing"
-        required: false
   push:
     branches: [ main, develop ]
   pull_request:
@@ -34,6 +30,9 @@ on:
 env:
   DOTNET_NOLOGO: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+permissions:
+  contents: read
 
 jobs:
   aot-smoke-test:
@@ -50,15 +49,8 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-version: "10.0.x"
-
-      - name: Restore Strong Name key
-        env:
-          SNK_KEY: ${{ secrets.SNK_KEY }}
-        run: |
-          if [ -n "$SNK_KEY" ]; then
-            echo "$SNK_KEY" | tr -d '\n\r ' | base64 --decode > EricksonLopez.snk
-          fi
+          dotnet-version: |
+            10.0.x
 
       - name: Install NativeAOT prerequisites (clang, lld, zlib)
         # Required by the .NET 10 ILC toolchain for NativeAOT on Linux.

@@ -10,32 +10,32 @@ The pipeline follows a **reusable-workflow pattern**: the entry-point orchestrat
 
 ```mermaid
 flowchart TD
-    PR["Push / PR\n(main, develop)"] --> CI["ci.yml\n(Fast CI Orchestrator)"]
-    PR_BENCH["PR (src/**, benchmarks/**)"] --> BGATE["benchmark-regression-gate.yml\n(Regression Check vs Baseline)"]
-    PUSH_MAIN["Push / PR to main"] --> COMPLIANCE["repo-compliance.yml\n(Architecture & Compliance Gate)"]
+    PR["Push or PR (main, develop)"] --> CI["ci.yml (Fast CI Orchestrator)"]
+    PR_BENCH["PR (src/**, benchmarks/**)"] --> BGATE["benchmark-regression-gate.yml (Regression Check vs Baseline)"]
+    PUSH_MAIN["Push or PR to main"] --> COMPLIANCE["repo-compliance.yml (Architecture & Compliance Gate)"]
 
-    CI --> BT["dotnet-build-test.yml\n(reusable)"]
-    CI --> AOT["aot-smoke-test.yml\n(reusable)"]
+    CI --> BT["dotnet-build-test.yml (reusable)"]
+    CI --> AOT["aot-smoke-test.yml (reusable)"]
 
     MAIN["Push to main"] --> RP["release-please.yml"]
-    RP -->|"release_created=true"| PUB["publish.yml\n(dispatch)"]
+    RP -->|"release_created=true"| PUB["publish.yml (dispatch)"]
 
     TAG["Push tag v*.*.*"] --> PUB
 
     DISPATCH_PUB["workflow_dispatch"] --> PUB
-    DISPATCH_MUT["workflow_dispatch\nor Monday 4:00 UTC"] --> MUT["mutation-testing.yml\n(14-Job Matrix Quality Gate)"]
-    DISPATCH_BENCH["workflow_dispatch\nor tag v*"] --> BENCH["benchmarks.yml"]
+    DISPATCH_MUT["workflow_dispatch or Monday 4:00 UTC"] --> MUT["mutation-testing.yml (14-Job Matrix Quality Gate)"]
+    DISPATCH_BENCH["workflow_dispatch or tag v*"] --> BENCH["benchmarks.yml"]
     CRON_WEEK["Sunday 2:00 UTC"] --> WBENCH["weekly-benchmarks.yml"]
 
-    BT --> Results["test-results artifact\nCodecov upload\nSonarCloud analysis"]
-    AOT --> AOTResult["NativeAOT binary\n(verified at runtime)"]
-    BGATE --> BGATEResult["0 B Allocated Assertion\nLatency Regression &le; 5%"]
-    COMPLIANCE --> COMPLIANCEResult["Zero Obsolete, Kebab-case,\nSingle Type, MIT Headers"]
-    MUT --> MutReport["StrykerOutput/\nHTML + JSON reports\nstryker/mutation-gate status"]
-    PUB -->|"Validate Stryker Gate\n(Score >= 95% for commit SHA)"| NuGet["NuGet.org\n(14 packages)"]
+    BT --> Results["test-results artifact - Codecov upload - SonarCloud analysis"]
+    AOT --> AOTResult["NativeAOT binary (verified at runtime)"]
+    BGATE --> BGATEResult["0 B Allocated Assertion - Latency Regression <= 5%"]
+    COMPLIANCE --> COMPLIANCEResult["Zero Obsolete, Kebab-case, Single Type, MIT Headers"]
+    MUT --> MutReport["StrykerOutput/ HTML + JSON reports - stryker/mutation-gate status"]
+    PUB -->|"Validate Stryker Gate (Score >= 95% for commit SHA)"| NuGet["NuGet.org (14 packages)"]
     PUB --> GHRelease["GitHub Release"]
     PUB --> Attest["Sigstore Attestation"]
-    BENCH --> BenchResults["benchmarks/results/\ncommitted to branch"]
+    BENCH --> BenchResults["benchmarks/results/ committed to branch"]
 ```
 
 ---
@@ -97,7 +97,7 @@ This is a thin orchestrator. It calls two reusable workflows in parallel and pas
 | 6 | Install SonarScanner | `dotnet tool install --global dotnet-sonarscanner` |
 | 7 | Begin Sonar Analysis | `dotnet sonarscanner begin` (guarded: skipped if `SONAR_TOKEN` is empty) |
 | 8 | **Build (Release)** | `dotnet build --no-restore --configuration Release` |
-| 9 | **API Compatibility Check** | `dotnet pack EricksonLopez.DomainPrimitives.slnx --no-build --configuration Release` — detects multi-targeting package errors (P1 Gate) |
+| 9 | **API Compatibility Check** | `dotnet pack EricksonLopez.DomainPrimitives.slnx --no-build --configuration Release` — validates package contracts and symbols (P1 Gate) |
 | 10 | **API Surface Budget Gate** | `dotnet test tests/EricksonLopez.DomainPrimitives.UnitTests --filter "Category=ApiSurfaceBudget"` — enforces member count budgets (P2 Gate) |
 | 11 | **Run Tests** | `dotnet test --no-build --configuration Release --collect:"XPlat Code Coverage"` — opencover + cobertura formats |
 | 12 | End Sonar Analysis | `dotnet sonarscanner end` (guarded: skipped if `SONAR_TOKEN` is empty) |
@@ -243,7 +243,7 @@ When a release is created (`release_created=true`), a `trigger-publish` job disp
 | **Timeout** | 60 minutes |
 | **Permissions** | `contents: write` (to commit results) |
 
-Installs .NET **8.0.x**, **9.0.x**, and **10.0.x** simultaneously. Runs benchmarks against all three runtimes (`--runtimes net8.0 net9.0 net10.0`) with `--job short`. Results are exported as JSON and Markdown to `benchmarks/results/`. If `commit-results=true`, the results are committed back to the triggering branch with `[skip ci]`.
+Installs .NET **10.0.x** and runs benchmarks against `.NET 10 LTS` (`--runtimes net10.0`) with `--job short`. Results are exported as JSON and Markdown to `benchmarks/results/`. If `commit-results=true`, the results are committed back to the triggering branch with `[skip ci]`.
 
 ---
 
@@ -271,7 +271,7 @@ Runs the full benchmark suite for a comprehensive deep review without `--job sho
 | **Timeout** | 45 minutes |
 
 #### Steps
-1. **Multi-SDK Setup:** Installs .NET `8.0.x`, `9.0.x`, and `10.0.x`.
+1. **SDK Setup:** Installs .NET `10.0.x`.
 2. **Build:** Restores and builds the solution in Release configuration.
 3. **Execute Benchmarks:** Executes `BenchmarkDotNet` for the PR head commit (`--filter "*" --job short --exporters json --memory --artifacts ./benchmarks/pr-results`).
 4. **Evaluate Assertion Script:** Runs `./scripts/verify-benchmark-gate.ps1`:
@@ -313,8 +313,8 @@ Runs the full benchmark suite for a comprehensive deep review without `--job sho
 |---------|-------|----------|
 | `TreatWarningsAsErrors` | `true` | `Directory.Build.props` |
 | `WarningLevel` | `5` | `Directory.Build.props` |
-| `AnalysisLevel` | `latest-recommended` | `Directory.Build.props` |
-| `LangVersion` | `14` | `Directory.Build.props` |
+| `AnalysisLevel` | `10.0-recommended` | `Directory.Build.props` |
+| `LangVersion` | `14.0` | `Directory.Build.props` |
 | `EnforceCodeStyleInBuild` | `true` | `Directory.Build.props` |
 
 ### Code Coverage
@@ -355,7 +355,7 @@ Tests filtered by `[Trait("Category", "ApiSurfaceBudget")]` are run as a dedicat
 | **Break (Quality Gate)** | **< 95%** | `❌ FAILED` |
 | Coverage analysis | Off | |
 | Concurrency | 2 | |
-| Target framework | `net8.0` | |
+| Target framework | `net10.0` | |
 
 ---
 

@@ -1,22 +1,42 @@
 # EricksonLopez.DomainPrimitives.OpenApi
 
-OpenAPI / Swagger schema integration for `EricksonLopez.DomainPrimitives`.
+OpenAPI and Swashbuckle schema integration for `EricksonLopez.DomainPrimitives`, bundling `EricksonLopez.DomainPrimitives.OpenApi.SourceGenerators` to emit zero-reflection, Native AOT-compatible schema filters and transformers at compile time.
 
-## Overview
+> **Full Ecosystem Documentation:** [Repository README](https://github.com/ericksonlopezf/dotnet-domain-primitives#readme) | [Official Docs](https://github.com/ericksonlopezf/dotnet-domain-primitives/tree/main/docs) | [Web Portal](https://ericksonlopez.dev/domain-primitives)
 
-This package operates as a **Roslyn Source Generator analyzer package**. It contains zero runtime DLL overhead and generates Swashbuckle / OpenAPI `ISchemaFilter` configurations at compile time.
+## Installation
 
-## Key Features
+```bash
+dotnet add package EricksonLopez.DomainPrimitives.OpenApi
+```
 
-- **Accurate Schema Representation**: Maps domain primitive structs to their underlying primitive OpenAPI types (e.g. `string` format `uuid` for `StrongId<Guid>`, `string` format `email` for `EmailAddress`, `integer` for numeric primitives) rather than complex object schemas.
-- **Zero Runtime Reflection**: Generates static schema filter dictionaries and registration helpers without runtime reflection.
-- **Native AOT Compatible**: Safe for trimming and ahead-of-time compilation.
+## Quick Start
 
-## Usage
+Register the source-generated `DomainPrimitivesSchemaFilter` with Swashbuckle (or `DomainPrimitivesOpenApiSchemaTransformer` when `Microsoft.AspNetCore.OpenApi` is referenced) so primitives serialize as scalar OpenAPI types with length, pattern, range, and enum metadata:
 
 ```csharp
-services.AddSwaggerGen(c =>
+using EricksonLopez.DomainPrimitives.OpenApi.Generated;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSwaggerGen(options =>
 {
-    c.SchemaFilter<DomainPrimitivesSchemaFilter>();
+    options.SchemaFilter<DomainPrimitivesSchemaFilter>();
 });
+
+// Or, when using Microsoft.AspNetCore.OpenApi:
+// builder.Services.AddOpenApi(options =>
+// {
+//     options.AddSchemaTransformer<DomainPrimitivesOpenApiSchemaTransformer>();
+// });
 ```
+
+## Key Types & Capabilities
+
+| Type / Extension | Responsibility | Native AOT |
+|---|---|:---:|
+| `DomainPrimitivesSchemaFilter` | Source-generated Swashbuckle `ISchemaFilter` mapping primitives to scalar OpenAPI `type`, `format`, `minLength`/`maxLength`, `pattern`, `minimum`/`maximum`, and `enum` | ✅ |
+| `DomainPrimitivesOpenApiSchemaTransformer` | Source-generated `IOpenApiSchemaTransformer` emitted when `Microsoft.AspNetCore.OpenApi` is present in compilation | ✅ |
+| `OpenApiSchemaFilterGenerator` | Bundled Roslyn incremental source generator (`EricksonLopez.DomainPrimitives.OpenApi.SourceGenerators`) emitting schema mappings at compile time | ✅ (Compile-Time) |

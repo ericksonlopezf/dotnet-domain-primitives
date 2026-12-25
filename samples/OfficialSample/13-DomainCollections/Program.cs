@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 13: DOMAIN COLLECTIONS (LIST ENCAPSULATION + COLLECTION EXTENSIONS)
-// ============================================================================
 // In this chapter you will learn to protect internal collections within
 // Aggregate Roots and Domain Entities, and also how to convert raw sequences
 // of values into validated collections of domain primitives.
@@ -21,7 +19,6 @@
 // SOLUTION WITH CLEAN ARCHITECTURE AND DDD:
 // Expose only read-only views (`IReadOnlyCollection<T>`) and force all
 // additions or removals to go through methods with business intent.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,9 +32,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 13: DOMAIN COLLECTIONS AND ENCAPSULATION");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. CONTROLLED MANAGEMENT OF DOMAIN COLLECTIONS
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 📦 AGGREGATION AND INVARIANT PROTECTION IN COLLECTION ---");
 
 var cartId = CartId.Create();
@@ -65,9 +60,7 @@ Console.WriteLine("\n--- 🛡️ EXTERNAL IMMUTABILITY VERIFICATION ---");
 Console.WriteLine($"The 'Items' property exposes IReadOnlyCollection<{nameof(CartItem)}>.");
 Console.WriteLine($"It is not possible to do `cart.Items.Add(...)` or `cart.Items.Clear()` from the outside.");
 
-// ─────────────────────────────────────────────────────────────────────────
 // SECTION 2: PrimitiveCollectionExtensions
-// ─────────────────────────────────────────────────────────────────────────
 Console.WriteLine("\n--- 📚 SECTION 2: PrimitiveCollectionExtensions ---");
 Console.WriteLine("Convert raw sequences of values into validated lists/arrays of domain primitives.\n");
 
@@ -91,25 +84,23 @@ var spanResult = spanIds.ToDomainPrimitiveArray<ProductId, int>();
 Console.WriteLine($"  Input span: [500, 600, 700]");
 Console.WriteLine($"  Output: [{string.Join(", ", spanResult)}] (ProductId[], Length={spanResult.Length})");
 
-// 2d. Error propagation — if any element is invalid, DomainPrimitiveValidationException is thrown
+// 2d. Error propagation — if any element is invalid, ArgumentException wrapping DomainPrimitiveValidationException is thrown with index context
 Console.WriteLine("\n[2d] ToDomainPrimitiveList — error on invalid element");
 try
 {
-    var invalidRawMoney = new[] { 100.00m, -5.00m, 200.00m }; // -5 fails [Money] validation
+    var invalidRawMoney = new[] { 100.00m, -5.00m, 200.00m }; // -5 fails [Money] validation at index 1
     invalidRawMoney.ToDomainPrimitiveList<Money, decimal>();
     Console.WriteLine("  Unexpected success — should have thrown");
 }
-catch (DomainPrimitiveValidationException ex)
+catch (ArgumentException ex)
 {
-    Console.WriteLine($"  ❌ Correctly threw DomainPrimitiveValidationException: [{ex.Error.Code}] {ex.Error.Message}");
+    Console.WriteLine($"  ❌ Correctly threw ArgumentException: {ex.Message}");
 }
 
 Console.WriteLine("\nCHAPTER 13 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DEFINITION OF DOMAIN ENTITIES AND COLLECTIONS
-// ============================================================================
 
 namespace Chapter13
 {

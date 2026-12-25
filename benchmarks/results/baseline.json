@@ -1,254 +1,264 @@
 {
-  "$schema": "https://raw.githubusercontent.com/dotnet/BenchmarkDotNet/master/docs/guide/reports.md",
-  "SchemaVersion": "1.0",
-  "GeneratedAt": "2026-09-08T00:00:00Z",
-  "Description": "Canonical zero-allocation and latency performance baseline for dotnet-domain-primitives",
-  "ZeroAllocPattern": "^(Bind|Map|Tap|ValidateAll|Success|Failure|ZeroAlloc|Span|Stackalloc|TryFormat|.*_TState.*)",
-  "Benchmarks": {
-    "RawGuid_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "DomainPrimitives_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "Vogen_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "StronglyTypedId_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "ValueOf_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "Meziantou_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "TinyTypes_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "RawGuid_Parse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "DomainPrimitives_Parse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "Vogen_Parse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "StronglyTypedId_Parse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "ValueOf_Parse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "Meziantou_Parse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "TinyTypes_Parse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "DomainPrimitives_EqualityCheck": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "RawGuid_ToString": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "DomainPrimitives_ToString": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "Vogen_ToString": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "StronglyTypedId_ToString": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "ValueOf_ToString": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "Meziantou_ToString": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "TinyTypes_ToString": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "DomainPrimitives_TryParse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "DomainPrimitives_SpanParse": {
-      "MeanNs": 25.0,
-      "AllocatedBytes": 0,
-      "ZeroAlloc": true
-    },
-    "DomainPrimitives_Utf8SpanParse": {
-      "MeanNs": 25.0,
-      "AllocatedBytes": 0,
-      "ZeroAlloc": true
-    },
-    "DomainPrimitives_SpanFormat": {
-      "MeanNs": 25.0,
-      "AllocatedBytes": 0,
-      "ZeroAlloc": true
-    },
-    "DomainPrimitives_Utf8SpanFormat": {
-      "MeanNs": 25.0,
-      "AllocatedBytes": 0,
-      "ZeroAlloc": true
-    },
-    "StringPrimitive_Email_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "StringPrimitive_Email_TryParse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "NumericPrimitive_Money_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "NumericPrimitive_Money_Add": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "ValueObject_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "SmartEnum_FromValue": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "RawGuid_JsonSerialize": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "RawGuid_JsonDeserialize": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "DomainPrimitives_JsonSerialize": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "DomainPrimitives_JsonDeserialize": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "Dapper_TypeHandler_SetValue": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "Dapper_TypeHandler_Parse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "EFCore_ValueConverter_ConvertToProvider": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "EFCore_ValueConverter_ConvertFromProvider": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "RawGuid": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "PrimitiveGuid": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "PrimitiveGuid_TryParse": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "PrimitiveEmail_Create": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "PrimitiveEmail_JsonSerialize": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "PrimitiveEmail_JsonDeserialize": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "IterateDefault": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    },
-    "IterateSize17": {
-      "MeanNs": 150.0,
-      "AllocatedBytes": 32,
-      "ZeroAlloc": false
-    }
-  }
+    "$schema":  "https://raw.githubusercontent.com/dotnet/BenchmarkDotNet/master/docs/guide/reports.md",
+    "SchemaVersion":  "1.0",
+    "GeneratedAt":  "2026-12-08T00:06:45.2286614Z",
+    "Description":  "Canonical zero-allocation and latency performance baseline for dotnet-domain-primitives (.NET 10 Hardware Calibrated)",
+    "ZeroAllocPattern":  "^(DomainPrimitives_Create|DomainPrimitives_EqualityCheck|DomainPrimitives_SpanParse|DomainPrimitives_Utf8SpanParse|DomainPrimitives_SpanFormat|DomainPrimitives_Utf8SpanFormat|NumericPrimitive_Money_Create|NumericPrimitive_Money_Add|ValueObject_Create|SmartEnum_FromValue|Dapper_TypeHandler_SetValue|Dapper_TypeHandler_Parse|EFCore_ValueConverter_ConvertToProvider|EFCore_ValueConverter_ConvertFromProvider|IterateDefault|IterateSize17)",
+    "Benchmarks":  {
+                       "RawGuid_Create":  {
+                                              "MeanNs":  0.0017,
+                                              "AllocatedBytes":  0,
+                                              "ZeroAlloc":  true
+                                          },
+                       "DomainPrimitives_Create":  {
+                                                       "MeanNs":  0.3872,
+                                                       "AllocatedBytes":  0,
+                                                       "ZeroAlloc":  true
+                                                   },
+                       "Vogen_Create":  {
+                                            "MeanNs":  0.1932,
+                                            "AllocatedBytes":  0,
+                                            "ZeroAlloc":  true
+                                        },
+                       "StronglyTypedId_Create":  {
+                                                      "MeanNs":  0,
+                                                      "AllocatedBytes":  0,
+                                                      "ZeroAlloc":  true
+                                                  },
+                       "ValueOf_Create":  {
+                                              "MeanNs":  3.8261,
+                                              "AllocatedBytes":  32,
+                                              "ZeroAlloc":  false
+                                          },
+                       "Meziantou_Create":  {
+                                                "MeanNs":  0.009,
+                                                "AllocatedBytes":  0,
+                                                "ZeroAlloc":  true
+                                            },
+                       "TinyTypes_Create":  {
+                                                "MeanNs":  0.0092,
+                                                "AllocatedBytes":  0,
+                                                "ZeroAlloc":  true
+                                            },
+                       "RawGuid_Parse":  {
+                                             "MeanNs":  12.6555,
+                                             "AllocatedBytes":  0,
+                                             "ZeroAlloc":  true
+                                         },
+                       "DomainPrimitives_Parse":  {
+                                                      "MeanNs":  13.1783,
+                                                      "AllocatedBytes":  0,
+                                                      "ZeroAlloc":  true
+                                                  },
+                       "Vogen_Parse":  {
+                                           "MeanNs":  13.3755,
+                                           "AllocatedBytes":  0,
+                                           "ZeroAlloc":  true
+                                       },
+                       "StronglyTypedId_Parse":  {
+                                                     "MeanNs":  12.5268,
+                                                     "AllocatedBytes":  0,
+                                                     "ZeroAlloc":  true
+                                                 },
+                       "ValueOf_Parse":  {
+                                             "MeanNs":  16.8202,
+                                             "AllocatedBytes":  32,
+                                             "ZeroAlloc":  false
+                                         },
+                       "Meziantou_Parse":  {
+                                               "MeanNs":  33.2477,
+                                               "AllocatedBytes":  0,
+                                               "ZeroAlloc":  true
+                                           },
+                       "TinyTypes_Parse":  {
+                                               "MeanNs":  13.5017,
+                                               "AllocatedBytes":  0,
+                                               "ZeroAlloc":  true
+                                           },
+                       "DomainPrimitives_EqualityCheck":  {
+                                                              "MeanNs":  0.5787,
+                                                              "AllocatedBytes":  0,
+                                                              "ZeroAlloc":  true
+                                                          },
+                       "RawGuid_ToString":  {
+                                                "MeanNs":  4.5096,
+                                                "AllocatedBytes":  96,
+                                                "ZeroAlloc":  false
+                                            },
+                       "DomainPrimitives_ToString":  {
+                                                         "MeanNs":  6.1125,
+                                                         "AllocatedBytes":  96,
+                                                         "ZeroAlloc":  false
+                                                     },
+                       "Vogen_ToString":  {
+                                              "MeanNs":  4.7076,
+                                              "AllocatedBytes":  96,
+                                              "ZeroAlloc":  false
+                                          },
+                       "StronglyTypedId_ToString":  {
+                                                        "MeanNs":  4.7204,
+                                                        "AllocatedBytes":  96,
+                                                        "ZeroAlloc":  false
+                                                    },
+                       "ValueOf_ToString":  {
+                                                "MeanNs":  4.8222,
+                                                "AllocatedBytes":  96,
+                                                "ZeroAlloc":  false
+                                            },
+                       "Meziantou_ToString":  {
+                                                  "MeanNs":  23.4462,
+                                                  "AllocatedBytes":  248,
+                                                  "ZeroAlloc":  false
+                                              },
+                       "TinyTypes_ToString":  {
+                                                  "MeanNs":  2.2511,
+                                                  "AllocatedBytes":  32,
+                                                  "ZeroAlloc":  false
+                                              },
+                       "DomainPrimitives_TryParse":  {
+                                                         "MeanNs":  13.2729,
+                                                         "AllocatedBytes":  0,
+                                                         "ZeroAlloc":  true
+                                                     },
+                       "DomainPrimitives_SpanParse":  {
+                                                          "MeanNs":  14.2871,
+                                                          "AllocatedBytes":  0,
+                                                          "ZeroAlloc":  true
+                                                      },
+                       "DomainPrimitives_Utf8SpanParse":  {
+                                                              "MeanNs":  13.7491,
+                                                              "AllocatedBytes":  0,
+                                                              "ZeroAlloc":  true
+                                                          },
+                       "DomainPrimitives_SpanFormat":  {
+                                                           "MeanNs":  2.3129,
+                                                           "AllocatedBytes":  0,
+                                                           "ZeroAlloc":  true
+                                                       },
+                       "DomainPrimitives_Utf8SpanFormat":  {
+                                                               "MeanNs":  2.1295,
+                                                               "AllocatedBytes":  0,
+                                                               "ZeroAlloc":  true
+                                                           },
+                       "StringPrimitive_Email_Create":  {
+                                                            "MeanNs":  85.8371,
+                                                            "AllocatedBytes":  0,
+                                                            "ZeroAlloc":  false
+                                                        },
+                       "StringPrimitive_Email_TryParse":  {
+                                                              "MeanNs":  89.6123,
+                                                              "AllocatedBytes":  0,
+                                                              "ZeroAlloc":  false
+                                                          },
+                       "NumericPrimitive_Money_Create":  {
+                                                             "MeanNs":  1.357,
+                                                             "AllocatedBytes":  0,
+                                                             "ZeroAlloc":  true
+                                                         },
+                       "NumericPrimitive_Money_Add":  {
+                                                          "MeanNs":  3.8935,
+                                                          "AllocatedBytes":  0,
+                                                          "ZeroAlloc":  true
+                                                      },
+                       "ValueObject_Create":  {
+                                                  "MeanNs":  0.0019,
+                                                  "AllocatedBytes":  0,
+                                                  "ZeroAlloc":  true
+                                              },
+                       "SmartEnum_FromValue":  {
+                                                   "MeanNs":  1.3592,
+                                                   "AllocatedBytes":  0,
+                                                   "ZeroAlloc":  true
+                                               },
+                       "RawGuid_JsonSerialize":  {
+                                                     "MeanNs":  53.1511,
+                                                     "AllocatedBytes":  104,
+                                                     "ZeroAlloc":  false
+                                                 },
+                       "RawGuid_JsonDeserialize":  {
+                                                       "MeanNs":  48.9643,
+                                                       "AllocatedBytes":  0,
+                                                       "ZeroAlloc":  true
+                                                   },
+                       "DomainPrimitives_JsonSerialize":  {
+                                                              "MeanNs":  54.6146,
+                                                              "AllocatedBytes":  104,
+                                                              "ZeroAlloc":  false
+                                                          },
+                       "DomainPrimitives_JsonDeserialize":  {
+                                                                "MeanNs":  50.8153,
+                                                                "AllocatedBytes":  0,
+                                                                "ZeroAlloc":  true
+                                                            },
+                       "Dapper_TypeHandler_SetValue":  {
+                                                           "MeanNs":  1.5402,
+                                                           "AllocatedBytes":  0,
+                                                           "ZeroAlloc":  true
+                                                       },
+                       "Dapper_TypeHandler_Parse":  {
+                                                        "MeanNs":  0.5897,
+                                                        "AllocatedBytes":  0,
+                                                        "ZeroAlloc":  true
+                                                    },
+                       "EFCore_ValueConverter_ConvertToProvider":  {
+                                                                       "MeanNs":  1.5502,
+                                                                       "AllocatedBytes":  0,
+                                                                       "ZeroAlloc":  true
+                                                                   },
+                       "EFCore_ValueConverter_ConvertFromProvider":  {
+                                                                         "MeanNs":  0.5747,
+                                                                         "AllocatedBytes":  0,
+                                                                         "ZeroAlloc":  true
+                                                                     },
+                       "RawGuid":  {
+                                       "MeanNs":  0.0049,
+                                       "AllocatedBytes":  0,
+                                       "ZeroAlloc":  true
+                                   },
+                       "PrimitiveGuid":  {
+                                             "MeanNs":  0.5808,
+                                             "AllocatedBytes":  0,
+                                             "ZeroAlloc":  true
+                                         },
+                       "PrimitiveGuid_TryParse":  {
+                                                      "MeanNs":  13.0801,
+                                                      "AllocatedBytes":  0,
+                                                      "ZeroAlloc":  true
+                                                  },
+                       "PrimitiveEmail_Create":  {
+                                                     "MeanNs":  57.5701,
+                                                     "AllocatedBytes":  0,
+                                                     "ZeroAlloc":  false
+                                                 },
+                       "PrimitiveEmail_JsonSerialize":  {
+                                                            "MeanNs":  115.0044,
+                                                            "AllocatedBytes":  64,
+                                                            "ZeroAlloc":  false
+                                                        },
+                       "PrimitiveEmail_JsonDeserialize":  {
+                                                              "MeanNs":  112.9006,
+                                                              "AllocatedBytes":  120,
+                                                              "ZeroAlloc":  false
+                                                          },
+                       "IterateDefault[ArraySize=10000]":  {
+                                                               "MeanNs":  11106.4626,
+                                                               "AllocatedBytes":  0,
+                                                               "ZeroAlloc":  true
+                                                           },
+                       "IterateSize17[ArraySize=10000]":  {
+                                                              "MeanNs":  11171.8953,
+                                                              "AllocatedBytes":  0,
+                                                              "ZeroAlloc":  true
+                                                          },
+                       "IterateDefault[ArraySize=100000]":  {
+                                                                "MeanNs":  111423.0062,
+                                                                "AllocatedBytes":  0,
+                                                                "ZeroAlloc":  true
+                                                            },
+                       "IterateSize17[ArraySize=100000]":  {
+                                                               "MeanNs":  110267.9565,
+                                                               "AllocatedBytes":  0,
+                                                               "ZeroAlloc":  true
+                                                           }
+                   }
 }

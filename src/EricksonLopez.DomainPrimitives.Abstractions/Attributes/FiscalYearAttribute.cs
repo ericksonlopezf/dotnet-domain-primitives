@@ -9,6 +9,7 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class FiscalYearAttribute : Attribute
 {
-    /// <summary>Gets the minimum valid fiscal year. Default: 1900.</summary>
-    public int MinYear { get; init; } = 1900;
+    /// <summary>Gets or sets the minimum valid fiscal year (inclusive).</summary>
+    /// <value>The inclusive lower bound calendar year. The default value is <c>1900</c>.</value>
+    public int MinYear { get; set; } = 1900;
 }

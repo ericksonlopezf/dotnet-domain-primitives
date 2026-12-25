@@ -4,11 +4,11 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives.Generators.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators.Models;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests;
 
@@ -26,7 +26,7 @@ public class StrongIdGeneratorUnitTests
     }
 
     [Fact]
-    public void ExtractTypeInfo_NullWhenNotStrongIdOrUnsupportedType()
+    public void ExtractTypeInfo_NullWhenNotStrongIdOrUnsupportedType_BehavesAsExpected()
     {
         var source = @"
 using System;
@@ -190,7 +190,7 @@ namespace EricksonLopez.DomainPrimitives
 
         var protInt = StrongIdGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "ProtIntNestedId"), CancellationToken.None);
         protInt!.Accessibility.Should().Be("protected internal");
-        protInt.ContainingTypes.Values.Should().Equal("OuterClass");
+        protInt.ContainingTypes.Values.Should().Equal("class OuterClass");
 
         var privProt = StrongIdGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "PrivProtNestedId"), CancellationToken.None);
         privProt!.Accessibility.Should().Be("private protected");
@@ -212,23 +212,21 @@ namespace EricksonLopez.DomainPrimitives
         var code = StrongIdGenerator.GenerateStrongId(info).Replace("\r\n", "\n");
 
         code.Should().Contain("public readonly partial record struct GuidStrongId :");
-        
+
         var expectedCreate =
-            "    /// <summary>Creates a new, unique identifier.</summary>\n" +
-            "    [MethodImpl(MethodImplOptions.AggressiveInlining)]\n" +
-            "    public static GuidStrongId Create()\n" +
-            "    {\n" +
-            "        return new(Guid.NewGuid());\n" +
-            "    }\n";
+            "    /// <summary>Creates a new, unique <see cref=\"GuidStrongId\"/> identifier wrapping a newly generated RFC 9562 Version 4 <see cref=\"global::System.Guid\"/>.</summary>\n" +
+            "    /// <returns>A new <see cref=\"GuidStrongId\"/> instance.</returns>\n" +
+            "    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]\n" +
+            "    public static GuidStrongId Create() => Create(global::System.Guid.NewGuid());\n";
         code.Should().Contain(expectedCreate);
 
-        code.Should().Contain("if (value == Guid.Empty)\n            return new PrimitiveError(\"EMPTY\", \"GuidStrongId must not be empty.\");");
+        code.Should().Contain("if (value == global::System.Guid.Empty)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"EMPTY\", \"GuidStrongId must not be empty.\");");
         code.Should().Contain("throw new global::System.InvalidOperationException(error.Message);");
-        
+
         var expectedTryParseString =
-            "    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out GuidStrongId result)\n" +
+            "    public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, global::System.IFormatProvider? provider, out GuidStrongId result)\n" +
             "    {\n" +
-            "        if (Guid.TryParse(s, out var parsed))\n" +
+            "        if (global::System.Guid.TryParse(s, out var parsed))\n" +
             "        {\n" +
             "            return TryCreate(parsed, out result, out _);\n" +
             "        }\n" +
@@ -238,9 +236,9 @@ namespace EricksonLopez.DomainPrimitives
         code.Should().Contain(expectedTryParseString);
 
         var expectedTryParseSpan =
-            "    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out GuidStrongId result)\n" +
+            "    public static bool TryParse(global::System.ReadOnlySpan<char> s, global::System.IFormatProvider? provider, out GuidStrongId result)\n" +
             "    {\n" +
-            "        if (Guid.TryParse(s, out var parsed))\n" +
+            "        if (global::System.Guid.TryParse(s, out var parsed))\n" +
             "        {\n" +
             "            return TryCreate(parsed, out result, out _);\n" +
             "        }\n" +
@@ -250,20 +248,17 @@ namespace EricksonLopez.DomainPrimitives
         code.Should().Contain(expectedTryParseSpan);
 
         var expectedTryParseUtf8 =
-            "    public static bool TryParse(ReadOnlySpan<byte> utf8, IFormatProvider? provider, out GuidStrongId result)\n" +
+            "    public static bool TryParse(global::System.ReadOnlySpan<byte> utf8, global::System.IFormatProvider? provider, out GuidStrongId result)\n" +
             "    {\n" +
-            "        if (System.Buffers.Text.Utf8Parser.TryParse(utf8, out Guid parsed, out _))\n" +
+            "        if (global::System.Buffers.Text.Utf8Parser.TryParse(utf8, out global::System.Guid parsed, out int bytesConsumed) && bytesConsumed == utf8.Length)\n" +
             "        {\n" +
             "            return TryCreate(parsed, out result, out _);\n" +
-            "        }\n" +
-            "        result = default;\n" +
-            "        return false;\n" +
-            "    }\n";
+            "        }\n";
         code.Should().Contain(expectedTryParseUtf8);
 
-        code.Should().Contain("public string ToString(string? format, IFormatProvider? formatProvider)\n        => IsDefault ? string.Empty : _value.ToString(format, formatProvider);\n");
-        code.Should().Contain("public static explicit operator Guid(GuidStrongId id) =>");
-        code.Should().Contain("public static explicit operator GuidStrongId(Guid value) => Create(value);");
+        code.Should().Contain("public string ToString(string? format, global::System.IFormatProvider? formatProvider = null)\n        => IsDefault ? string.Empty : _value.ToString(format, formatProvider);\n");
+        code.Should().Contain("public static explicit operator global::System.Guid(GuidStrongId id) => id.Value;");
+        code.Should().Contain("public static explicit operator GuidStrongId(global::System.Guid value) => Create(value);");
         code.Should().Contain("private sealed class GuidStrongIdDebugView");
     }
 
@@ -283,17 +278,13 @@ namespace EricksonLopez.DomainPrimitives
         var code = StrongIdGenerator.GenerateStrongId(info).Replace("\r\n", "\n");
 
         code.Should().Contain("internal readonly partial record struct IntStrongId :");
-        
-        var expectedCreate =
-            "    /// <summary>Not supported for integer-backed IDs. Use Create(value) with a known value.</summary>\n" +
-            "    public static IntStrongId Create() => throw new NotSupportedException(\"Cannot generate a new IntStrongId. Integer-backed IDs must be assigned by the persistence layer.\");\n";
-        code.Should().Contain(expectedCreate);
+        code.Should().NotContain("public static IntStrongId Create()");
 
-        code.Should().Contain("if (value == 0)\n            return new PrimitiveError(\"EMPTY\", \"IntStrongId must not be empty.\");");
-        code.Should().Contain("throw new DomainPrimitiveValidationException(error);");
-        
+        code.Should().Contain("if (value == 0)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"EMPTY\", \"IntStrongId must not be empty.\");");
+        code.Should().Contain("throw new global::EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException(error);");
+
         var expectedTryParseString =
-            "    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out IntStrongId result)\n" +
+            "    public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, global::System.IFormatProvider? provider, out IntStrongId result)\n" +
             "    {\n" +
             "        if (int.TryParse(s, provider, out var parsed))\n" +
             "        {\n" +
@@ -305,7 +296,7 @@ namespace EricksonLopez.DomainPrimitives
         code.Should().Contain(expectedTryParseString);
 
         var expectedTryParseSpan =
-            "    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out IntStrongId result)\n" +
+            "    public static bool TryParse(global::System.ReadOnlySpan<char> s, global::System.IFormatProvider? provider, out IntStrongId result)\n" +
             "    {\n" +
             "        if (int.TryParse(s, provider, out var parsed))\n" +
             "        {\n" +
@@ -317,7 +308,7 @@ namespace EricksonLopez.DomainPrimitives
         code.Should().Contain(expectedTryParseSpan);
 
         var expectedTryParseUtf8 =
-            "    public static bool TryParse(ReadOnlySpan<byte> utf8, IFormatProvider? provider, out IntStrongId result)\n" +
+            "    public static bool TryParse(global::System.ReadOnlySpan<byte> utf8, global::System.IFormatProvider? provider, out IntStrongId result)\n" +
             "    {\n" +
             "        if (int.TryParse(utf8, provider, out var parsed))\n" +
             "        {\n" +
@@ -328,9 +319,9 @@ namespace EricksonLopez.DomainPrimitives
             "    }\n";
         code.Should().Contain(expectedTryParseUtf8);
 
-        code.Should().Contain("public string ToString(string? format, IFormatProvider? formatProvider)\n        => IsDefault ? string.Empty : _value.ToString(format, formatProvider);\n");
-        code.Should().Contain("=> _value.TryFormat(destination, out charsWritten, format, provider);");
-        code.Should().Contain("=> _value.TryFormat(utf8Destination, out bytesWritten, format, provider);");
+        code.Should().Contain("public string ToString(string? format, global::System.IFormatProvider? formatProvider = null)\n        => IsDefault ? string.Empty : _value.ToString(format, formatProvider);\n");
+        code.Should().Contain("return _value.TryFormat(destination, out charsWritten, format, provider);");
+        code.Should().Contain("return _value.TryFormat(utf8Destination, out bytesWritten, format, provider);");
     }
 
     [Fact]
@@ -348,7 +339,7 @@ namespace EricksonLopez.DomainPrimitives
 
         var code = StrongIdGenerator.GenerateStrongId(info).Replace("\r\n", "\n");
 
-        code.Should().Contain("public string ToString(string? format, IFormatProvider? formatProvider)\n        => IsDefault ? string.Empty : _value.ToString(format, formatProvider);\n");
+        code.Should().Contain("public string ToString(string? format, global::System.IFormatProvider? formatProvider = null)\n        => IsDefault ? string.Empty : _value.ToString(format, formatProvider);\n");
         code.Should().Contain("if (long.TryParse(s, provider, out var parsed))");
         code.Should().Contain("if (long.TryParse(s, provider, out var parsed))");
         code.Should().Contain("if (long.TryParse(utf8, provider, out var parsed))");
@@ -369,16 +360,16 @@ namespace EricksonLopez.DomainPrimitives
 
         var code = StrongIdGenerator.GenerateStrongId(info).Replace("\r\n", "\n");
 
-        code.Should().Contain("public static StringStrongId Create() => throw new NotSupportedException(\"Cannot generate a new StringStrongId. String-backed IDs must be assigned explicitly.\");");
-        code.Should().Contain("ArgumentNullException.ThrowIfNull(value);");
-        code.Should().Contain("validationError = PrimitiveError.None;");
+        code.Should().NotContain("public static StringStrongId Create()");
+        code.Should().Contain("global::System.ArgumentNullException.ThrowIfNull(value);");
+        code.Should().Contain("validationError = TryValidate(value);");
         code.Should().Contain("public static StringStrongId Empty { get => new(string.Empty); }");
         code.Should().Contain("if (s is not null)");
-        code.Should().Contain("var parsed = s.ToString();\n        if (parsed.Length > 0)");
+        code.Should().Contain("if (s.Length <= 4096)");
         code.Should().Contain("public override string ToString() => _value ?? string.Empty;");
-        code.Should().Contain("public string ToString(string? format, IFormatProvider? formatProvider)\n        => _value ?? string.Empty;\n");
-        code.Should().Contain("if (_value is null) { charsWritten = 0; return false; }");
-        code.Should().Contain("id.IsDefault ? throw new InvalidOperationException(\"Cannot convert a default StringStrongId to string. Check IsDefault before casting.\") : id._value;");
+        code.Should().Contain("public string ToString(string? format, global::System.IFormatProvider? formatProvider = null)\n        => _value ?? string.Empty;\n");
+        code.Should().Contain("if (_value is null) { charsWritten = 0; return true; }");
+        code.Should().Contain("public static explicit operator string(StringStrongId id) => id.Value;");
     }
 
     [Fact]
@@ -396,8 +387,105 @@ namespace EricksonLopez.DomainPrimitives
 
         var code = StrongIdGenerator.GenerateStrongId(info).Replace("\r\n", "\n");
 
-        code.Should().Contain("if (string.IsNullOrWhiteSpace(value))\n            return new PrimitiveError(\"EMPTY\", \"StrictStringStrongId must not be empty.\");");
+        code.Should().Contain("if (string.IsNullOrWhiteSpace(value))\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"EMPTY\", \"StrictStringStrongId must not be empty.\");");
         code.Should().Contain("public static StrictStringStrongId Empty { get => default; }");
+    }
+
+    [Fact]
+    public void GenerateStrongId_WithCustomValidator_EmitsValidatorCall()
+    {
+        var info = new StrongIdTypeInfo(
+            Namespace: "TestNamespace",
+            TypeName: "CustomStringId",
+            BackingTypeName: "string",
+            BackingTypeFullName: "string",
+            Accessibility: "public",
+            ContainingTypes: new EquatableArray<string>(ImmutableArray<string>.Empty),
+            RejectEmpty: true,
+            CustomExceptionType: null,
+            CustomValidators: new EquatableArray<string>(ImmutableArray.Create("global::TestNamespace.MyValidator")));
+
+        var code = StrongIdGenerator.GenerateStrongId(info).Replace("\r\n", "\n");
+
+        code.Should().Contain("var customError = global::TestNamespace.MyValidator.Validate(value);");
+        code.Should().Contain("if (customError.IsError)");
+        code.Should().Contain("return customError;");
+    }
+
+    [Fact]
+    public void GenerateStrongId_WithRejectEmptyFalse_AndCustomValidator_EmitsTryValidate()
+    {
+        var info = new StrongIdTypeInfo(
+            Namespace: "TestNamespace",
+            TypeName: "LenientCustomStringId",
+            BackingTypeName: "string",
+            BackingTypeFullName: "string",
+            Accessibility: "public",
+            ContainingTypes: new EquatableArray<string>(ImmutableArray<string>.Empty),
+            RejectEmpty: false,
+            CustomExceptionType: null,
+            CustomValidators: new EquatableArray<string>(ImmutableArray.Create("global::TestNamespace.MyValidator")));
+
+        var code = StrongIdGenerator.GenerateStrongId(info).Replace("\r\n", "\n");
+
+        code.Should().Contain("private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(string value)");
+        code.Should().NotContain("must not be empty");
+        code.Should().Contain("var customError = global::TestNamespace.MyValidator.Validate(value);");
+    }
+
+    [Fact]
+    public void GenerateStrongId_GuidBackedWithUuidVersion7_EmitsCreateVersion7AndTimestampOverload()
+    {
+        var info = new StrongIdTypeInfo(
+            Namespace: "TestNamespace",
+            TypeName: "SortableOrderId",
+            BackingTypeName: "Guid",
+            BackingTypeFullName: "System.Guid",
+            Accessibility: "public",
+            ContainingTypes: new EquatableArray<string>(ImmutableArray<string>.Empty),
+            RejectEmpty: true,
+            UuidVersion: 7);
+
+        var code = StrongIdGenerator.GenerateStrongId(info).Replace("\r\n", "\n");
+
+        code.Should().Contain("return Create(global::System.Guid.CreateVersion7());");
+        code.Should().Contain("public static SortableOrderId Create(global::System.DateTimeOffset timestamp)");
+        code.Should().Contain("return Create(global::System.Guid.CreateVersion7(timestamp));");
+    }
+
+    [Fact]
+    public void DiagnosticGenerator_UuidVersion7OnIntStrongId_ReportsDP1005()
+    {
+        var source = @"
+using EricksonLopez.DomainPrimitives;
+
+namespace TestNamespace
+{
+    [StrongId<int>(UuidVersion = UuidVersion.V7)]
+    public readonly partial record struct BadIntId;
+}
+
+namespace EricksonLopez.DomainPrimitives
+{
+    public enum UuidVersion { V4 = 4, V7 = 7 }
+    public class StrongIdAttribute<T> : System.Attribute
+    {
+        public bool RejectEmpty { get; set; } = true;
+        public UuidVersion UuidVersion { get; set; } = UuidVersion.V4;
+    }
+}";
+        var syntaxTree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp12));
+        var compilation = CSharpCompilation.Create(
+            "TestAssembly",
+            new[] { syntaxTree },
+            Basic.Reference.Assemblies.Net80.References.All,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new GeneratorValidationDiagnosticsGenerator());
+        driver = driver.RunGenerators(compilation);
+        var diagnostics = driver.GetRunResult().Diagnostics;
+
+        diagnostics.Should().ContainSingle(d => d.Id == "DP1005");
     }
 }
 

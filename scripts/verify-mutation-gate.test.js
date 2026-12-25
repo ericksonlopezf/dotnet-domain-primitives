@@ -238,8 +238,12 @@ describe('verify-mutation-gate unit tests', () => {
     const res = await verifyMutationGate({ github: mockGithub, context: mockContext, core: mockCore });
     assert.strictEqual(res.needsStryker, true, 'Condition 3: Code drift in src/ must trigger Stryker');
     assert.strictEqual(res.canProceed, false);
+    assert.strictEqual(res.runAll, false, 'Condition 3 with fresh passing baseline must run incrementally');
+    assert.strictEqual(res.baseRef, 'baseSha123', 'Condition 3 must target evaluatedCommit as baseRef');
     assert.strictEqual(outputs.needs_stryker, 'true');
-    console.log('✅ Test 7 Passed: Condition 3 (Production Code Drift) triggers needs_stryker');
+    assert.strictEqual(outputs.run_all, 'false');
+    assert.strictEqual(outputs.base_ref, 'baseSha123');
+    console.log('✅ Test 7 Passed: Condition 3 (Production Code Drift) triggers incremental needs_stryker');
   }
 
   // Test 8: Condition 4 - Prior run below break threshold (< 95%) -> needs_stryker = true
@@ -307,5 +311,49 @@ describe('verify-mutation-gate unit tests', () => {
     console.log('✅ Test 9 Passed: skip_mutation_gate bypass functions correctly');
   }
 
-  console.log('\n🎉 ALL 9 QUALITY GATE TESTS PASSED!\n');
+  // Test 10: VersionPrefix-only bump in Directory.Build.props reuses fresh weekly baseline
+  {
+    const mockContext = {
+      repo: { owner: 'ericksonlopezf', repo: 'dotnet-domain-primitives' },
+      sha: 'releaseMergeSha400'
+    };
+    const freshDate = new Date().toISOString();
+    const mockGithub = {
+      rest: {
+        repos: {
+          listCommits: async () => ({ data: [{ sha: 'weeklyBaseline123' }] }),
+          getCombinedStatusForRef: async () => ({
+            data: {
+              statuses: [
+                {
+                  context: 'mutation-testing/stryker',
+                  state: 'success',
+                  description: 'Score: 100.00% (14/14 packages >= 95%) - ✅ HIGH',
+                  updated_at: freshDate,
+                  target_url: 'https://github.com/ericksonlopezf/dotnet-domain-primitives/actions/runs/2000'
+                }
+              ]
+            }
+          }),
+          compareCommits: async () => ({
+            data: {
+              files: [
+                { filename: '.release-please-manifest.json', patch: '@@ -1,3 +1,3 @@\n-  ".": "3.0.0"\n+  ".": "4.0.0"' },
+                { filename: 'Directory.Build.props', patch: '@@ -4,3 +4,3 @@\n-    <VersionPrefix>3.0.0</VersionPrefix>\n+    <VersionPrefix>4.0.0</VersionPrefix>' }
+              ]
+            }
+          })
+        }
+      }
+    };
+    const outputs = {};
+    const mockCore = { setOutput: (k, v) => { outputs[k] = v; } };
+    const res = await verifyMutationGate({ github: mockGithub, context: mockContext, core: mockCore });
+    assert.strictEqual(res.needsStryker, false, 'VersionPrefix-only Release Please bump must reuse fresh weekly baseline');
+    assert.strictEqual(res.canProceed, true);
+    assert.strictEqual(outputs.needs_stryker, 'false');
+    console.log('✅ Test 10 Passed: VersionPrefix-only Release Please diff reuses fresh weekly baseline');
+  }
+
+  console.log('\n🎉 ALL 10 QUALITY GATE TESTS PASSED!\n');
 })();

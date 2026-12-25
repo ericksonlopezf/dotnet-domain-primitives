@@ -17,6 +17,7 @@
       "low": 98,
       "break": 95
     },
+    "coverage-analysis": "perTest",
     "reporters": [
       "html",
       "json",

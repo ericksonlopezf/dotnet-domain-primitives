@@ -2,10 +2,10 @@
 using System.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests;
 
@@ -182,12 +182,12 @@ namespace EricksonLopez.DomainPrimitives.Normalization
         customOrderedMatches.Count.Should().Be(2);
 
         var r1Matches = System.Text.RegularExpressions.Regex.Matches(allGenerated, "ValidationRegex1\\.IsMatch\\(value\\)");
-        r1Matches.Count.Should().Be(2);
+        r1Matches.Count.Should().Be(10);
 
         var r2Matches = System.Text.RegularExpressions.Regex.Matches(allGenerated, "ValidationRegex2\\.IsMatch\\(value\\)");
-        r2Matches.Count.Should().Be(2);
+        r2Matches.Count.Should().Be(10);
 
-        var invalidSpanMatches = System.Text.RegularExpressions.Regex.Matches(allGenerated, "throw new System\\.FormatException\\(\"The span value is not valid\\.\"\\);");
+        var invalidSpanMatches = System.Text.RegularExpressions.Regex.Matches(allGenerated, "throw new global::System\\.FormatException\\(\"The span value is not valid for [A-Za-z0-9_]+\\.\"\\);");
         invalidSpanMatches.Count.Should().BeGreaterThan(0);
 
         allGenerated.Should().Contain("CountryPrim must be at least 2 character(s)");
@@ -205,11 +205,11 @@ namespace EricksonLopez.DomainPrimitives.Normalization
 
         allGenerated.Should().Contain("value = value.TrimStart();");
         allGenerated.Should().Contain("value = value.TrimEnd();");
-        allGenerated.Should().Contain("var trimmed = s.ToString().Trim();");
-        allGenerated.Should().Contain("private static readonly System.Text.RegularExpressions.Regex ValidationRegex1 =");
-        allGenerated.Should().Contain("private static readonly System.Text.RegularExpressions.Regex ValidationRegex2 =");
-        allGenerated.Should().Contain("private static readonly System.Text.RegularExpressions.Regex ValidationRegex =");
-        allGenerated.Should().Contain("private static readonly System.Text.RegularExpressions.Regex WhitespaceRegex =");
+        allGenerated.Should().Contain("s = global::System.MemoryExtensions.Trim(s);");
+        allGenerated.Should().Contain("private static readonly global::System.Text.RegularExpressions.Regex ValidationRegex1 =");
+        allGenerated.Should().Contain("private static readonly global::System.Text.RegularExpressions.Regex ValidationRegex2 =");
+        allGenerated.Should().Contain("private static readonly global::System.Text.RegularExpressions.Regex ValidationRegex =");
+        allGenerated.Should().Contain("private static readonly global::System.Text.RegularExpressions.Regex WhitespaceRegex =");
         allGenerated.Should().Contain("RegexWithDefaultError has an invalid format.");
         allGenerated.Should().Contain("Only lowercase");
         allGenerated.Should().Contain("Custom format message.");
@@ -232,7 +232,8 @@ namespace EricksonLopez.DomainPrimitives.Normalization {
 ";
         var noDefaultsRun = RunGenerator(new StringPrimitiveGenerator(), noDefaultsSource);
         var noDefaultsGen = string.Join("\n", noDefaultsRun.GeneratedTrees.Select(t => t.ToString()));
-        noDefaultsGen.Should().Contain("var trimmed = s.ToString();");
+        noDefaultsGen.Should().Contain("return TryCreate(s.ToString(), out result, out _);");
+        noDefaultsGen.Should().NotContain("s = global::System.MemoryExtensions.Trim(s);");
     }
 
     [Fact]
@@ -361,13 +362,13 @@ namespace EricksonLopez.DomainPrimitives.Normalization {
         var semanticModel = compilation.GetSemanticModel(syntaxTree);
         var root = syntaxTree.GetRoot();
         var records = root.DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.RecordDeclarationSyntax>().ToList();
-        
+
         var plainStructSyntax = records.First(r => r.Identifier.Text == "PlainStruct");
         var resultPlain = StringPrimitiveGenerator.ExtractTypeInfo(semanticModel, plainStructSyntax, default);
         resultPlain.Should().BeNull();
 
         var exactStructSyntax = records.First(r => r.Identifier.Text == "ExactAndLengthStruct");
-        
+
         // Cancellation test
         System.Action cancelAct = () => StringPrimitiveGenerator.ExtractTypeInfo(semanticModel, exactStructSyntax, new System.Threading.CancellationToken(true));
         cancelAct.Should().Throw<System.OperationCanceledException>();
@@ -386,7 +387,7 @@ namespace EricksonLopez.DomainPrimitives.Normalization {
 
         var defaultEmailSyntax = records.First(r => r.Identifier.Text == "DefaultEmailStruct");
         var resultDefaultEmail = StringPrimitiveGenerator.ExtractTypeInfo(semanticModel, defaultEmailSyntax, default);
-        resultDefaultEmail!.MaxLength.Should().Be(320);
+        resultDefaultEmail!.MaxLength.Should().Be(254);
         resultDefaultEmail.LowerCase.Should().BeTrue();
         resultDefaultEmail.Trim.Should().BeTrue();
 
@@ -470,7 +471,7 @@ namespace EricksonLopez.DomainPrimitives.Normalization {
 
         var deepNestedSyntax = records.First(r => r.Identifier.Text == "DeepNestedStruct");
         var resultDeep = StringPrimitiveGenerator.ExtractTypeInfo(semanticModel, deepNestedSyntax, default);
-        resultDeep!.ContainingTypes.Values.ToArray().Should().Equal("OuterLevel1", "OuterLevel2");
+        resultDeep!.ContainingTypes.Values.ToArray().Should().Equal("class OuterLevel1", "class OuterLevel2");
         resultDeep.Accessibility.Should().Be("private");
 
         var deepProtIntSyntax = records.First(r => r.Identifier.Text == "DeepProtIntStruct");
@@ -562,7 +563,7 @@ namespace EricksonLopez.DomainPrimitives.Normalization
 ";
         RunGenerator(new NumericPrimitiveGenerator(), source);
     }
-    
+
     [Fact]
     public void DatePrimitive_EdgeCases_AreCovered()
     {
@@ -625,7 +626,7 @@ namespace EricksonLopez.DomainPrimitives
         var result = RunGenerator(new DatePrimitiveGenerator(), source);
         result.GeneratedTrees.Length.Should().BeGreaterThan(10);
     }
-    
+
     [Fact]
     public void SmartEnum_EdgeCases_AreCovered()
     {
@@ -672,7 +673,7 @@ namespace EricksonLopez.DomainPrimitives
 ";
         RunGenerator(new SmartEnumGenerator(), source);
     }
-    
+
     [Fact]
     public void StrongId_EdgeCases_AreCovered()
     {
@@ -717,7 +718,7 @@ namespace EricksonLopez.DomainPrimitives
 ";
         RunGenerator(new StrongIdGenerator(), source);
     }
-    
+
     [Fact]
     public void ValueObject_EdgeCases_AreCovered()
     {

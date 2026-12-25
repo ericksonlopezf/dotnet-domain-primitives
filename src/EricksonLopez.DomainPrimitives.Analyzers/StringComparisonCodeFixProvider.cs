@@ -1,11 +1,6 @@
 // Copyright © Erickson Lopez. MIT License.
-using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -20,11 +15,6 @@ namespace EricksonLopez.DomainPrimitives.Analyzers;
 /// Provides code fixes for <c>DP0010</c> (string compared with primitive) and
 /// <c>DP0011</c> (primitive assigned to string) reported by <see cref="StringComparisonAnalyzer"/>.
 /// </summary>
-/// <remarks>
-/// The fix for <c>DP0011</c> appends a <c>.Value</c> member access to the primitive expression.
-/// The fix for <c>DP0010</c> appends <c>.Value</c> to whichever side of the binary expression
-/// is a domain primitive, restoring type-safe comparison semantics.
-/// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(StringComparisonCodeFixProvider)), Shared]
 public sealed class StringComparisonCodeFixProvider : CodeFixProvider
 {
@@ -39,27 +29,29 @@ public sealed class StringComparisonCodeFixProvider : CodeFixProvider
     /// <inheritdoc />
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = (await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false))!;
+        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
+        if (root is null) return;
 
         foreach (var diagnostic in context.Diagnostics)
         {
             var diagnosticSpan = diagnostic.Location.SourceSpan;
-            var token = root.FindToken(diagnosticSpan.Start);
 
             if (diagnostic.Id == DiagnosticDescriptors.DP0011_StringAssignedFromPrimitive.Id)
             {
-                var node = root.FindNode(diagnosticSpan);
-                ExpressionSyntax targetExpr = null;
+                var node = root.FindNode(diagnosticSpan, getInnermostNodeForTie: true);
+                ExpressionSyntax? targetExpr = null;
 
-                if (node is VariableDeclaratorSyntax varDecl && varDecl.Initializer != null)
+                if (node.FirstAncestorOrSelf<VariableDeclaratorSyntax>() is { Initializer: not null } varDecl &&
+                    diagnosticSpan.Contains(varDecl.Identifier.Span))
                 {
                     targetExpr = varDecl.Initializer.Value;
                 }
-                else if (node is AssignmentExpressionSyntax assignExpr)
+                else if (node.FirstAncestorOrSelf<AssignmentExpressionSyntax>() is { } assignExpr &&
+                         diagnosticSpan.Contains(assignExpr.OperatorToken.Span))
                 {
                     targetExpr = assignExpr.Right;
                 }
-                else if (node is ArgumentSyntax argSyntax)
+                else if (node.FirstAncestorOrSelf<ArgumentSyntax>() is { } argSyntax)
                 {
                     targetExpr = argSyntax.Expression;
                 }
@@ -76,7 +68,8 @@ public sealed class StringComparisonCodeFixProvider : CodeFixProvider
             }
             else if (diagnostic.Id == DiagnosticDescriptors.DP0010_StringComparedWithPrimitive.Id)
             {
-                var binaryExpr = root.FindNode(diagnosticSpan) as BinaryExpressionSyntax;
+                var binaryExpr = root.FindNode(diagnosticSpan, getInnermostNodeForTie: true)
+                    .FirstAncestorOrSelf<BinaryExpressionSyntax>();
                 if (binaryExpr != null)
                 {
                     context.RegisterCodeFix(
@@ -90,6 +83,11 @@ public sealed class StringComparisonCodeFixProvider : CodeFixProvider
         }
     }
 
+    private static ExpressionSyntax WrapForMemberAccess(ExpressionSyntax expr) =>
+        expr is BinaryExpressionSyntax or ConditionalExpressionSyntax or AssignmentExpressionSyntax or CastExpressionSyntax
+            ? SyntaxFactory.ParenthesizedExpression(expr.WithoutTrivia()).WithTriviaFrom(expr)
+            : expr;
+
     private static async Task<Document> AppendValueAccessAsync(Document document, ExpressionSyntax targetExpr, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
@@ -97,7 +95,7 @@ public sealed class StringComparisonCodeFixProvider : CodeFixProvider
 
         var memberAccess = SyntaxFactory.MemberAccessExpression(
             SyntaxKind.SimpleMemberAccessExpression,
-            targetExpr,
+            WrapForMemberAccess(targetExpr),
             SyntaxFactory.IdentifierName("Value"));
 
         var newRoot = root.ReplaceNode(targetExpr, memberAccess);
@@ -122,7 +120,7 @@ public sealed class StringComparisonCodeFixProvider : CodeFixProvider
         {
             newLeft = SyntaxFactory.MemberAccessExpression(
                 SyntaxKind.SimpleMemberAccessExpression,
-                binaryExpr.Left,
+                WrapForMemberAccess(binaryExpr.Left),
                 SyntaxFactory.IdentifierName("Value"));
         }
 
@@ -130,7 +128,7 @@ public sealed class StringComparisonCodeFixProvider : CodeFixProvider
         {
             newRight = SyntaxFactory.MemberAccessExpression(
                 SyntaxKind.SimpleMemberAccessExpression,
-                binaryExpr.Right,
+                WrapForMemberAccess(binaryExpr.Right),
                 SyntaxFactory.IdentifierName("Value"));
         }
 
@@ -139,12 +137,6 @@ public sealed class StringComparisonCodeFixProvider : CodeFixProvider
         return document.WithSyntaxRoot(newRoot);
     }
 
-    private static bool IsDomainPrimitive(ITypeSymbol typeSymbol)
-    {
-        return typeSymbol.AllInterfaces.Any(i =>
-            i.Name is "IDomainPrimitive" or "IStrongId");
-    }
+    private static bool IsDomainPrimitive(ITypeSymbol typeSymbol) =>
+        typeSymbol is INamedTypeSymbol namedType && PrimitiveUsageAnalyzer.IsDomainPrimitive(namedType);
 }
-
-
-

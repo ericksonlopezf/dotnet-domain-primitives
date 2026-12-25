@@ -13,9 +13,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class QuantityAttribute : Attribute
 {
-    /// <summary>Gets the minimum quantity (inclusive). Default: 0.</summary>
-    public int Min { get; init; } = 0;
+    /// <summary>Gets or sets the minimum allowed quantity (inclusive).</summary>
+    /// <value>The inclusive lower bound. The default value is <c>0</c>.</value>
+    public int Min { get; set; }
 
-    /// <summary>Gets the maximum quantity (inclusive). Default: <see cref="int.MaxValue"/>.</summary>
-    public int Max { get; init; } = int.MaxValue;
+    /// <summary>Gets or sets the maximum allowed quantity (inclusive).</summary>
+    /// <value>The inclusive upper bound. The default value is <see cref="int.MaxValue"/>.</value>
+    public int Max { get; set; } = int.MaxValue;
 }

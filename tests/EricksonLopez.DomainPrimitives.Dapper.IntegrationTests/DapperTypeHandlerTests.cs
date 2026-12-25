@@ -24,7 +24,7 @@ public class DapperTypeHandlerTests : IAsyncLifetime
         // 2. Setup SQLite In-Memory Database
         _connection = new SqliteConnection("DataSource=:memory:");
         await _connection.OpenAsync();
-        
+
         await _connection.ExecuteAsync(@"
             CREATE TABLE Users (
                 Id TEXT PRIMARY KEY,
@@ -49,12 +49,12 @@ public class DapperTypeHandlerTests : IAsyncLifetime
         // Act - Insert
         await _connection.ExecuteAsync(@"
             INSERT INTO Users (Id, Email, Points)
-            VALUES (@Id, @Email, @Points)", 
+            VALUES (@Id, @Email, @Points)",
             new { Id = expectedId, Email = expectedEmail, Points = expectedPoints });
 
         // Act - Query
         var result = await _connection.QuerySingleAsync<UserEntity>(@"
-            SELECT Id, Email, Points FROM Users WHERE Id = @Id", 
+            SELECT Id, Email, Points FROM Users WHERE Id = @Id",
             new { Id = expectedId });
 
         // Assert

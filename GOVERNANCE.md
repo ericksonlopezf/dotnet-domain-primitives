@@ -127,9 +127,9 @@ immediately with a single approval.
 
 ---
 
-## Roadmap and Milestones
+## Release Milestones and RFC Tracking
 
-Major milestones are tracked in [ROADMAP.md](ROADMAP.md). The RFC label `milestone:vX.Y.Z`
+Major milestones are tracked via GitHub Milestones and RFCs under [docs/rfcs/](docs/rfcs/). The RFC label `milestone:vX.Y.Z`
 associates an RFC with its target milestone.
 
 ---
@@ -138,6 +138,6 @@ associates an RFC with its target milestone.
 
 | Date | Version | Change |
 |------|---------|--------|
-| 2026-08-23 | 2.1 | Fixed `roadmap.md` → `ROADMAP.md` reference (SCREAMING_CASE root convention). Documentation audit corrections. |
+| 2026-08-23 | 2.1 | Normalized root documentation naming conventions and audit references. |
 | 2026-08-10 | 2.0 | Expanded from stub. Added committee, voting SLA, objective trivial criteria, breaking change lifecycle |
 | 2026-07-01 | 1.0 | Initial governance stub |

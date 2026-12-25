@@ -17,7 +17,6 @@ namespace EricksonLopez.DomainPrimitives.UnitTests;
 /// </summary>
 public class AdversarialSecurityTests
 {
-    // ─── ADV-001: Explicit Cast Operator Invariant Bypass on StrongId ────────
 
     [Fact]
     public void ADV001_ExplicitCast_GuidStrongId_ShouldNotBypass_RejectEmpty_Invariant()
@@ -84,7 +83,6 @@ public class AdversarialSecurityTests
         actEmpty.Should().Throw<DomainPrimitiveValidationException>("Explicit cast with empty string must throw validation exception");
     }
 
-    // ─── ADV-002: System.Text.Json Serialization on Default Instances ─────────
 
     [Fact]
     public void ADV002_JsonSerializer_Serialize_DefaultStringPrimitive_ShouldNotThrowInvalidOperationException()
@@ -112,7 +110,6 @@ public class AdversarialSecurityTests
         act.Should().NotThrow<InvalidOperationException>("Serializing a default numeric primitive must not throw InvalidOperationException");
     }
 
-    // ─── ADV-003: System.Text.Json JSON Escape Sequence Parsing ───────────────
 
     [Fact]
     public void ADV003_JsonSerializer_Deserialize_EscapedJsonString_ShouldDecodeProperly()
@@ -127,7 +124,6 @@ public class AdversarialSecurityTests
         email.Value.Should().Be("admin@example.com", "JSON unicode escape sequence \\u0040 must be unescaped to '@'");
     }
 
-    // ─── ADV-004: System.Text.Json Null Token Handling ────────────────────────
 
     [Fact]
     public void ADV004_JsonSerializer_Deserialize_NullToken_WhenOptional_ShouldReturnDefaultPrimitive()
@@ -149,7 +145,6 @@ public class AdversarialSecurityTests
         act.Should().Throw<JsonException>("Deserializing a JSON null token into a non-nullable primitive with [NotEmpty] must throw JsonException");
     }
 
-    // ─── ADV-005: SmartEnum Global Catalog Shallow Immutability Mutation ──────
 
     [Fact]
     public void ADV005_SmartEnum_All_ShouldBeDeeplyImmutable_CannotBeMutatedViaArrayCast()
@@ -176,7 +171,6 @@ public class AdversarialSecurityTests
         mutateAction.Should().Throw<Exception>("SmartEnum.All must be deeply immutable and protected against cast mutations");
     }
 
-    // ─── ADV-006: Comparison Ordering Transitivity With Default Instances ─────
 
     [Fact]
     public void ADV006_Comparison_DefaultInstance_ShouldOrderBeforeNegativeValues()
@@ -194,7 +188,6 @@ public class AdversarialSecurityTests
         def.CompareTo(neg).Should().BeNegative("Default instance must order before any initialized instance (even negative values)");
     }
 
-    // ─── ADV-007: Floating Point NaN Invariant Rejection ───────────────────────
 
     [Fact]
     public void ADV007_NumericPrimitive_Double_ShouldRejectNaN()
@@ -214,7 +207,6 @@ public class AdversarialSecurityTests
         score.IsDefault.Should().BeTrue();
     }
 
-    // ─── ADV-008: PrimitiveCollectionExtensions Null Safety ───────────────────
 
     [Fact]
     public void ADV008_CollectionExtensions_NullSource_ShouldThrowArgumentNullException()
@@ -228,7 +220,6 @@ public class AdversarialSecurityTests
         actArray.Should().Throw<ArgumentNullException>("ToDomainPrimitiveArray on null source must throw ArgumentNullException");
     }
 
-    // ─── ADV-009: Denial of Service / Memory Allocation on Malicious UTF-8 ────
 
     [Fact]
     public void ADV009_StringPrimitive_LargeUtf8_ShouldRejectWithoutExcessiveAllocations()
@@ -250,7 +241,6 @@ public class AdversarialSecurityTests
         allocated.Should().BeLessThan(32_768, "Oversized UTF-8 parsing should reject immediately without huge buffer rentals");
     }
 
-    // ─── ADV-010: FiscalYear MinYear Invariant Validation ─────────────────────
 
     [Fact]
     public void ADV010_FiscalYear_ShouldEnforceMinYearInvariant()
@@ -265,7 +255,6 @@ public class AdversarialSecurityTests
         valid.Value.Year.Should().Be(2026);
     }
 
-    // ─── ADV-012: StringPrimitive UTF-8 Parse Length Guard ───────────────────
 
     [Fact]
     public void ADV012_StringPrimitive_Utf8Parse_ThrowsOnOversizedPayload()
@@ -277,7 +266,6 @@ public class AdversarialSecurityTests
         act.Should().Throw<FormatException>("Oversized UTF-8 payload must be rejected with FormatException");
     }
 
-    // ─── ADV-011: TimeRange and DateRange Representation ──────────────────────
 
     [Fact]
     public void ADV011_TimeRange_ShouldInstantiateValidScalarTimeOnly()
@@ -287,7 +275,6 @@ public class AdversarialSecurityTests
         shift.Value.Should().Be(new TimeOnly(9, 0));
     }
 
-    // ─── ADV-013: Unicode Surrogate Pair Integrity ───────────────────────────
 
     [Fact]
     public void ADV013_StringPrimitive_SurrogatePairIntegrity()
@@ -301,7 +288,6 @@ public class AdversarialSecurityTests
         }
     }
 
-    // ─── ADV-014: Default Record Struct Comparison Consistency ───────────────
 
     [Fact]
     public void ADV014_DefaultPrimitive_EqualsDefault_AndHashCodeConsistent()
@@ -314,7 +300,6 @@ public class AdversarialSecurityTests
         def1.GetHashCode().Should().Be(def2.GetHashCode());
     }
 
-    // ─── ADV-015: Fault Injection & Boundary Resistance ──────────────────────
 
     [Fact]
     public void ADV015_FaultInjection_BoundaryOffByOne_LengthCheck()
@@ -352,7 +337,6 @@ public class AdversarialSecurityTests
         error.IsError.Should().BeTrue();
     }
 
-    // ─── ADV-016: Unicode Surrogates Fuzzing Protection ───────────────────────
 
     [Fact]
     public void ADV016_UnpairedUnicodeSurrogates_TryCreate_ShouldReturnFalseWithoutThrowing()

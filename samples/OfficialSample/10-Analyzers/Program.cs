@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 10: ROSLYN ANALYZERS & COMPILATION RULES (DOMAIN GUARDIANS)
-// ============================================================================
 // In this chapter we will explore the suite of Roslyn Analyzers included in
 // `EricksonLopez.DomainPrimitives.Analyzers`.
 //
@@ -16,7 +14,6 @@
 // DP0008: The properties of a `[ValueObject]` must have `init`.
 // DP0010: Direct comparison between raw string and domain primitive.
 // DP0012: Bypassing validations by declaring public constructors.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,9 +26,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 10: ROSLYN ANALYZERS & DIAGNOSTICS DP0001-DP0012");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. CORRECT USAGE PROTECTED BY ANALYZERS
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🛡️ COMPILED CODE THAT COMPLIES WITH ALL DP0001-DP0012 RULES ---");
 
 var id = UserAccountId.Create();
@@ -54,9 +49,7 @@ Console.WriteLine("  • DP0007: Using the default constructor without initializ
 Console.WriteLine("\nCHAPTER 10 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // EXAMPLES OF CORRECT CODE THAT PASS THE ANALYZER
-// ============================================================================
 
 namespace Chapter10
 {
@@ -72,29 +65,6 @@ namespace Chapter10
     [NumericPrimitive<int>]
     public readonly partial record struct UserAge;
 }
-
-/*
-// ============================================================================
-// DEMONSTRATION OF EXAMPLES THAT WOULD TRIGGER ROSLYN DIAGNOSTICS (UNCOMMENT IN IDE):
-// ============================================================================
-
-namespace Chapter10.Violations
-{
-    // ❌ Error DP0001: Must be partial
-    // [StrongId<Guid>]
-    // public readonly record struct ErrorWithoutPartialId;
-
-    // ❌ Error DP0002: Must be readonly
-    // [StrongId<Guid>]
-    // public partial record struct ErrorWithoutReadonlyId;
-
-    // ❌ Error DP0005: Conflicting normalizations
-    // [StringPrimitive]
-    // [LowerCase]
-    // [UpperCase]
-    // public readonly partial record struct ErrorCasingConflict;
-}
-*/
 
 
 

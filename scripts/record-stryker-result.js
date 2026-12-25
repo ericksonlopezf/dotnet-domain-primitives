@@ -105,7 +105,7 @@ function main() {
         score = Math.round((killed / total) * 10000) / 100;
       }
       if (total === 0 && !hasMutableFiles(configFile)) {
-        score = 100;
+        score = null;
         killed = 0;
         total = 0;
         isMetapackage = true;
@@ -115,21 +115,23 @@ function main() {
       console.warn(`Error parsing ${jsonFiles[0]}: ${err.message}`);
     }
   } else if (!hasMutableFiles(configFile)) {
-    // Project has zero mutable source files (metapackage)
-    score = 100;
+    // Project has zero mutable source files (empty bridge metapackage)
+    score = null;
     killed = 0;
     total = 0;
     foundReport = true;
     isMetapackage = true;
   }
 
-  const passedGate = (score >= thresholds.break && foundReport) || isMetapackage;
+  const numericScore = score === null ? 0 : score;
+  const passedGate = isMetapackage || (numericScore >= thresholds.break && foundReport);
   let statusLabel = '❌ FAILED';
-  if (isMetapackage) statusLabel = '✅ HIGH';
-  else if (score >= thresholds.high) statusLabel = '✅ HIGH';
-  else if (score >= thresholds.low) statusLabel = '🟡 LOW';
-  else if (score >= thresholds.break) statusLabel = '🟠 WARNING';
+  if (isMetapackage) statusLabel = '⚪ N/A (0/0 Metapackage)';
+  else if (numericScore >= thresholds.high) statusLabel = '✅ HIGH';
+  else if (numericScore >= thresholds.low) statusLabel = '🟡 LOW';
+  else if (numericScore >= thresholds.break) statusLabel = '🟠 WARNING';
 
+  const scoreDisplay = isMetapackage ? 'N/A' : `${numericScore}%`;
   const sha = process.env.GITHUB_SHA || 'unknown';
   const repo = process.env.GITHUB_REPOSITORY || '';
   const runId = process.env.GITHUB_RUN_ID || '';
@@ -141,6 +143,7 @@ function main() {
     package: pkgName,
     commit_sha: sha,
     execution_date: new Date().toISOString(),
+    is_metapackage: isMetapackage,
     mutation_score: score,
     mutants_killed: killed,
     total_mutants: total,
@@ -163,7 +166,7 @@ function main() {
 
 | Metric | Value |
 |--------|-------|
-| **Mutation Score** | **${score}%** |
+| **Mutation Score** | **${scoreDisplay}** |
 | Mutants Killed | ${killed} / ${total} |
 | Threshold Break | ≥${thresholds.break}% |
 | **Status** | ${statusLabel} |
@@ -175,14 +178,14 @@ function main() {
   // Set GitHub Output
   const outputPath = process.env.GITHUB_OUTPUT;
   if (outputPath) {
-    fs.appendFileSync(outputPath, `score=${score}\n`);
+    fs.appendFileSync(outputPath, `score=${scoreDisplay}\n`);
     fs.appendFileSync(outputPath, `passed_gate=${passedGate}\n`);
     fs.appendFileSync(outputPath, `status=${statusLabel}\n`);
     fs.appendFileSync(outputPath, `killed=${killed}\n`);
     fs.appendFileSync(outputPath, `total=${total}\n`);
   }
 
-  console.log(`[${pkgName}] Stryker Score: ${score}% (${killed}/${total}) - ${statusLabel}`);
+  console.log(`[${pkgName}] Stryker Score: ${scoreDisplay} (${killed}/${total}) - ${statusLabel}`);
 }
 
 main();

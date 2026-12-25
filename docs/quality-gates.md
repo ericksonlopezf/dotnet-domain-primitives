@@ -10,12 +10,12 @@ Quality in `EricksonLopez.DomainPrimitives` is preventative rather than detectiv
 
 ```mermaid
 flowchart LR
-    G1["Gate 1<br/>Build & Diagnostics"] --> G2["Gate 2<br/>Fast Tests"]
-    G2 --> G3["Gate 3<br/>Coverage &ge;99%"]
-    G3 --> G4["Gate 4<br/>SonarCloud"]
-    G4 --> G5["Gate 5<br/>NativeAOT Smoke"]
-    G5 --> G6["Gate 6<br/>Benchmark Gate"]
-    G6 --> G7["Gate 7<br/>Stryker Mutation"]
+    G1["Gate 1: Build & Diagnostics"] --> G2["Gate 2: Fast Tests"]
+    G2 --> G3["Gate 3: Coverage >= 99%"]
+    G3 --> G4["Gate 4: SonarCloud"]
+    G4 --> G5["Gate 5: NativeAOT Smoke"]
+    G5 --> G6["Gate 6: Benchmark Gate"]
+    G6 --> G7["Gate 7: Stryker Mutation"]
     
     classDef gate fill:#512BD4,stroke:#fff,color:#fff;
     class G1,G2,G3,G4,G5,G6,G7 gate;
@@ -49,12 +49,12 @@ flowchart LR
 | **Enforcement** | xUnit runner in CI pipeline |
 | **Workflow** | `ci.yml` / `dotnet-build-test.yml` |
 | **Command** | `dotnet test EricksonLopez.DomainPrimitives.slnx --no-build --configuration Release` |
-| **Threshold** | 100% test pass rate across .NET 8.0, .NET 9.0, and .NET 10.0 |
+| **Threshold** | 100% test pass rate on `.NET 10.0` (`net10.0`) |
 | **Scope** | Unit, integration, architecture, concurrency, fuzzing, and property-based test suites |
 
-- **Multi-TFM Execution:** All test suites run against all targeted .NET runtimes to prevent runtime-specific regressions.
+- **Deterministic Runtime Execution:** All test suites run on `.NET 10 LTS` (`net10.0`) to enforce unified runtime invariants.
 - **Contract Integrity:** Property-based and fuzzing tests assert algebraic invariants (identity, idempotence, symmetry).
-- **Architecture Validation:** NetArchTest rules verify layering boundaries and absence of forbidden dependencies in abstractions.
+- **Architecture Validation:** BCL `System.Reflection` architecture tests verify layering boundaries and absence of forbidden dependencies in abstractions.
 
 ---
 

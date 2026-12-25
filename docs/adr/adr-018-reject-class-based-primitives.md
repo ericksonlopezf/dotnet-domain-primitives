@@ -1,10 +1,5 @@
-## Status
-Rejected
+# adr-018: Reject Class-Based Primitive Support
 
-## Date
-2026-08-10
-
-﻿# adr-018: Reject Class-Based Primitive Support
 
 **Date:** 2026-08-10
 **Status:** Accepted

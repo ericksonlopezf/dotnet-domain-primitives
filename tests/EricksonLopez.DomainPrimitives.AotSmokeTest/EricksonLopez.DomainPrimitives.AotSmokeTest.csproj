@@ -6,13 +6,13 @@
     <AssemblyName>EricksonLopez.DomainPrimitives.AotSmokeTest</AssemblyName>
     <Nullable>enable</Nullable>
     <PublishAot>true</PublishAot>
-    <TrimmerRootDescriptor>RootDescriptor.xml</TrimmerRootDescriptor>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPublishable>true</IsPublishable>
     <IsPackable>false</IsPackable>
     <IsTestProject>false</IsTestProject>
     <SonarQubeTestProject>true</SonarQubeTestProject>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <NoWarn>$(NoWarn);IL2026;IL3050</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\EricksonLopez.DomainPrimitives.Abstractions\EricksonLopez.DomainPrimitives.Abstractions.csproj" />

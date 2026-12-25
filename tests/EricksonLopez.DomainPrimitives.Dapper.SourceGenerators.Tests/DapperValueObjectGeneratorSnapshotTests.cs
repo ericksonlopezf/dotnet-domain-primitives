@@ -14,7 +14,7 @@ namespace EricksonLopez.DomainPrimitives.Dapper.Tests
     public class DapperValueObjectGeneratorSnapshotTests
     {
         [Fact]
-        public Task GeneratesCompoundValueObjectCorrectly()
+        public Task Execute_WhenGeneratingCompoundValueObject_MatchesVerifiedSnapshot()
         {
             // The source code to test
             string source = @"
@@ -53,7 +53,7 @@ namespace EricksonLopez.DomainPrimitives
             driver = driver.RunGenerators(compilation);
 
             // Use verify to snapshot test the source generator output!
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesCompoundValueObjectCorrectly");
         }
     }
 }

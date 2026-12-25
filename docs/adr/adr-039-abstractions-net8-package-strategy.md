@@ -1,13 +1,13 @@
 # adr-039: Abstractions.Net8 Multi-Targeting Strategy
 
 ## Status
-Accepted — Pending Implementation
+Superseded in v4.0.0 (`EricksonLopez.DomainPrimitives.Abstractions` targets pure `net10.0` `.NET 10 LTS` unconditionally with zero legacy polyfills; `netstandard2.0` is preserved exclusively for the 6 Roslyn analyzer and source-generator packages)
 
 ## Date
 2026-08-19
 
 **Date:** 2026-08-19  
-**Status:** Accepted — Pending Implementation (package not yet published; planned for post-v2.0.0)  
+**Status:** Superseded in v4.0.0 (`EricksonLopez.DomainPrimitives.Abstractions` targets pure `net10.0`)  
 **Authors:** Core maintainers  
 **Related audit items:** Section 13 (FUNCTIONAL_PARITY_AUDIT.md §13, §19, §23)  
 
@@ -40,8 +40,8 @@ We adopt a two-tier strategy:
    - Preserves universal portability for pure domain models.
    - All standard contracts (`IDomainPrimitive<TSelf>`, `IDomainPrimitive<TSelf, TValue>`, `IStrongId<TSelf, TValue>`, `PrimitiveError`, validation attributes) remain in `EricksonLopez.DomainPrimitives.Abstractions`.
 
-2. **Introduce `EricksonLopez.DomainPrimitives.Abstractions.Net8` (Planned for v2.0.0):**
-   - Targets `net8.0;net9.0;net10.0`.
+2. **Multi-Target `EricksonLopez.DomainPrimitives.Abstractions` Across `net8.0;net9.0;net10.0;netstandard2.0` (Implemented in v2.0.0):**
+   - Exposes `static abstract` CRTP contracts (`PrimitiveName`, `Create`, `TryCreate`) under `#if NET7_0_OR_GREATER` directly on `EricksonLopez.DomainPrimitives.Abstractions` without requiring a separate NuGet package.
    - Defines extended interfaces:
      ```csharp
      namespace EricksonLopez.DomainPrimitives;

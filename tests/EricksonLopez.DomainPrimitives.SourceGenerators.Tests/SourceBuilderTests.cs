@@ -6,19 +6,19 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using VerifyXunit;
 using Xunit;
-using AwesomeAssertions;
-using EricksonLopez.DomainPrimitives.Generators;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests
 {
     public class SourceBuilderTests
     {
         [Fact]
-        public Task SourceBuilder_FormatCorrectly()
+        public Task SourceBuilder_FormatCode_MatchesVerifiedSnapshot()
         {
             var sb = new SourceBuilder();
             sb.AppendLine("public class Test");
@@ -33,8 +33,8 @@ namespace EricksonLopez.DomainPrimitives.Generators.Tests
             sb.IncreaseIndent();
             sb.AppendLine("// end");
             sb.CloseBrace(); // Test close brace after underflow
-            
-            return Verifier.Verify(sb.ToString());
+
+            return Verifier.Verify(sb.ToString()).UseMethodName("SourceBuilder_FormatCorrectly");
         }
 
         [Fact]

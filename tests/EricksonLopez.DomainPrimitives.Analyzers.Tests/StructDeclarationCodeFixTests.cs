@@ -6,10 +6,7 @@ using EricksonLopez.DomainPrimitives.Analyzers;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpCodeFixTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<
-    EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationAnalyzer,
-    EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpCodeFixTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80CodeFixTest<EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationAnalyzer, EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 
@@ -23,7 +20,7 @@ namespace EricksonLopez.DomainPrimitives
 ";
 
     [Fact]
-    public async Task FixMissingPartial_AddsPartialKeyword()
+    public async Task FixMissingPartial_AddsPartialKeyword_BehavesAsExpected()
     {
         var testCode = AttributeStubs + @"
 namespace TestNamespace
@@ -56,14 +53,14 @@ namespace TestNamespace
         {
             TestCode = testCode,
             FixedCode = fixedCode,
-            ReferenceAssemblies = ReferenceAssemblies.Net.Net80
+            // ReferenceAssemblies provided by Net80AnalyzerTest
         };
 
         await test.RunAsync();
     }
 
     [Fact]
-    public async Task FixMissingReadonly_AddsReadonlyKeyword()
+    public async Task FixMissingReadonly_AddsReadonlyKeyword_BehavesAsExpected()
     {
         var testCode = AttributeStubs + @"
 namespace TestNamespace
@@ -85,14 +82,14 @@ namespace TestNamespace
         {
             TestCode = testCode,
             FixedCode = fixedCode,
-            ReferenceAssemblies = ReferenceAssemblies.Net.Net80
+            // ReferenceAssemblies provided by Net80AnalyzerTest
         };
 
         await test.RunAsync();
     }
 
     [Fact]
-    public async Task FixNotRecordStruct_ConvertsToRecordStruct()
+    public async Task StructDeclarationCodeFix_FixNotRecordStruct_ConvertsToRecordStruct()
     {
         var testCode = AttributeStubs + @"
 namespace TestNamespace
@@ -114,14 +111,14 @@ namespace TestNamespace
         {
             TestCode = testCode,
             FixedCode = fixedCode,
-            ReferenceAssemblies = ReferenceAssemblies.Net.Net80
+            // ReferenceAssemblies provided by Net80AnalyzerTest
         };
 
         await test.RunAsync();
     }
 
     [Fact]
-    public async Task FixNotRecordStruct_AddsMissingModifiersAndConvertsToRecordStruct()
+    public async Task FixNotRecordStruct_AddsMissingModifiersAndConvertsToRecordStruct_BehavesAsExpected()
     {
         var testCode = AttributeStubs + @"
 namespace TestNamespace
@@ -143,7 +140,7 @@ namespace TestNamespace
         {
             TestCode = testCode,
             FixedCode = fixedCode,
-            ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
+            // ReferenceAssemblies provided by Net80AnalyzerTest,
             CodeActionEquivalenceKey = "DP0003_MakeRecordStruct"
         };
 

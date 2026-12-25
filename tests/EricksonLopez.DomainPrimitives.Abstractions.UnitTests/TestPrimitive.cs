@@ -11,7 +11,7 @@ public readonly struct TestPrimitive : IDomainPrimitive<TestPrimitive, int>
 {
     private readonly int _value;
     private readonly bool _isInitialized;
-    
+
     public TestPrimitive(int value)
     {
         _value = value;
@@ -19,9 +19,9 @@ public readonly struct TestPrimitive : IDomainPrimitive<TestPrimitive, int>
     }
 
     public int Value => _value;
-    
+
     public static string PrimitiveName => "TestPrimitive";
-    
+
     public bool IsDefault => !_isInitialized;
 
     public static TestPrimitive Create(int value)

@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 23: DAPPER INTEGRATION (TYPE HANDLERS & AUTO-DISCOVERY)
-// ============================================================================
 // In this chapter you will learn to use Domain Primitives with Dapper using
 // the `EricksonLopez.DomainPrimitives.Dapper` package.
 //
@@ -14,7 +12,6 @@
 //   DapperDomainPrimitivesRegistration.RegisterAll(); // auto-discovers all primitives
 //
 // LATER: use Dapper normally — primitives are mapped like any type.
-// ============================================================================
 using System;
 using System.Data;
 using System.Threading;
@@ -29,9 +26,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 23: DAPPER INTEGRATION");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. SETUP: REGISTER ALL TYPE HANDLERS (once)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ⚙️  SETUP: REGISTRATION OF TYPE HANDLERS ---");
 
 // This line AUTOMATICALLY registers the Dapper TypeHandlers for all
@@ -40,9 +35,7 @@ DapperDomainPrimitivesRegistration.RegisterAll();
 
 Console.WriteLine("[Dapper] TypeHandlers registered for: CustomerId, ProductId, EmailAddress, ProductName, Price\n");
 
-// ----------------------------------------------------------------------------
 // 2. IN-MEMORY SQLite DATABASE
-// ----------------------------------------------------------------------------
 await using var connection = new SqliteConnection("Data Source=:memory:");
 await connection.OpenAsync();
 
@@ -94,9 +87,7 @@ var testParam = testCmd.CreateParameter();
 dapperHandler.SetValue(testParam, product1Id);
 Console.WriteLine($"[Dapper] DomainPrimitiveTypeHandler.SetValue verified: {testParam.Value}");
 
-// ----------------------------------------------------------------------------
 // 3. QUERY: DAPPER CONVERTS BACK TO DOMAIN PRIMITIVES AUTOMATICALLY
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🔍 QUERY WITH DOMAIN PRIMITIVES ---");
 
 var products = await connection.QueryAsync<ProductRow>(
@@ -112,9 +103,7 @@ foreach (var product in products)
     Console.WriteLine($"  → Email domain: {product.OwnerEmail.Value.Split('@')[1]}");
 }
 
-// ----------------------------------------------------------------------------
 // 4. FILTERING BY PRIMITIVE (TYPE-SAFE)
-// ----------------------------------------------------------------------------
 Console.WriteLine("\n--- 🔍 FILTER BY STRONGLY TYPED ID ---");
 
 var found = await connection.QueryFirstOrDefaultAsync<ProductRow>(
@@ -126,9 +115,7 @@ if (found is not null)
     Console.WriteLine($"[Found] {found.Name} — ${found.Price.Value:F2}");
 }
 
-// ----------------------------------------------------------------------------
 // 5. ADVANTAGE: TYPE SAFETY IN QUERIES
-// ----------------------------------------------------------------------------
 Console.WriteLine("\n--- ✅ ADVANTAGES OF TYPE HANDLER ---");
 Console.WriteLine("  ✓ Zero allocation: TypeHandlers use direct Set/Parse without boxing");
 Console.WriteLine("  ✓ NativeAOT compatible: no hot reflection");

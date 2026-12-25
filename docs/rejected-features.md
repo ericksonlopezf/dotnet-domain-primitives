@@ -205,7 +205,7 @@ Support for `System.Xml.Serialization`, `DataContractSerializer`, or SOAP/WCF XM
 
 **Why rejected:**
 
-1. **Not a .NET 8+ standard.** `System.Text.Json` is the official .NET 8+ serializer.
+1. **Not a .NET 10 LTS standard.** `System.Text.Json` is the official .NET 10 LTS serializer.
    XML/SOAP is a legacy technology explicitly deprecated in favor of gRPC and JSON-based APIs.
 
 2. **AOT incompatibility.** `XmlSerializer` uses `Reflection.Emit` — incompatible with

@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 17: MEDIATR & CQRS INTEGRATION WITH RESULT<T>
-// ============================================================================
 // In this chapter you will learn to use the CQRS pattern (Command Query Responsibility Segregation)
 // combining handlers with `Result<T>` and Pipeline Behaviors for a clean architecture.
 //
@@ -9,7 +7,6 @@
 // 1. Explicit Handlers: They return `Result<TResponse>` or `Result` indicating success or failure.
 // 2. Elimination of try-catch around the MediatR invocation.
 // 3. Pipeline Behaviors: Intercept commands for pre-validation without interrupting with exceptions.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,9 +20,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 17: CQRS & MEDIATR PIPELINE INTEGRATION");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. CQRS COMMAND INVOCATION
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ✉️ COMMAND EXECUTION: CreateCustomerCommand ---");
 
 var validCommand = new CreateCustomerCommand("Guillermo del Toro", "guillermo@cine.com");
@@ -55,9 +50,7 @@ if (errorResult.IsFailure)
 Console.WriteLine("\nCHAPTER 17 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DEFINITIONS OF CQRS, HANDLERS AND PIPELINE BEHAVIORS
-// ============================================================================
 
 namespace Chapter17
 {

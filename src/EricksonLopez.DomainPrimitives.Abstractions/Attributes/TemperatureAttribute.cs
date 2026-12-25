@@ -14,9 +14,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class TemperatureAttribute : Attribute
 {
-    /// <summary>Gets the minimum temperature. Default: -273.15 (absolute zero in Celsius).</summary>
-    public double Min { get; init; } = -273.15;
+    /// <summary>Gets or sets the minimum allowed temperature (inclusive).</summary>
+    /// <value>The inclusive lower bound. The default value is <c>-273.15</c> (absolute zero in degrees Celsius).</value>
+    public double Min { get; set; } = -273.15;
 
-    /// <summary>Gets the maximum temperature. Default: <see cref="double.MaxValue"/>.</summary>
-    public double Max { get; init; } = double.MaxValue;
+    /// <summary>Gets or sets the maximum allowed temperature (inclusive).</summary>
+    /// <value>The inclusive upper bound. The default value is <see cref="double.MaxValue"/>.</value>
+    public double Max { get; set; } = double.MaxValue;
 }

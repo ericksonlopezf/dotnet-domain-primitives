@@ -1,5 +1,7 @@
 // Copyright © Erickson Lopez. MIT License.
 #nullable enable
+using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace EricksonLopez.DomainPrimitives.Validation;
 
@@ -8,25 +10,114 @@ namespace EricksonLopez.DomainPrimitives.Validation;
 /// A <see cref="PrimitiveError"/> is a zero-allocation value type — no heap allocation occurs
 /// on either the error path or the success path (<see cref="None"/>).
 /// </summary>
-/// <remarks>
-/// The <see cref="None"/> sentinel is the default value of this struct, where both
-/// <see cref="Code"/> and <see cref="Message"/> are <c>null</c>. The <see cref="IsError"/>
-/// property correctly identifies this state by checking <c>Code is not null</c>.
-/// </remarks>
-/// <param name="Code">
-/// The error code identifying the failure category (e.g., "LENGTH", "FORMAT", "EMPTY", "NULL_INPUT").
-/// <c>null</c> only for the <see cref="None"/> sentinel — never set this explicitly.
-/// </param>
-/// <param name="Message">
-/// A human-readable error message describing the validation failure.
-/// <c>null</c> only for the <see cref="None"/> sentinel — never set this explicitly.
-/// </param>
-public readonly record struct PrimitiveError(string? Code, string? Message)
+public readonly record struct PrimitiveError
 {
+    private readonly string? _code;
+    private readonly string? _message;
+
+    /// <summary>Gets the error code identifying the failure category.</summary>
+    public string? Code
+    {
+        get => _code;
+        init
+        {
+            _code = value;
+            if (!string.IsNullOrWhiteSpace(value) && _message is null)
+            {
+                _message = string.Empty;
+            }
+        }
+    }
+
+    /// <summary>Gets the human-readable error message describing the failure.</summary>
+    public string? Message
+    {
+        get => _message;
+        init
+        {
+            _message = value;
+            if (!string.IsNullOrWhiteSpace(value) && string.IsNullOrWhiteSpace(_code))
+            {
+                _code = "VALIDATION_ERROR";
+            }
+        }
+    }
+
     /// <summary>
-    /// Represents no error (a successful validation result).
-    /// This is the default value of <see cref="PrimitiveError"/> where both <see cref="Code"/>
-    /// and <see cref="Message"/> are <c>null</c>.
+    /// Initializes a new instance of <see cref="PrimitiveError"/>.
+    /// </summary>
+    /// <param name="Code">The error code. If null or whitespace when message is provided, defaults to "VALIDATION_ERROR".</param>
+    /// <param name="Message">The error message. If null when code is provided, defaults to empty string.</param>
+    public PrimitiveError(string? Code, string? Message)
+    {
+        if (Code is null && Message is null)
+        {
+            _code = null;
+            _message = null;
+        }
+        else if (string.IsNullOrWhiteSpace(Code) && string.IsNullOrWhiteSpace(Message))
+        {
+            _code = string.Empty;
+            _message = string.Empty;
+        }
+        else
+        {
+            _code = string.IsNullOrWhiteSpace(Code) ? "VALIDATION_ERROR" : Code;
+            _message = Message ?? string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Determines whether two <see cref="PrimitiveError"/> instances are equal.
+    /// All non-error states (e.g. <see cref="None"/> and empty/whitespace pairs) compare equal.
+    /// </summary>
+    /// <param name="other">The <see cref="PrimitiveError"/> instance to compare with this instance.</param>
+    /// <returns><see langword="true"/> if both instances represent equivalent error states; otherwise, <see langword="false"/>.</returns>
+    public bool Equals(PrimitiveError other)
+    {
+        bool selfErr = IsError;
+        bool otherErr = other.IsError;
+        if (!selfErr && !otherErr)
+        {
+            return true;
+        }
+
+        if (selfErr != otherErr)
+        {
+            return false;
+        }
+
+        return string.Equals(_code, other._code, StringComparison.Ordinal)
+            && string.Equals(_message, other._message, StringComparison.Ordinal);
+    }
+
+    /// <inheritdoc/>
+    public override int GetHashCode()
+    {
+        if (!IsError)
+        {
+            return 0;
+        }
+
+        unchecked
+        {
+            return ((_code?.GetHashCode() ?? 0) * 397) ^ (_message?.GetHashCode() ?? 0);
+        }
+    }
+
+    /// <summary>
+    /// Deconstructs the error into its constituent code and message.
+    /// </summary>
+    /// <param name="Code">When this method returns, contains the error code.</param>
+    /// <param name="Message">When this method returns, contains the error message.</param>
+    public void Deconstruct(out string? Code, out string? Message)
+    {
+        Code = _code;
+        Message = _message;
+    }
+
+    /// <summary>
+    /// Gets the empty <see cref="PrimitiveError"/> representing no validation error (a successful validation result).
     /// </summary>
     public static PrimitiveError None => default;
 
@@ -34,7 +125,8 @@ public readonly record struct PrimitiveError(string? Code, string? Message)
     /// Gets a value indicating whether this instance represents a validation error.
     /// Returns <c>false</c> for <see cref="None"/>.
     /// </summary>
-    public bool IsError => Code is not null;
+    [MemberNotNullWhen(true, nameof(Code), nameof(Message))]
+    public bool IsError => (!string.IsNullOrWhiteSpace(_code) || !string.IsNullOrWhiteSpace(_message)) && _code is not null && _message is not null;
 
     /// <summary>
     /// Creates a new <see cref="PrimitiveError"/> with the given code and message.
@@ -42,9 +134,15 @@ public readonly record struct PrimitiveError(string? Code, string? Message)
     /// <param name="code">The error code (e.g., "LENGTH", "FORMAT"). Must not be null.</param>
     /// <param name="message">The human-readable error message. Must not be null.</param>
     /// <returns>A new error instance.</returns>
-    public static PrimitiveError Create(string code, string message) =>
-        new PrimitiveError(code, message);
+    /// <exception cref="ArgumentNullException"><paramref name="code"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
+    public static PrimitiveError Create(string code, string message)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        ArgumentNullException.ThrowIfNull(message);
+        return new PrimitiveError(code, message);
+    }
 }
+
 
 
 

@@ -6,18 +6,18 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using EricksonLopez.DomainPrimitives.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using VerifyXunit;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests
 {
     public class ValueObjectGeneratorSnapshotTests
     {
         [Fact]
-        public Task GeneratesValueObjectCorrectly()
+        public Task Execute_WhenGeneratingValueObject_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -49,10 +49,10 @@ namespace EricksonLopez.DomainPrimitives
             var driver = (GeneratorDriver)CSharpGeneratorDriver.Create(generator);
             driver = driver.RunGenerators(compilation);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesValueObjectCorrectly");
         }
         [Fact]
-        public Task GeneratesNestedTypeCorrectly()
+        public Task Execute_WhenGeneratingNestedType_MatchesVerifiedSnapshot()
         {
             string source = @"
 namespace TestNamespace
@@ -76,7 +76,7 @@ namespace EricksonLopez.DomainPrimitives
             var generator = new EricksonLopez.DomainPrimitives.Generators.ValueObjectGenerator();
             Microsoft.CodeAnalysis.GeneratorDriver driver = Microsoft.CodeAnalysis.CSharp.CSharpGeneratorDriver.Create(generator);
             driver = driver.RunGenerators(compilation);
-            return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots");
+            return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesNestedTypeCorrectly");
         }
     }
 }

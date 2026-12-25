@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 09: SOURCE GENERATORS (INSPECTION AND ZERO REFLECTION)
-// ============================================================================
 // In this chapter we will explore how the library's Roslyn Source Generators 
 // generate all plumbing code at compile time.
 //
@@ -12,7 +10,6 @@
 // 4. Implementation of `IParsable<T>`, `IUtf8SpanParsable<T>`, `ISpanFormattable`.
 // 5. Support for .NET `TypeConverter` (binding in controllers, EF Core).
 // 6. [assembly: DomainPrimitivesDefaults] — assembly-level global configuration.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -30,9 +27,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 09: ROSLYN SOURCE GENERATORS (ANATOMY)");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. DEMONSTRATION OF GENERATED APIS FOR NUMERIC PRIMITIVE
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🔢 GENERATED CODE ANATOMY: NUMERIC PRIMITIVE ---");
 
 var balanceAcc = AccountBalance.Create(500.00m);
@@ -48,9 +43,7 @@ Console.WriteLine($"total > balanceAcc:    {total > balanceAcc}");
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 2. DEMONSTRATION OF GENERATED TYPECONVERTER FOR EF CORE / ASP.NET CORE
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🔌 GENERATED TYPECONVERTER (ZERO REFLECTION) ---");
 
 TypeConverter converter = TypeDescriptor.GetConverter(typeof(AccountId));
@@ -68,9 +61,7 @@ if (canConvertFromString)
 Console.WriteLine("\nCHAPTER 09 COMPLETED SUCCESSFULLY.\n");
 
 
-// ─────────────────────────────────────────────────────────────────────────
 // SECTION 3: [assembly: DomainPrimitivesDefaults(...)]
-// ─────────────────────────────────────────────────────────────────────────
 Console.WriteLine("--- ⚙️  SECTION 3: [assembly: DomainPrimitivesDefaults] ---");
 Console.WriteLine();
 Console.WriteLine("Place this once in any .cs file in your assembly:");
@@ -97,9 +88,7 @@ Console.WriteLine();
 Console.WriteLine("CHAPTER 09 COMPLETED SUCCESSFULLY (INCLUDING SECTION 3).\n");
 
 
-// ============================================================================
 // TYPE DEFINITIONS USED IN THE CHAPTER
-// ============================================================================
 
 namespace Chapter09
 {

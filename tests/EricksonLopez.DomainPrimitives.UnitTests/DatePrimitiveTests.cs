@@ -50,7 +50,7 @@ public class DatePrimitiveTests
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var bday = today.AddYears(-20);
         var birthDate = CustomerBirthDate.Create(bday);
-        
+
         birthDate.Value.Should().Be(bday);
         birthDate.Age.Should().Be(20);
     }
@@ -94,7 +94,7 @@ public class DatePrimitiveTests
     {
         var expiry = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(6);
         var cardExp = CreditCardExpiration.Create(expiry);
-        
+
         cardExp.Value.Should().Be(expiry);
         cardExp.IsExpired().Should().BeFalse();
         cardExp.DaysUntilExpiration().Should().BeGreaterThan(0);

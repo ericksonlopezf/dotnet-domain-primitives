@@ -19,7 +19,7 @@ The library originally threw `DomainPrimitiveFormatException` (a custom exceptio
    (`int.Parse()`, `Guid.Parse()`, `DateTime.Parse()`, etc.). Consumers who write:
    ```csharp
    try { var id = MyId.Parse(input); }
-   catch (FormatException) { ... }
+   catch (FormatException) { /* handle invalid format */ }
    ```
    would silently MISS the exception in v1.1.0 because `DomainPrimitiveFormatException`
    derives from `FormatException` BUT catch clauses check the exact runtime type by default in

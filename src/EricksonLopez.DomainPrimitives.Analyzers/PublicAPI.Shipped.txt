@@ -1,2 +1,62 @@
 #nullable enable
-#nullable enable
+EricksonLopez.DomainPrimitives.Analyzers.ApiReviewAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.ApiReviewAnalyzer.ApiReviewAnalyzer() -> void
+EricksonLopez.DomainPrimitives.Analyzers.ApiReviewCodeFixProvider
+EricksonLopez.DomainPrimitives.Analyzers.ApiReviewCodeFixProvider.ApiReviewCodeFixProvider() -> void
+EricksonLopez.DomainPrimitives.Analyzers.AttributeValidationAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.AttributeValidationAnalyzer.AttributeValidationAnalyzer() -> void
+EricksonLopez.DomainPrimitives.Analyzers.DuplicatePrimitiveLogicAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.DuplicatePrimitiveLogicAnalyzer.DuplicatePrimitiveLogicAnalyzer() -> void
+EricksonLopez.DomainPrimitives.Analyzers.MissingValidationAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.MissingValidationAnalyzer.MissingValidationAnalyzer() -> void
+EricksonLopez.DomainPrimitives.Analyzers.MissingValidationCodeFixProvider
+EricksonLopez.DomainPrimitives.Analyzers.MissingValidationCodeFixProvider.MissingValidationCodeFixProvider() -> void
+EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageAnalyzer.PrimitiveUsageAnalyzer() -> void
+EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageCodeFixProvider
+EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageCodeFixProvider.PrimitiveUsageCodeFixProvider() -> void
+EricksonLopez.DomainPrimitives.Analyzers.PublicConstructorBypassAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.PublicConstructorBypassAnalyzer.PublicConstructorBypassAnalyzer() -> void
+EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer.StringComparisonAnalyzer() -> void
+EricksonLopez.DomainPrimitives.Analyzers.StringComparisonCodeFixProvider
+EricksonLopez.DomainPrimitives.Analyzers.StringComparisonCodeFixProvider.StringComparisonCodeFixProvider() -> void
+EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationAnalyzer.StructDeclarationAnalyzer() -> void
+EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider
+EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider.StructDeclarationCodeFixProvider() -> void
+EricksonLopez.DomainPrimitives.Analyzers.ValueObjectAnalyzer
+EricksonLopez.DomainPrimitives.Analyzers.ValueObjectAnalyzer.ValueObjectAnalyzer() -> void
+override EricksonLopez.DomainPrimitives.Analyzers.ApiReviewAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.ApiReviewAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override EricksonLopez.DomainPrimitives.Analyzers.ApiReviewCodeFixProvider.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override EricksonLopez.DomainPrimitives.Analyzers.ApiReviewCodeFixProvider.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override EricksonLopez.DomainPrimitives.Analyzers.ApiReviewCodeFixProvider.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override EricksonLopez.DomainPrimitives.Analyzers.AttributeValidationAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.AttributeValidationAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override EricksonLopez.DomainPrimitives.Analyzers.DuplicatePrimitiveLogicAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.DuplicatePrimitiveLogicAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override EricksonLopez.DomainPrimitives.Analyzers.MissingValidationAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.MissingValidationAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override EricksonLopez.DomainPrimitives.Analyzers.MissingValidationCodeFixProvider.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override EricksonLopez.DomainPrimitives.Analyzers.MissingValidationCodeFixProvider.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override EricksonLopez.DomainPrimitives.Analyzers.MissingValidationCodeFixProvider.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageCodeFixProvider.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageCodeFixProvider.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override EricksonLopez.DomainPrimitives.Analyzers.PrimitiveUsageCodeFixProvider.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override EricksonLopez.DomainPrimitives.Analyzers.PublicConstructorBypassAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.PublicConstructorBypassAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override EricksonLopez.DomainPrimitives.Analyzers.StringComparisonCodeFixProvider.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override EricksonLopez.DomainPrimitives.Analyzers.StringComparisonCodeFixProvider.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override EricksonLopez.DomainPrimitives.Analyzers.StringComparisonCodeFixProvider.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override EricksonLopez.DomainPrimitives.Analyzers.ValueObjectAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override EricksonLopez.DomainPrimitives.Analyzers.ValueObjectAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>

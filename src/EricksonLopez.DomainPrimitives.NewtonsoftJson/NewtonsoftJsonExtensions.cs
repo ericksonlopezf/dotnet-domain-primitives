@@ -6,16 +6,17 @@ using Newtonsoft.Json;
 namespace EricksonLopez.DomainPrimitives.NewtonsoftJson;
 
 /// <summary>
-/// Extension methods for configuring Newtonsoft.Json with EricksonLopez.DomainPrimitives converters.
+/// Provides extension methods for configuring Newtonsoft.Json with <see cref="DomainPrimitiveUniversalNewtonsoftJsonConverter"/>.
 /// </summary>
 [RequiresDynamicCode("Newtonsoft.Json uses reflection and is not compatible with NativeAOT.")]
 public static class NewtonsoftJsonExtensions
 {
     /// <summary>
-    /// Adds the universal domain primitive JSON converter to the serializer settings.
+    /// Adds the universal domain primitive JSON converter to the specified serializer settings.
     /// </summary>
-    /// <param name="settings">The <see cref="JsonSerializerSettings"/> instance.</param>
-    /// <returns>The same <see cref="JsonSerializerSettings"/> for chaining.</returns>
+    /// <param name="settings">The <see cref="JsonSerializerSettings"/> to configure.</param>
+    /// <returns>The same <paramref name="settings"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="settings"/> is <see langword="null"/>.</exception>
     public static JsonSerializerSettings AddDomainPrimitives(this JsonSerializerSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -25,10 +26,11 @@ public static class NewtonsoftJsonExtensions
     }
 
     /// <summary>
-    /// Adds the universal domain primitive JSON converter to the serializer.
+    /// Adds the universal domain primitive JSON converter to the specified serializer.
     /// </summary>
-    /// <param name="serializer">The <see cref="JsonSerializer"/> instance.</param>
-    /// <returns>The same <see cref="JsonSerializer"/> for chaining.</returns>
+    /// <param name="serializer">The <see cref="JsonSerializer"/> to configure.</param>
+    /// <returns>The same <paramref name="serializer"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="serializer"/> is <see langword="null"/>.</exception>
     public static JsonSerializer AddDomainPrimitives(this JsonSerializer serializer)
     {
         ArgumentNullException.ThrowIfNull(serializer);

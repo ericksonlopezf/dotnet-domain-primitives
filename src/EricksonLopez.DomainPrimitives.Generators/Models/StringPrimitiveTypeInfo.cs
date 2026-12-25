@@ -28,4 +28,14 @@ internal sealed record StringPrimitiveTypeInfo(
     string? DomainShortcut,
     bool HasCustomValidator,
     EquatableArray<string> AllowedSchemes = default,
-    string? CustomExceptionType = null) : IEquatable<StringPrimitiveTypeInfo>;
+    string? CustomExceptionType = null,
+    EquatableArray<string> CustomValidators = default,
+    EquatableArray<string> Normalizers = default,
+    string? NotEmptyErrorCode = null,
+    string? NotEmptyErrorMessage = null,
+    string? MinLengthErrorCode = null,
+    string? MinLengthErrorMessage = null,
+    string? MaxLengthErrorCode = null,
+    string? MaxLengthErrorMessage = null,
+    string? ExactLengthErrorCode = null,
+    string? ExactLengthErrorMessage = null) : IEquatable<StringPrimitiveTypeInfo>;

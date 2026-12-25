@@ -49,17 +49,12 @@ public static class DomainPrimitiveValidator
         where TPrimitive : struct, IDomainPrimitive<TPrimitive, TValue>
         where TValue : notnull
     {
-#if NET7_0_OR_GREATER
         if (!TPrimitive.TryCreate(rawValue, out _, out var error))
         {
             yield return new ValidationResult(
-                error.Message ?? $"The value is not a valid {typeof(TPrimitive).Name}.",
+                string.IsNullOrEmpty(error.Message) ? $"The value is not a valid {typeof(TPrimitive).Name}." : error.Message,
                 new[] { memberName });
         }
-#else
-        // Fallback for pre-.NET 7: cannot call static abstract interface member.
-        yield break;
-#endif
     }
 
     /// <summary>
@@ -78,17 +73,13 @@ public static class DomainPrimitiveValidator
         where TPrimitive : struct, IDomainPrimitive<TPrimitive, TValue>
         where TValue : notnull
     {
-#if NET7_0_OR_GREATER
         if (!TPrimitive.TryCreate(rawValue, out _, out var error))
         {
             return new ValidationResult(
-                error.Message ?? $"The value is not a valid {typeof(TPrimitive).Name}.",
+                string.IsNullOrEmpty(error.Message) ? $"The value is not a valid {typeof(TPrimitive).Name}." : error.Message,
                 new[] { memberName });
         }
 
         return ValidationResult.Success;
-#else
-        return ValidationResult.Success;
-#endif
     }
 }
