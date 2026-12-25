@@ -18,4 +18,7 @@ internal sealed record DatePrimitiveTypeInfo(
     int? MaxAge,
     string? DomainShortcut,
     string? CustomExceptionType = null,
-    int? MinYear = null) : IEquatable<DatePrimitiveTypeInfo>;
+    int? MinYear = null,
+    bool AllowWeekends = true,
+    EquatableArray<string> CustomValidators = default,
+    bool IsoWeekNumbering = true) : IEquatable<DatePrimitiveTypeInfo>;

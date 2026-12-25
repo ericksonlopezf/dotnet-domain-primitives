@@ -14,7 +14,6 @@ namespace EricksonLopez.DomainPrimitives.UnitTests;
 /// </summary>
 public class PropertyBasedContractTests
 {
-    // ─── Equality Properties ──────────────────────────────────────────────────
 
     [Property(MaxTest = 100)]
     public bool Equality_Is_Reflexive_For_FirstName(NonEmptyString raw)
@@ -64,7 +63,6 @@ public class PropertyBasedContractTests
         return true;
     }
 
-    // ─── Parsing & Formatting Round-Trip Property ─────────────────────────────
 
     [Property(MaxTest = 100)]
     public bool Parse_ToString_RoundTrip_For_FirstName(NonEmptyString raw)
@@ -82,7 +80,6 @@ public class PropertyBasedContractTests
         return true;
     }
 
-    // ─── Numeric Primitive Mathematical Properties ────────────────────────────
 
     [Property(MaxTest = 100)]
     public bool Numeric_Equality_Follows_Value_Equality(int val)
@@ -115,7 +112,6 @@ public class PropertyBasedContractTests
         return true;
     }
 
-    // ─── Strongly Typed ID Properties ─────────────────────────────────────────
 
     [Property(MaxTest = 100)]
     public bool StrongId_Guid_RoundTrip_Parse(Guid idVal)

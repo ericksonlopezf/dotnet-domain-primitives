@@ -10,12 +10,12 @@
 
 These four packages form the foundation. Most consumers only need `EricksonLopez.DomainPrimitives`.
 
-| Package ID | TFMs | Role |
+| Package ID | TFM | Role |
 |-----------|------|------|
-| `EricksonLopez.DomainPrimitives` | `net8.0; net9.0; net10.0` | **Meta-package** — single install for most users. Bundles Abstractions + Generators + Analyzers. |
-| `EricksonLopez.DomainPrimitives.Abstractions` | `netstandard2.0; net8.0; net9.0; net10.0` | Marker interfaces, declaration attributes, validation attributes, normalization attributes, `PrimitiveError`. Zero external dependencies. |
-| `EricksonLopez.DomainPrimitives.Generators` | `netstandard2.0` | Roslyn Incremental Source Generator (`IIncrementalGenerator`). Compile-time only — no runtime reference. |
-| `EricksonLopez.DomainPrimitives.Analyzers` | `netstandard2.0` | Roslyn Analyzers — enforce correct usage, immutability, API surface budget (DP0001–DP0018). Compile-time only. |
+| `EricksonLopez.DomainPrimitives` | `net10.0` | **Meta-package** — single install for most users. Bundles Abstractions + Generators + Analyzers. |
+| `EricksonLopez.DomainPrimitives.Abstractions` | `net10.0` | Marker interfaces, declaration attributes, validation attributes, normalization attributes, `PrimitiveError`. Zero external dependencies. |
+| `EricksonLopez.DomainPrimitives.Generators` | `netstandard2.0` | Roslyn Incremental Source Generator (`IIncrementalGenerator`) and attribute configuration diagnostics (`DP1001`–`DP1005`). Compile-time only — no runtime reference. |
+| `EricksonLopez.DomainPrimitives.Analyzers` | `netstandard2.0` | Roslyn Analyzers & CodeFixes — enforce correct usage, immutability, API surface budget (`DP0001`–`DP0018`). Compile-time only. |
 
 > [!NOTE]
 > `Generators` and `Analyzers` are referenced by the meta-package as `OutputItemType="Analyzer" ReferenceOutputAssembly="false"`. They add zero runtime overhead.
@@ -26,17 +26,17 @@ These four packages form the foundation. Most consumers only need `EricksonLopez
 
 Each integration package contains runtime components and source generators (bundled as `analyzers/dotnet/cs` assets). The generators enable **auto-discovery** — no per-type annotation is required in your domain layer.
 
-| Package ID | TFMs | Integrates With | Auto-discovery |
+| Package ID | TFM | Integrates With | Auto-discovery |
 |-----------|------|-----------------|:-:|
-| `EricksonLopez.DomainPrimitives.AspNetCore` | `net8.0; net9.0; net10.0` | ASP.NET Core model binding, route parameters, query strings | ✅ |
+| `EricksonLopez.DomainPrimitives.AspNetCore` | `net10.0` | ASP.NET Core model binding, route parameters, query strings | ✅ |
 | `EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators` | `netstandard2.0` | Roslyn generator bundled inside AspNetCore package | — |
-| `EricksonLopez.DomainPrimitives.EFCore` | `net8.0; net9.0; net10.0` | Entity Framework Core `ValueConverter<TDomain, TValue>` | ✅ |
+| `EricksonLopez.DomainPrimitives.EFCore` | `net10.0` | Entity Framework Core 10 `ValueConverter<TDomain, TValue>` | ✅ |
 | `EricksonLopez.DomainPrimitives.EFCore.SourceGenerators` | `netstandard2.0` | Roslyn generator bundled inside EFCore package | — |
-| `EricksonLopez.DomainPrimitives.Dapper` | `net8.0; net9.0; net10.0` | Dapper `SqlMapper.TypeHandler<T>` | ✅ |
+| `EricksonLopez.DomainPrimitives.Dapper` | `net10.0` | Dapper `SqlMapper.TypeHandler<T>` | ✅ |
 | `EricksonLopez.DomainPrimitives.Dapper.SourceGenerators` | `netstandard2.0` | Roslyn generator bundled inside Dapper package | — |
-| `EricksonLopez.DomainPrimitives.OpenApi` | `net8.0; net9.0; net10.0` | Swagger/OpenAPI schema filters (`Swashbuckle.AspNetCore`) | ✅ |
+| `EricksonLopez.DomainPrimitives.OpenApi` | `net10.0` | Swagger/OpenAPI schema filters (`Swashbuckle.AspNetCore`) and `IOpenApiSchemaTransformer` | ✅ |
 | `EricksonLopez.DomainPrimitives.OpenApi.SourceGenerators` | `netstandard2.0` | Roslyn generator bundled inside OpenApi package | — |
-| `EricksonLopez.DomainPrimitives.NewtonsoftJson` | `net8.0; net9.0; net10.0` | Newtonsoft.Json (Json.NET) converters and contract resolver | ✅ |
+| `EricksonLopez.DomainPrimitives.NewtonsoftJson` | `net10.0` | Newtonsoft.Json (Json.NET) converters and contract resolver | ✅ |
 
 > [!NOTE]
 > **EFCore and OpenApi** depend on `EricksonLopez.DomainPrimitives.Abstractions` directly (not the meta-package) because they only need marker interfaces for type detection. **AspNetCore, Dapper, and Testing** depend on the `EricksonLopez.DomainPrimitives` meta-package.
@@ -48,9 +48,9 @@ Each integration package contains runtime components and source generators (bund
 
 ### Testing Package
 
-| Package ID | TFMs | Role |
+| Package ID | TFM | Role |
 |-----------|------|------|
-| `EricksonLopez.DomainPrimitives.Testing` | `net8.0; net9.0; net10.0` | Test helpers: assertions, builders (`PrimitiveBuilder<T,V>`), fake factories (`DomainPrimitiveFakeFactory`). Integrates with xUnit, AwesomeAssertions, NSubstitute, Verify.Xunit. |
+| `EricksonLopez.DomainPrimitives.Testing` | `net10.0` | Test helpers: fluent assertions, builders (`DomainPrimitiveTestBuilder`), scenarios (`DomainPrimitiveScenarios`), fake factories (`DomainPrimitiveFakeFactory`), and runner-agnostic `Verify` snapshot converters. |
 
 ---
 
@@ -59,18 +59,18 @@ Each integration package contains runtime components and source generators (bund
 ```mermaid
 flowchart TD
     subgraph Core["Core Packages"]
-        A["Abstractions\nnetstandard2.0 + net8–10"]
+        A["Abstractions\nnet10.0"]
         G["Generators\nnetstandard2.0"]
         An["Analyzers\nnetstandard2.0"]
-        C["DomainPrimitives\n(meta-package)\nnet8.0 / net9.0 / net10.0"]
+        C["DomainPrimitives\n(meta-package)\nnet10.0"]
     end
 
     subgraph Integrations["Integration Packages"]
-        ASP["AspNetCore\nnet8–10"]
-        EF["EFCore\nnet8–10"]
-        Dap["Dapper\nnet8–10"]
-        OpenApi["OpenApi\nnet8–10"]
-        Newtonsoft["NewtonsoftJson\nnet8–10"]
+        ASP["AspNetCore\nnet10.0"]
+        EF["EFCore\nnet10.0"]
+        Dap["Dapper\nnet10.0"]
+        OpenApi["OpenApi\nnet10.0"]
+        Newtonsoft["NewtonsoftJson\nnet10.0"]
     end
 
     subgraph Generators["Bundled Source Generators (netstandard2.0)"]
@@ -81,7 +81,7 @@ flowchart TD
     end
 
     subgraph TestPkg["Testing"]
-        Test["DomainPrimitives.Testing\nnet8–10"]
+        Test["DomainPrimitives.Testing\nnet10.0"]
     end
 
     A --> G
@@ -134,10 +134,10 @@ dotnet add package EricksonLopez.DomainPrimitives.NewtonsoftJson
 dotnet add package EricksonLopez.DomainPrimitives.Testing
 ```
 
-### Shared Contract Library (netstandard2.0 compatible)
+### Zero-Dependency Contract Library (`net10.0`)
 
 ```bash
-# Abstractions only — no generators, no runtime dependencies
+# Abstractions only — no generators, no external runtime dependencies
 dotnet add package EricksonLopez.DomainPrimitives.Abstractions
 ```
 
@@ -151,11 +151,12 @@ Key pinned versions (from `Directory.Packages.props`):
 
 | Package | Version |
 |---------|---------|
-| `Microsoft.CodeAnalysis.CSharp` | `4.14.0` |
-| `Microsoft.EntityFrameworkCore` | `8.0.11` / `9.0.0` / `10.0.0` (per TFM) |
+| `Microsoft.CodeAnalysis.CSharp` | `5.9.0` |
+| `Microsoft.EntityFrameworkCore` | `10.0.12` |
 | `Newtonsoft.Json` | `13.0.4` |
-| `Dapper` | `2.1.79` |
+| `Dapper` | `2.1.86` |
 | `Swashbuckle.AspNetCore` | `6.6.2` |
+| `Verify` | `31.12.5` |
 | `xunit` | `2.9.3` |
 | `AwesomeAssertions` | `9.6.0` |
 | `BenchmarkDotNet` | `0.15.8` |

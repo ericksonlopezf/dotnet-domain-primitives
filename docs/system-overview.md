@@ -14,22 +14,22 @@ The system is structured as a multi-package SDK composed of 14 NuGet packages. T
 flowchart TD
     %% Define layers
     subgraph Core
-        A[DomainPrimitives.Abstractions<br/>netstandard2.0 + net8-10]
-        G[DomainPrimitives.Generators<br/>netstandard2.0]
-        An[DomainPrimitives.Analyzers<br/>netstandard2.0]
-        C[DomainPrimitives<br/>net8.0 / net9.0 / net10.0<br/>Main Entry Point]
+        A["DomainPrimitives.Abstractions (net10.0)"]
+        G["DomainPrimitives.Generators (netstandard2.0)"]
+        An["DomainPrimitives.Analyzers (netstandard2.0)"]
+        C["DomainPrimitives (net10.0 Main Entry Point)"]
     end
 
     subgraph Integrations
-        ASP[DomainPrimitives.AspNetCore]
-        EF[DomainPrimitives.EFCore]
-        Dap[DomainPrimitives.Dapper]
-        OpenApi[DomainPrimitives.OpenApi]
-        Newtonsoft[DomainPrimitives.NewtonsoftJson]
+        ASP["DomainPrimitives.AspNetCore"]
+        EF["DomainPrimitives.EFCore"]
+        Dap["DomainPrimitives.Dapper"]
+        OpenApi["DomainPrimitives.OpenApi"]
+        Newtonsoft["DomainPrimitives.NewtonsoftJson"]
     end
 
     subgraph Testing
-        Test[DomainPrimitives.Testing]
+        Test["DomainPrimitives.Testing"]
     end
 
     %% Internal relationships
@@ -48,10 +48,10 @@ flowchart TD
     C --> Test
 
     %% Integration Source Generators
-    ASP -.-> ASPSG[AspNetCore.SourceGenerators]
-    EF -.-> EFSG[EFCore.SourceGenerators]
-    Dap -.-> DapSG[Dapper.SourceGenerators]
-    OpenApi -.-> OpenApiSG[OpenApi.SourceGenerators]
+    ASP -.-> ASPSG["AspNetCore.SourceGenerators"]
+    EF -.-> EFSG["EFCore.SourceGenerators"]
+    Dap -.-> DapSG["Dapper.SourceGenerators"]
+    OpenApi -.-> OpenApiSG["OpenApi.SourceGenerators"]
 
     classDef core fill:#512BD4,stroke:#fff,stroke-width:2px,color:#fff;
     classDef integration fill:#28a745,stroke:#fff,stroke-width:2px,color:#fff;
@@ -75,10 +75,10 @@ flowchart TD
 This repository utilizes **Central Package Management** via `Directory.Packages.props`. This ensures that all projects within the solution resolve exactly the same version of shared dependencies.
 
 Key pinned versions include:
-- `Microsoft.CodeAnalysis.CSharp`: `4.14.0` (ensures Source Generators are built against a stable API)
-- `Microsoft.EntityFrameworkCore`: `8.0.11` / `9.0.0` / `10.0.0` (per TFM, via conditional `PackageVersion`)
+- `Microsoft.CodeAnalysis.CSharp`: `5.9.0` (ensures Source Generators are built against a stable Roslyn API)
+- `Microsoft.EntityFrameworkCore`: `10.0.12` (`.NET 10 LTS`)
 - `Newtonsoft.Json`: `13.0.4`
-- `Dapper`: `2.1.79`
+- `Dapper`: `2.1.86`
 - `Swashbuckle.AspNetCore`: `6.6.2`
 - `xunit`: `2.9.3`
 - `AwesomeAssertions`: `9.6.0`

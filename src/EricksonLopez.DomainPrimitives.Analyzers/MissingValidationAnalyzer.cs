@@ -1,16 +1,12 @@
 // Copyright © Erickson Lopez. MIT License.
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Threading;
+using EricksonLopez.DomainPrimitives.Internal;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using System.Threading.Tasks;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers;
 
@@ -18,19 +14,12 @@ namespace EricksonLopez.DomainPrimitives.Analyzers;
 /// Detects domain primitive types that declare no validation rules, ensuring that
 /// every primitive enforces at least one invariant to justify its existence.
 /// </summary>
-/// <remarks>
-/// Reports <c>DP0009</c> when a <c>[StringPrimitive]</c>, <c>[NumericPrimitive]</c>, or
-/// <c>[DatePrimitive]</c> type carries no validation or domain-shortcut attribute.
-/// Also reports <c>DP0009</c> for <c>[StrongId&lt;string&gt;]</c> types that carry no
-/// length or format constraint, as an unconstrained string id is semantically
-/// equivalent to a plain <see langword="string"/>.
-/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MissingValidationAnalyzer : DiagnosticAnalyzer
 {
     internal static readonly string[] ValidationAttributeNames =
     [
-        "MinLengthAttribute", "MaxLengthAttribute", "LengthAttribute", 
+        "MinLengthAttribute", "MaxLengthAttribute", "LengthAttribute", "ExactLengthAttribute",
         "RegexAttribute", "RangeAttribute", "PrimitiveRangeAttribute", "NotEmptyAttribute", "CustomValidatorAttribute"
     ];
 
@@ -48,16 +37,13 @@ public sealed class MissingValidationAnalyzer : DiagnosticAnalyzer
         "WeekAttribute", "DateRangeAttribute", "TimeRangeAttribute"
     ];
 
-    /// <summary>
-    /// Constraint attributes that are valid for string-backed StrongId types.
-    /// </summary>
     internal static readonly string[] StringIdConstraintAttributeNames =
     [
-        "MinLengthAttribute", "MaxLengthAttribute", "LengthAttribute", "RegexAttribute"
+        "MinLengthAttribute", "MaxLengthAttribute", "LengthAttribute", "ExactLengthAttribute", "RegexAttribute", "CustomValidatorAttribute"
     ];
 
     /// <inheritdoc />
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => 
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(DiagnosticDescriptors.DP0009_MissingValidation);
 
     /// <inheritdoc />
@@ -68,12 +54,14 @@ public sealed class MissingValidationAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(AnalyzeStructDeclaration, SyntaxKind.StructDeclaration, SyntaxKind.RecordStructDeclaration);
     }
 
-    private void AnalyzeStructDeclaration(SyntaxNodeAnalysisContext context)
+    private static void AnalyzeStructDeclaration(SyntaxNodeAnalysisContext context)
     {
         var typeDeclaration = (TypeDeclarationSyntax)context.Node;
-        var symbol = (INamedTypeSymbol)context.SemanticModel.GetDeclaredSymbol(typeDeclaration, context.CancellationToken)!;
+        if (context.SemanticModel.GetDeclaredSymbol(typeDeclaration, context.CancellationToken) is not INamedTypeSymbol symbol)
+            return;
 
         bool isPrimitive = false;
+        bool isStringPrimitive = false;
         bool hasValidation = false;
         bool hasShortcut = false;
         bool isStringBackedStrongId = false;
@@ -81,24 +69,24 @@ public sealed class MissingValidationAnalyzer : DiagnosticAnalyzer
 
         foreach (var attr in symbol.GetAttributes())
         {
-            var attrClass = attr.AttributeClass!;
-            var ns = attrClass.ContainingNamespace?.ToDisplayString();
-            if (ns != "EricksonLopez.DomainPrimitives" && ns != "EricksonLopez.DomainPrimitives.Validation")
+            var attrClass = attr.AttributeClass;
+            if (attrClass is null || !GeneratorSharedCatalog.IsEricksonLopezDomainPrimitiveNamespace(attrClass.ContainingNamespace))
                 continue;
 
             var name = attrClass.Name;
 
-            if (name == "StringPrimitiveAttribute" || name == "NumericPrimitiveAttribute" || name == "DatePrimitiveAttribute")
+            if (name is "StringPrimitiveAttribute" or "NumericPrimitiveAttribute" or "DatePrimitiveAttribute")
             {
                 isPrimitive = true;
-                if (attr.NamedArguments.Any(arg => (arg.Key == "PastOnly" || arg.Key == "FutureOnly") && arg.Value.Value is true))
+                if (name == "StringPrimitiveAttribute")
+                    isStringPrimitive = true;
+
+                if (attr.NamedArguments.Any(static arg => (arg.Key == "PastOnly" || arg.Key == "FutureOnly") && arg.Value.Value is true))
                 {
                     hasValidation = true;
                 }
             }
 
-            // MED-001: Detect StrongId<string> — emits DP0009 if no string constraints present.
-            // StrongId<string> is valid but must have at least one constraint to be meaningful.
             if (name == "StrongIdAttribute" && attrClass.TypeArguments.Length == 1)
             {
                 var backingType = attrClass.TypeArguments[0];
@@ -107,7 +95,7 @@ public sealed class MissingValidationAnalyzer : DiagnosticAnalyzer
                     isStringBackedStrongId = true;
                 }
             }
-            
+
             if (ValidationAttributeNames.Contains(name))
             {
                 hasValidation = true;
@@ -117,36 +105,46 @@ public sealed class MissingValidationAnalyzer : DiagnosticAnalyzer
             {
                 hasStringIdConstraint = true;
             }
-            
+
             if (DomainShortcutAttributeNames.Contains(name))
             {
                 hasShortcut = true;
             }
         }
 
-        if (isPrimitive && !hasValidation && !hasShortcut)
+        // Honor assembly-level [assembly: DomainPrimitivesDefaults(NotEmpty = true / MaxLength = ...)] for StringPrimitive
+        if (isStringPrimitive && !hasValidation)
         {
-            var diagnostic = Diagnostic.Create(
-                DiagnosticDescriptors.DP0009_MissingValidation,
-                typeDeclaration.Identifier.GetLocation(),
-                symbol.Name);
-            
-            context.ReportDiagnostic(diagnostic);
+            foreach (var asmAttr in context.Compilation.Assembly.GetAttributes())
+            {
+                if (asmAttr.AttributeClass is { Name: "DomainPrimitivesDefaultsAttribute" } ac &&
+                    GeneratorSharedCatalog.IsEricksonLopezDomainPrimitiveNamespace(ac.ContainingNamespace))
+                {
+                    foreach (var named in asmAttr.NamedArguments)
+                    {
+                        if (named.Key == "NotEmpty" && named.Value.Value is true)
+                            hasValidation = true;
+                        else if (named.Key == "MaxLength" && named.Value.Value is int ml && ml > 0)
+                            hasValidation = true;
+                    }
+                }
+            }
         }
 
-        // MED-001: StrongId<string> without any length/format constraints → warn.
-        // A StrongId<string> with no constraints is semantically equivalent to a plain string,
-        // defeating the purpose of domain primitives. Add [MinLength], [MaxLength], [Length], or [Regex].
-        if (isStringBackedStrongId && !hasStringIdConstraint)
+        if (isPrimitive && !hasValidation && !hasShortcut)
         {
-            var diagnostic = Diagnostic.Create(
+            context.ReportDiagnostic(Diagnostic.Create(
                 DiagnosticDescriptors.DP0009_MissingValidation,
                 typeDeclaration.Identifier.GetLocation(),
-                $"{symbol.Name} (StrongId<string> without length or format constraints — add [MinLength], [MaxLength], or [Regex])");
+                symbol.Name));
+        }
 
-            context.ReportDiagnostic(diagnostic);
+        if (isStringBackedStrongId && !hasStringIdConstraint)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                DiagnosticDescriptors.DP0009_MissingValidation,
+                typeDeclaration.Identifier.GetLocation(),
+                $"{symbol.Name} (StrongId<string> without length or format constraints — add [MinLength], [MaxLength], or [Regex])"));
         }
     }
 }
-
-

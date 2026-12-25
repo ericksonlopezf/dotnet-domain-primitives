@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 24: OPENAPI / SWAGGER INTEGRATION (SWASHBUCKLE)
-// ============================================================================
 // In this chapter you will learn how Domain Primitives appear correctly
 // in OpenAPI documentation (Swagger UI) using the
 // `EricksonLopez.DomainPrimitives.OpenApi` package.
@@ -22,7 +20,6 @@
 //   CustomerId   → { type: "string", format: "uuid" }
 //   EmailAddress → { type: "string", format: "email" }
 //   Price        → { type: "number" }
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using Chapter24;
@@ -55,7 +52,6 @@ builder.Services.AddSwaggerGen(options =>
     // EricksonLopez.DomainPrimitives.OpenApi.SourceGenerators.
     // It maps every Domain Primitive type to its correct OpenAPI schema.
     options.SchemaFilter<DomainPrimitivesSchemaFilter>();
-    // ────────────────────────────────────────────────────────────────────────
 });
 
 var app = builder.Build();

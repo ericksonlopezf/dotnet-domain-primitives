@@ -20,7 +20,7 @@ When `DapperTypeHandlerGenerator` was enhanced to discover primitives across ref
 ## Consequences
 ### Positive
 - Prevents compilation errors caused by third-party internal or experimental types (such as `Npgsql.Internal`).
-- Enables seamless cross-assembly registration of hundreds of domain type handlers in consumer solutions without manual annotations.
+- Enables cross-assembly registration of domain type handlers in consumer solutions without manual annotations.
 - Deterministic, zero-allocation handler generation for multi-project solution architectures.
 
 ### Negative

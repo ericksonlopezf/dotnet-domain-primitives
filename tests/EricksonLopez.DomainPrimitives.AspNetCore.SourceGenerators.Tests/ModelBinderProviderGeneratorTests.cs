@@ -28,7 +28,7 @@ namespace System
     public struct Guid {}
 }
 ";
-        var syntaxTrees = new[] { 
+        var syntaxTrees = new[] {
             CSharpSyntaxTree.ParseText(source),
             CSharpSyntaxTree.ParseText(dummyAttributes)
         };
@@ -59,9 +59,9 @@ public readonly partial struct NameId { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("new DomainPrimitiveModelBinder<TestNamespace.NameId>()");
-        generatedSource.Should().Contain("class GeneratedDomainPrimitiveModelBinderProvider : IModelBinderProvider");
-        generatedSource.Should().Contain("if (_binders.TryGetValue(context.Metadata.ModelType, out var binder))");
+        generatedSource.Should().Contain("new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::TestNamespace.NameId>()");
+        generatedSource.Should().Contain("class GeneratedDomainPrimitiveModelBinderProvider : global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinderProvider");
+        generatedSource.Should().Contain("if (_binders.TryGetValue(context.Metadata.UnderlyingOrModelType, out var binder))");
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public readonly partial struct UserGuid { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("new DomainPrimitiveModelBinder<TestNamespace.UserGuid>()");
+        generatedSource.Should().Contain("new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::TestNamespace.UserGuid>()");
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public readonly partial struct Address { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("new DomainPrimitiveModelBinder<TestNamespace.Address>()");
+        generatedSource.Should().Contain("new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::TestNamespace.Address>()");
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public readonly partial struct UserEmail { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("new DomainPrimitiveModelBinder<TestNamespace.UserEmail>()");
+        generatedSource.Should().Contain("new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::TestNamespace.UserEmail>()");
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public readonly partial struct GlobalId { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("{ typeof(GlobalId), new DomainPrimitiveModelBinder<GlobalId>() },");
+        generatedSource.Should().Contain("{ typeof(global::GlobalId), new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::GlobalId>() },");
         generatedSource.Should().Contain("options.ModelBinderProviders.Insert(0, new GeneratedDomainPrimitiveModelBinderProvider());");
     }
 
@@ -153,7 +153,7 @@ public readonly partial record struct ItemScore { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("new DomainPrimitiveModelBinder<TestNamespace.ItemScore>()");
+        generatedSource.Should().Contain("new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::TestNamespace.ItemScore>()");
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public readonly partial record struct CountryCode { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("new DomainPrimitiveModelBinder<TestNamespace.CountryCode>()");
+        generatedSource.Should().Contain("new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::TestNamespace.CountryCode>()");
     }
 
     [Fact]
@@ -232,7 +232,7 @@ namespace TestNamespace;
 [EricksonLopez.DomainPrimitives.StringPrimitiveAttribute]
 public readonly partial record struct DupId { }
 ";
-        var syntaxTrees = new[] { 
+        var syntaxTrees = new[] {
             CSharpSyntaxTree.ParseText(source),
             CSharpSyntaxTree.ParseText(source),
             CSharpSyntaxTree.ParseText(@"
@@ -253,7 +253,7 @@ namespace EricksonLopez.DomainPrimitives
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(3).Select(t => t.ToString()));
-        int count = generatedSource.Split(new[] { "new DomainPrimitiveModelBinder<TestNamespace.DupId>()" }, StringSplitOptions.None).Length - 1;
+        int count = generatedSource.Split(new[] { "new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::TestNamespace.DupId>()" }, StringSplitOptions.None).Length - 1;
         count.Should().Be(1);
     }
 
@@ -261,31 +261,33 @@ namespace EricksonLopez.DomainPrimitives
     public void GenerateSourceCode_WithPrimitives_ProducesExactExpectedOutput()
     {
         var code = ModelBinderProviderGenerator.GenerateSourceCode(new[] { new PrimitiveInfo("TestNs", "MyPrim") });
-        var expected = @"// <auto-generated/>
+        var expected = @"// <auto-generated />
 #nullable enable
-using System;
-using System.Collections.Generic;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.Extensions.DependencyInjection;
-using EricksonLopez.DomainPrimitives.AspNetCore;
 
 namespace EricksonLopez.DomainPrimitives.AspNetCore.Generated;
 
 /// <summary>
-/// A generated ModelBinderProvider that maps domain primitives without reflection.
+/// Provides a source-generated <see cref=""global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinderProvider""/> that maps domain primitives without reflection.
 /// </summary>
-public sealed class GeneratedDomainPrimitiveModelBinderProvider : IModelBinderProvider
+[global::System.CodeDom.Compiler.GeneratedCode(""EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators"", ""4.0.0"")]
+[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+public sealed class GeneratedDomainPrimitiveModelBinderProvider : global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinderProvider
 {
-    private readonly Dictionary<Type, IModelBinder> _binders = new()
+    private readonly global::System.Collections.Generic.Dictionary<global::System.Type, global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinder> _binders = new()
     {
-        { typeof(TestNs.MyPrim), new DomainPrimitiveModelBinder<TestNs.MyPrim>() },
+        { typeof(global::TestNs.MyPrim), new global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitiveModelBinder<global::TestNs.MyPrim>() },
     };
 
-    public IModelBinder? GetBinder(ModelBinderProviderContext context)
+    /// <summary>
+    /// Returns the source-generated <see cref=""global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinder""/> for the target domain primitive type, if registered.
+    /// </summary>
+    /// <param name=""context"">The <see cref=""global::Microsoft.AspNetCore.Mvc.ModelBinding.ModelBinderProviderContext""/> describing the model to bind.</param>
+    /// <returns>The matching <see cref=""global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinder""/> instance, or <see langword=""null""/> when the model type is not a generated domain primitive.</returns>
+    /// <exception cref=""global::System.ArgumentNullException""><paramref name=""context""/> is <see langword=""null""/>.</exception>
+    public global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinder? GetBinder(global::Microsoft.AspNetCore.Mvc.ModelBinding.ModelBinderProviderContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        if (_binders.TryGetValue(context.Metadata.ModelType, out var binder))
+        global::System.ArgumentNullException.ThrowIfNull(context);
+        if (_binders.TryGetValue(context.Metadata.UnderlyingOrModelType, out var binder))
         {
             return binder;
         }
@@ -294,14 +296,22 @@ public sealed class GeneratedDomainPrimitiveModelBinderProvider : IModelBinderPr
 }
 
 /// <summary>
-/// Extension methods to register generated domain primitive model binders.
+/// Provides extension methods for registering source-generated domain primitive model binders.
 /// </summary>
+[global::System.CodeDom.Compiler.GeneratedCode(""EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators"", ""4.0.0"")]
+[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 public static class GeneratedDomainPrimitivesServiceCollectionExtensions
 {
-    public static IServiceCollection AddGeneratedDomainPrimitivesModelBinding(this IServiceCollection services)
+    /// <summary>
+    /// Registers the source-generated domain primitive model binder provider and fallback MVC conventions.
+    /// </summary>
+    /// <param name=""services"">The <see cref=""global::Microsoft.Extensions.DependencyInjection.IServiceCollection""/> to configure.</param>
+    /// <returns>The same <paramref name=""services""/> instance for fluent chaining.</returns>
+    public static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddGeneratedDomainPrimitivesModelBinding(this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
     {
-        services.Configure<MvcOptions>(options =>
+        global::Microsoft.Extensions.DependencyInjection.OptionsServiceCollectionExtensions.Configure<global::Microsoft.AspNetCore.Mvc.MvcOptions>(services, options =>
         {
+            global::EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitivesMvcBuilderExtensions.AddDomainPrimitivesModelBinding(options);
             options.ModelBinderProviders.Insert(0, new GeneratedDomainPrimitiveModelBinderProvider());
         });
         return services;
@@ -368,7 +378,7 @@ public readonly partial struct OtherNsStruct { }
     }
 
     [Fact]
-    public void IsDomainPrimitiveAttribute_ValidatesAttributesCorrectly()
+    public void ModelBinderProviderGenerator_IsDomainPrimitiveAttribute_ValidatesAttributesCorrectly()
     {
         string source = @"
 namespace EricksonLopez.DomainPrimitives
@@ -426,6 +436,194 @@ public readonly partial struct UnresolvedStruct { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         outputCompilation.SyntaxTrees.Count().Should().Be(1);
+    }
+
+    [Fact]
+    public void Generator_WithReferencedAssemblyAndNestedAndInterfacePrimitives_GeneratesAllAndCaches()
+    {
+        var baseReferences = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic && !string.IsNullOrWhiteSpace(a.Location))
+            .Select(a => MetadataReference.CreateFromFile(a.Location))
+            .Cast<MetadataReference>()
+            .ToArray();
+
+        // Build an assembly named "EricksonLopez.DomainPrimitives" so ReferencesDomainPrimitives recognizes references to it
+        string dpSource = @"
+namespace EricksonLopez.DomainPrimitives
+{
+    public interface IDomainPrimitive<TSelf, TValue> { }
+    public interface INonPrimitiveInDpNs { }
+    public sealed class EmailAttribute : System.Attribute { }
+    public sealed class EFCoreAttribute : System.Attribute { }
+    public sealed class DapperAttribute : System.Attribute { }
+    public sealed class OpenApiAttribute : System.Attribute { }
+    public sealed class AspNetCoreAttribute : System.Attribute { }
+    public sealed class DomainPrimitivesDefaultsAttribute : System.Attribute { }
+}";
+        var dpComp = CSharpCompilation.Create(
+            "EricksonLopez.DomainPrimitives",
+            new[] { CSharpSyntaxTree.ParseText(dpSource) },
+            baseReferences,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var dpStream = new System.IO.MemoryStream();
+        dpComp.Emit(dpStream).Success.Should().BeTrue();
+        var dpRef = MetadataReference.CreateFromImage(dpStream.ToArray());
+
+        // Build a referenced domain assembly containing public, nested, internal, and non-primitive types
+        string domainLibSource = @"
+namespace ExternalDomain.SubNs
+{
+    [EricksonLopez.DomainPrimitives.Email]
+    public readonly partial struct ExternalEmail { }
+
+    public class ExternalContainer
+    {
+        [EricksonLopez.DomainPrimitives.Email]
+        public readonly partial struct NestedExternalId { }
+    }
+
+    [EricksonLopez.DomainPrimitives.Email]
+    internal readonly partial struct InternalHiddenEmail { }
+
+    public readonly struct PlainExternalStruct { }
+}";
+        var domainComp = CSharpCompilation.Create(
+            "ExternalDomainAssembly",
+            new[] { CSharpSyntaxTree.ParseText(domainLibSource) },
+            baseReferences.Concat(new[] { dpRef }),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var domainStream = new System.IO.MemoryStream();
+        domainComp.Emit(domainStream).Success.Should().BeTrue();
+        var domainRef = MetadataReference.CreateFromImage(domainStream.ToArray());
+
+        // Build an unrelated referenced assembly (no dependency on EricksonLopez.DomainPrimitives)
+        var unrelatedComp = CSharpCompilation.Create(
+            "UnrelatedAssembly",
+            new[] { CSharpSyntaxTree.ParseText("namespace Unrelated { public struct IgnoredStruct { } }") },
+            baseReferences,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var unrelatedStream = new System.IO.MemoryStream();
+        unrelatedComp.Emit(unrelatedStream).Success.Should().BeTrue();
+        var unrelatedRef = MetadataReference.CreateFromImage(unrelatedStream.ToArray());
+
+        string appSource = @"
+namespace LocalApp;
+public class Outer
+{
+    public class Inner
+    {
+        [EricksonLopez.DomainPrimitives.Email]
+        public readonly partial struct LocalNestedEmail { }
+    }
+}
+public readonly struct ManualInterfacePrimitive : EricksonLopez.DomainPrimitives.IDomainPrimitive<ManualInterfacePrimitive, string> { }
+public readonly struct NonPrimitiveDpInterfaceStruct : EricksonLopez.DomainPrimitives.INonPrimitiveInDpNs { }
+
+[EricksonLopez.DomainPrimitives.EFCore]
+[EricksonLopez.DomainPrimitives.Dapper]
+[EricksonLopez.DomainPrimitives.OpenApi]
+[EricksonLopez.DomainPrimitives.AspNetCore]
+[EricksonLopez.DomainPrimitives.DomainPrimitivesDefaults]
+public readonly struct AdapterAttrsOnlyStruct { }
+";
+        var appComp = CSharpCompilation.Create(
+            "LocalApp",
+            new[] { CSharpSyntaxTree.ParseText(appSource) },
+            baseReferences.Concat(new[] { dpRef, domainRef, unrelatedRef }),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        var generator = new ModelBinderProviderGenerator();
+        var driver = CSharpGeneratorDriver.Create(
+            new[] { generator.AsSourceGenerator() },
+            driverOptions: new GeneratorDriverOptions(default, trackIncrementalGeneratorSteps: true));
+        var run1 = driver.RunGenerators(appComp);
+        var generated = string.Join(Environment.NewLine, run1.GetRunResult().GeneratedTrees.Select(t => t.ToString()));
+
+        generated.Should().Contain("typeof(global::ExternalDomain.SubNs.ExternalEmail)");
+        generated.Should().Contain("typeof(global::ExternalDomain.SubNs.ExternalContainer.NestedExternalId)");
+        generated.Should().Contain("typeof(global::LocalApp.Outer.Inner.LocalNestedEmail)");
+        generated.Should().Contain("typeof(global::LocalApp.ManualInterfacePrimitive)");
+        generated.Should().NotContain("NonPrimitiveDpInterfaceStruct");
+        generated.Should().NotContain("InternalHiddenEmail");
+        generated.Should().NotContain("PlainExternalStruct");
+        generated.Should().NotContain("AdapterAttrsOnlyStruct");
+        generated.Should().NotContain("IgnoredStruct");
+
+        // Incremental step caching on unrelated edit
+        var updatedComp = appComp.AddSyntaxTrees(CSharpSyntaxTree.ParseText("namespace LocalApp { public class ExtraClass { } }"));
+        var run2 = run1.RunGenerators(updatedComp);
+        var run2Output = run2.GetRunResult().Results.Single().TrackedOutputSteps;
+        run2Output.Values.SelectMany(s => s).SelectMany(o => o.Outputs).Should().Contain(o => o.Reason == IncrementalStepRunReason.Cached);
+    }
+
+    [Fact]
+    public void EquatableSequence_EqualityAndEnumeration_BehaveAsExpected()
+    {
+        var emptyDefault = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(default);
+        emptyDefault.IsEmpty.Should().BeTrue();
+        emptyDefault.Count.Should().Be(0);
+        emptyDefault.Values.IsEmpty.Should().BeTrue();
+        default(EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>).Values.IsEmpty.Should().BeTrue();
+
+        var p1 = new PrimitiveInfo("Ns", "TypeA");
+        var p2 = new PrimitiveInfo("Ns", "TypeB");
+        var p3 = new PrimitiveInfo("Ns", "TypeC");
+
+        var seqA1 = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(System.Collections.Immutable.ImmutableArray.Create(p1, p2));
+        var seqA2 = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(System.Collections.Immutable.ImmutableArray.Create(p1, p2));
+        var seqDiffLen = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(System.Collections.Immutable.ImmutableArray.Create(p1));
+        var seqDiffElem = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(System.Collections.Immutable.ImmutableArray.Create(p1, p3));
+
+        seqA1.Count.Should().Be(2);
+        seqA1[0].Should().Be(p1);
+        seqA1[1].Should().Be(p2);
+        seqA1.Equals(seqA2).Should().BeTrue();
+        seqA1.Equals((object)seqA2).Should().BeTrue();
+        seqA1.Equals((object)seqDiffElem).Should().BeFalse();
+        seqA1.Equals("not-a-seq").Should().BeFalse();
+        seqA1.Equals(seqDiffLen).Should().BeFalse();
+        seqA1.Equals(seqDiffElem).Should().BeFalse();
+        int expectedHash = unchecked((((17 * 31) + p1.GetHashCode()) * 31) + p2.GetHashCode());
+        seqA1.GetHashCode().Should().Be(expectedHash);
+        seqA1.GetHashCode().Should().Be(seqA2.GetHashCode());
+        seqA1.GetHashCode().Should().NotBe(seqDiffElem.GetHashCode());
+
+        var enumerated = new List<PrimitiveInfo>();
+        foreach (var item in (System.Collections.IEnumerable)seqA1)
+        {
+            enumerated.Add((PrimitiveInfo)item);
+        }
+        enumerated.Should().Equal(p1, p2);
+    }
+
+    [Fact]
+    public void GeneratorAssemblyHelpers_ReferencesDomainPrimitives_ChecksDirectAndTransitiveReferences()
+    {
+        var baseRefs = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic && !string.IsNullOrWhiteSpace(a.Location))
+            .Select(a => MetadataReference.CreateFromFile(a.Location))
+            .Cast<MetadataReference>()
+            .ToArray();
+
+        var dpComp = CSharpCompilation.Create("EricksonLopez.DomainPrimitives", Array.Empty<SyntaxTree>(), baseRefs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var dpMs = new System.IO.MemoryStream();
+        dpComp.Emit(dpMs).Success.Should().BeTrue();
+        var dpRef = MetadataReference.CreateFromImage(dpMs.ToArray());
+
+        var absComp = CSharpCompilation.Create("EricksonLopez.DomainPrimitives.Abstractions", Array.Empty<SyntaxTree>(), baseRefs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var absMs = new System.IO.MemoryStream();
+        absComp.Emit(absMs).Success.Should().BeTrue();
+        var absRef = MetadataReference.CreateFromImage(absMs.ToArray());
+
+        var refDpComp = CSharpCompilation.Create("ConsumerDp", Array.Empty<SyntaxTree>(), baseRefs.Concat(new[] { dpRef }), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var refAbsComp = CSharpCompilation.Create("ConsumerAbs", Array.Empty<SyntaxTree>(), baseRefs.Concat(new[] { absRef }), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var unrelatedComp = CSharpCompilation.Create("Unrelated", Array.Empty<SyntaxTree>(), baseRefs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(dpComp.Assembly).Should().BeTrue();
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(absComp.Assembly).Should().BeTrue();
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(refDpComp.Assembly).Should().BeTrue();
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(refAbsComp.Assembly).Should().BeTrue();
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(unrelatedComp.Assembly).Should().BeFalse();
     }
 }
 

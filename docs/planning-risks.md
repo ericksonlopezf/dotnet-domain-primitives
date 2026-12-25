@@ -2,7 +2,7 @@
 
 > **Version:** 1.2.0-unreleased  
 > **Last Updated:** 2026-08-10  
-> **Required by:** AUDIT.md §11.11  
+> **Required by:** Engineering Specification v4.0 §11.11  
 > **Format updated:** 2026-08-10 (HIGH-V4-003) — added structured fields per §11.11
 
 ---

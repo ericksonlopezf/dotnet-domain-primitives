@@ -27,7 +27,7 @@ public class DomainPrimitiveModelBinderTests
         {
             new QueryStringValueProvider(
                 BindingSource.Query,
-                new QueryCollection(value is not null 
+                new QueryCollection(value is not null
                     ? new Dictionary<string, StringValues> { { modelName, new StringValues(value) } }
                     : new Dictionary<string, StringValues>()),
                 CultureInfo.InvariantCulture)
@@ -268,7 +268,7 @@ public class DomainPrimitiveModelBinderTests
     }
 
     [Fact]
-    public async Task BindModelAsync_SetsModelValueInModelState()
+    public async Task DomainPrimitiveModelBinder_BindModelAsync_SetsModelValueInModelState()
     {
         var binder = new DomainPrimitiveModelBinder<EmailAddress>();
         var context = CreateBindingContext(typeof(EmailAddress), "email", "test@example.com");

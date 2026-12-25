@@ -6,11 +6,11 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using System.Threading.Tasks;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers;
 
@@ -49,7 +49,6 @@ public sealed class StringComparisonAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(AnalyzeArgument, SyntaxKind.Argument);
     }
 
-    // ─── DP0010: string == primitive or primitive == string ──────────────────
 
     private static void AnalyzeBinaryExpression(SyntaxNodeAnalysisContext context)
     {
@@ -75,7 +74,6 @@ public sealed class StringComparisonAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // ─── DP0011: string s = primitive (implicit or explicit assignment) ───────
 
     private static void AnalyzeAssignment(SyntaxNodeAnalysisContext context)
     {
@@ -137,7 +135,7 @@ public sealed class StringComparisonAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeArgument(SyntaxNodeAnalysisContext context)
     {
         var argument = (ArgumentSyntax)context.Node;
-        
+
         if (argument.Parent is ArgumentListSyntax argList &&
             argList.Parent is InvocationExpressionSyntax invocation &&
             context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is IMethodSymbol symbol)
@@ -158,7 +156,6 @@ public sealed class StringComparisonAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private static bool IsStringType(ITypeSymbol? type) =>
         type is not null && type.SpecialType == SpecialType.System_String;

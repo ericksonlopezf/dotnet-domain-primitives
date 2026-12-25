@@ -22,7 +22,7 @@ By default, failing a `Create()` validation check throws `DomainPrimitiveValidat
 
 ## Consequences
 ### Positive
-- Seamless integration with enterprise Clean Architecture exception handling hierarchies.
+- Direct integration with Clean Architecture exception handling hierarchies.
 - Zero runtime overhead and compile-time validation via Roslyn analyzer DP0017.
 
 ### Negative

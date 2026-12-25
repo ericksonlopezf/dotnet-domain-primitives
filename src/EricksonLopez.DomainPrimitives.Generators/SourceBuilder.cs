@@ -61,7 +61,7 @@ internal sealed class SourceBuilder
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SourceBuilder IncreaseIndent() { _indent++; return this; }
-    
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SourceBuilder DecreaseIndent() { _indent = System.Math.Max(0, _indent - 1); return this; }
 

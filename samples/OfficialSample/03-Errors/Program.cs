@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 03: STRUCTURED ERROR HANDLING WITH ERROR
-// ============================================================================
 // In this chapter you will learn to catalog, structure and prioritize domain
 // errors using the immutable type `Error` from `dotnet-result`.
 //
@@ -9,7 +7,6 @@
 // 1. Magic strings ("Error: Customer does not exist"): They are not translatable, cannot be accurately tested.
 // 2. HTTP Mapping: Error types (`NotFound`, `Validation`, `Conflict`) translate 1 to 1 to HTTP codes (404, 400, 409).
 // 3. Metadata: Allows attaching key context (e.g. `Timestamp`, `AttemptCount`, `Property`) without breaking the error contract.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,9 +20,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 03: STRUCTURED AND CATALOGED ERRORS");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. TRADITIONAL CODE (BEFORE) - PLAIN TEXT MESSAGES
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ❌ BEFORE (ERROR-PRONE PLAIN TEXT MESSAGES) ---");
 
 string traditionalError = "Error 404: Customer 12345 is not active";
@@ -34,9 +29,7 @@ Console.WriteLine($"[Traditional] Message: {traditionalError}");
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 2. CODE WITH STRUCTURED ERROR (AFTER)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ✅ AFTER (TYPED DOMAIN ERROR CATALOG) ---");
 
 var customerId = CustomerId.Create();
@@ -90,9 +83,7 @@ if (compositeError.HasInnerErrors)
 Console.WriteLine("\nCHAPTER 03 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // HELPER METHODS AND STATIC DOMAIN ERRORS
-// ============================================================================
 
 static Result<Customer> FindCustomer(CustomerId id)
 {
@@ -122,9 +113,7 @@ public static class CustomerErrors
     );
 }
 
-// ============================================================================
 // DOMAIN PRIMITIVE DEFINITIONS
-// ============================================================================
 namespace Chapter03
 {
     [StrongId<Guid>]

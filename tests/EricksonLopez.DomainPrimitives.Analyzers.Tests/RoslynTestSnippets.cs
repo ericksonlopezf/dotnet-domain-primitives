@@ -53,6 +53,8 @@ namespace EricksonLopez.DomainPrimitives.Validation
         public RangeAttribute(int min, int max) {} 
         public RangeAttribute(string min, string max) {} 
     }
+    [AttributeUsage(AttributeTargets.Struct, AllowMultiple = true)]
+    public class CustomValidatorAttribute<T> : Attribute {}
 }
 ";
 

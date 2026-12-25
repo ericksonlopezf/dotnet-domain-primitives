@@ -4,11 +4,11 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives.Generators.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators.Models;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests;
 
@@ -26,7 +26,7 @@ public class NumericPrimitiveGeneratorUnitTests
     }
 
     [Fact]
-    public void ExtractTypeInfo_NullWhenNotNumericPrimitive()
+    public void ExtractTypeInfo_NullWhenNotNumericPrimitive_BehavesAsExpected()
     {
         var source = @"
 namespace TestNamespace
@@ -275,11 +275,11 @@ namespace EricksonLopez.DomainPrimitives
 
         var score = NumericPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "ScorePrim"), CancellationToken.None);
         score!.DomainShortcut.Should().Be("Score");
-        score.BackingTypeName.Should().Be("double");
+        score.BackingTypeName.Should().Be("int");
 
         var qty = NumericPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "QuantityPrim"), CancellationToken.None);
         qty!.DomainShortcut.Should().Be("Quantity");
-        qty.BackingTypeName.Should().Be("double");
+        qty.BackingTypeName.Should().Be("int");
 
         var tax = NumericPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "TaxRatePrim"), CancellationToken.None);
         tax!.DomainShortcut.Should().Be("TaxRate");
@@ -470,7 +470,7 @@ namespace EricksonLopez.DomainPrimitives
     }
 
     [Fact]
-    public void ExtractTypeInfo_RangeNamedKeysFiltering()
+    public void ExtractTypeInfo_RangeNamedKeysFiltering_BehavesAsExpected()
     {
         var source = @"
 using EricksonLopez.DomainPrimitives;
@@ -527,7 +527,7 @@ namespace EricksonLopez.DomainPrimitives
         var code = NumericPrimitiveGenerator.GenerateNumericPrimitive(info).Replace("\r\n", "\n");
 
         code.Should().Contain("System.Numerics.IUnaryNegationOperators<ExclusiveDoublePrim, ExclusiveDoublePrim>");
-        
+
         var expectedValidation =
             "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(double value)\n" +
             "    {\n" +
@@ -537,7 +537,7 @@ namespace EricksonLopez.DomainPrimitives
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"ExclusiveDoublePrim must be greater than 10. Got {value}.\");\n" +
             "        if (value >= (double)100)\n" +
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"ExclusiveDoublePrim must be less than 100. Got {value}.\");\n" +
-            "        if (Math.Round((double)value, 1) != (double)value)\n" +
+            "        if (global::System.Math.Round((double)value, 1) != (double)value)\n" +
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", $\"ExclusiveDoublePrim must have at most 1 decimal place(s).\");\n" +
             "        return global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;\n" +
             "    }\n";
@@ -577,9 +577,9 @@ namespace EricksonLopez.DomainPrimitives
             "    {\n" +
             "        if (double.IsNaN(value) || double.IsInfinity(value))\n" +
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"InclusiveStringDoublePrim cannot be NaN or Infinity.\");\n" +
-            "        if (value < 5.5)\n" +
+            "        if (value < (double)5.5)\n" +
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"InclusiveStringDoublePrim must be at least 5.5. Got {value}.\");\n" +
-            "        if (value > 95.5)\n" +
+            "        if (value > (double)95.5)\n" +
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"InclusiveStringDoublePrim must be at most 95.5. Got {value}.\");\n" +
             "        return global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;\n" +
             "    }\n";
@@ -619,7 +619,7 @@ namespace EricksonLopez.DomainPrimitives
 
         var pub = NumericPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "PublicNestedPrim"), CancellationToken.None);
         pub!.Accessibility.Should().Be("public");
-        pub.ContainingTypes.Values.Should().Equal("OuterClass");
+        pub.ContainingTypes.Values.Should().Equal("class OuterClass");
 
         var intern = NumericPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "InternalNestedPrim"), CancellationToken.None);
         intern!.Accessibility.Should().Be("internal");
@@ -688,7 +688,7 @@ namespace EricksonLopez.DomainPrimitives
 }";
         var model = CreateSemanticModel(source);
         var records = model.SyntaxTree.GetRoot().DescendantNodes().OfType<RecordDeclarationSyntax>().ToList();
-        
+
         var nullInfo = NumericPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "NullRangePrim"), CancellationToken.None);
         nullInfo.Should().NotBeNull();
         nullInfo!.RangeMin.Should().BeNull();
@@ -732,7 +732,7 @@ namespace EricksonLopez.DomainPrimitives
         code.Should().Contain("        return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"DecimalPrice must be greater than 0.01. Got {value}.\");");
         code.Should().Contain("if (value >= 99999.99m)");
         code.Should().Contain("        return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"DecimalPrice must be less than 99999.99. Got {value}.\");");
-        code.Should().Contain("if (Math.Round(value, 2) != value)");
+        code.Should().Contain("if (global::System.Math.Round(value, 2) != value)");
         code.Should().Contain("        return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", $\"DecimalPrice must have at most 2 decimal place(s).\");");
         code.Should().Contain("public static DecimalPrice operator +(DecimalPrice left, DecimalPrice right)");
         code.Should().Contain("public static DecimalPrice operator -(DecimalPrice left, DecimalPrice right)");
@@ -768,7 +768,7 @@ namespace EricksonLopez.DomainPrimitives
         var code = NumericPrimitiveGenerator.GenerateNumericPrimitive(info);
 
         code.Should().Contain("internal readonly partial record struct IntAge :");
-        code.Should().Contain("throw new DomainPrimitiveValidationException(error);");
+        code.Should().Contain("throw new global::EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException(error);");
         code.Should().Contain("if (value < (int)0)");
         code.Should().Contain("        return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"RANGE\", $\"IntAge must be at least 0. Got {value}.\");");
         code.Should().Contain("if (value > (int)150)");

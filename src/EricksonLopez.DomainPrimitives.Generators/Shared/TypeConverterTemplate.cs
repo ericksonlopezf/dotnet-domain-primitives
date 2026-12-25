@@ -12,7 +12,7 @@ internal static class TypeConverterTemplate
         sb.AppendLine($"private sealed class {typeName}TypeConverter : global::System.ComponentModel.TypeConverter");
         sb.OpenBrace();
 
-        sb.AppendLine("public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, Type sourceType)");
+        sb.AppendLine("public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType)");
         sb.OpenBrace();
         if (backingTypeName == "string" || backingTypeName == "System.String")
             sb.AppendLine($"return sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);");
@@ -36,7 +36,7 @@ internal static class TypeConverterTemplate
         sb.CloseBrace();
         sb.AppendLine();
 
-        sb.AppendLine("public override bool CanConvertTo(global::System.ComponentModel.ITypeDescriptorContext? context, Type? destinationType)");
+        sb.AppendLine("public override bool CanConvertTo(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type? destinationType)");
         sb.OpenBrace();
         if (backingTypeName == "string" || backingTypeName == "System.String")
             sb.AppendLine($"return destinationType == typeof(string) || base.CanConvertTo(context, destinationType);");
@@ -45,7 +45,7 @@ internal static class TypeConverterTemplate
         sb.CloseBrace();
         sb.AppendLine();
 
-        sb.AppendLine("public override object? ConvertTo(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object? value, Type destinationType)");
+        sb.AppendLine("public override object? ConvertTo(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object? value, global::System.Type destinationType)");
         sb.OpenBrace();
         sb.AppendLine($"if (value is {typeName} id)");
         sb.OpenBrace();

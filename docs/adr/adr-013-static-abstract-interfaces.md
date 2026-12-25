@@ -1,7 +1,7 @@
 # adr-011: Static Abstract Interface Members and netstandard2.0
 
 ## Status
-Accepted
+Superseded in v4.0.0 (`EricksonLopez.DomainPrimitives.Abstractions` targets pure `net10.0` `.NET 10 LTS`; all `static abstract` CRTP interface members are unconditionally compiled without `#if NET7_0_OR_GREATER`, while `netstandard2.0` is used exclusively by Roslyn analyzers and source generators)
 
 ## Date
 2026-09-04

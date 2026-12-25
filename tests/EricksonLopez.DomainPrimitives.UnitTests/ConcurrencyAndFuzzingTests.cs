@@ -20,7 +20,6 @@ namespace EricksonLopez.DomainPrimitives.UnitTests;
 /// </summary>
 public class ConcurrencyAndFuzzingTests
 {
-    // ─── Concurrency Stress Tests ─────────────────────────────────────────────
 
     [Fact]
     public void Concurrency_Parallel_Parsing_ShouldBeThreadSafe()
@@ -82,7 +81,6 @@ public class ConcurrencyAndFuzzingTests
         await Task.WhenAll(tasks);
     }
 
-    // ─── Fuzzing Attacks ──────────────────────────────────────────────────────
 
     [Fact]
     public void Fuzzing_StringPrimitive_PathologicalUnicodeInputs_ShouldNeverCrashWithUnhandledExceptions()

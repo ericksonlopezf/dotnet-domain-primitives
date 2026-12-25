@@ -37,7 +37,7 @@ public class ShortcutAttributesCoverageTests
 
     [Theory]
     [MemberData(nameof(ParameterlessAttributeTypes))]
-    public void ParameterlessShortcutAttributes_InstantiateSuccessfully(Type attributeType)
+    public void ParameterlessShortcutAttributes_InstantiateSuccessfully_BehavesAsExpected(Type attributeType)
     {
         var instance = Activator.CreateInstance(attributeType);
         instance.Should().NotBeNull();

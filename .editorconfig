@@ -1,3 +1,4 @@
+# Copyright © Erickson Lopez. MIT License.
 # Top-most EditorConfig file for dotnet-domain-primitives
 root = true
 
@@ -24,6 +25,7 @@ csharp_style_namespace_declarations = file_scoped:warning
 dotnet_diagnostic.CS0618.severity = error
 dotnet_diagnostic.CS0619.severity = error
 dotnet_diagnostic.CS1591.severity = error
+dotnet_diagnostic.IDE1006.severity = warning
 dotnet_diagnostic.CA1852.severity = warning
 dotnet_diagnostic.CA1707.severity = warning
 dotnet_diagnostic.CA1305.severity = suggestion
@@ -70,10 +72,13 @@ dotnet_diagnostic.CA1305.severity = warning
 # Test methods are executable specifications where underscores denote test boundaries.
 dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1852.severity = none
+dotnet_diagnostic.CA1305.severity = none
 dotnet_diagnostic.CS1591.severity = none
 csharp_style_namespace_declarations = file_scoped:suggestion
 
 [samples/**/*.cs]
+dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CS1591.severity = none
 dotnet_diagnostic.CA1852.severity = none
 dotnet_diagnostic.CA1707.severity = none
@@ -81,6 +86,7 @@ dotnet_diagnostic.CA1305.severity = none
 csharp_style_namespace_declarations = file_scoped:suggestion
 
 [benchmarks/**/*.cs]
+dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CS1591.severity = none
 dotnet_diagnostic.CA1852.severity = none
 dotnet_diagnostic.CA1707.severity = none

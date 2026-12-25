@@ -14,7 +14,7 @@ namespace EricksonLopez.DomainPrimitives.Dapper.Tests
     public class DapperTypeHandlerGeneratorSnapshotTests
     {
         [Fact]
-        public Task GeneratesTypeHandlerCorrectly()
+        public Task Execute_WhenGeneratingTypeHandler_MatchesVerifiedSnapshot()
         {
             // The source code to test
             string source = @"
@@ -30,6 +30,11 @@ namespace EricksonLopez.DomainPrimitives
 {
     public class StrongIdAttribute<TValue> : System.Attribute {}
     public class DapperAttribute : System.Attribute {}
+}
+
+namespace Dapper
+{
+    public static class SqlMapper {}
 }
 ";
 
@@ -53,7 +58,7 @@ namespace EricksonLopez.DomainPrimitives
             driver = driver.RunGenerators(compilation);
 
             // Use verify to snapshot test the source generator output!
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesTypeHandlerCorrectly");
         }
     }
 }

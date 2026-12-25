@@ -14,9 +14,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class DistanceAttribute : Attribute
 {
-    /// <summary>Gets the minimum allowed distance in meters. Default: 0.</summary>
-    public double Min { get; init; } = 0;
+    /// <summary>Gets or sets the minimum allowed distance in meters.</summary>
+    /// <value>The inclusive lower bound in meters. The default value is <c>0</c>.</value>
+    public double Min { get; set; }
 
-    /// <summary>Gets the maximum allowed distance in meters. Default: <see cref="double.MaxValue"/>.</summary>
-    public double Max { get; init; } = double.MaxValue;
+    /// <summary>Gets or sets the maximum allowed distance in meters.</summary>
+    /// <value>The inclusive upper bound in meters. The default value is <see cref="double.MaxValue"/>.</value>
+    public double Max { get; set; } = double.MaxValue;
 }

@@ -6,7 +6,7 @@ using EricksonLopez.DomainPrimitives;
 namespace EricksonLopez.DomainPrimitives.AspNetCore;
 
 /// <summary>
-/// A <see cref="ValidationAttribute"/> that validates a raw value as a domain primitive
+/// Validates a raw value as a domain primitive
 /// using the primitive's built-in <c>TryCreate</c> validation logic.
 /// </summary>
 /// <typeparam name="TPrimitive">The domain primitive type to validate against.</typeparam>

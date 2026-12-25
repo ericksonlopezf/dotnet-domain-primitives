@@ -1,156 +1,221 @@
-# Architecture & Design Philosophy
+# Architecture Overview — `EricksonLopez.DomainPrimitives`
 
-> **See also:** [system-overview.md](system-overview.md) for the system-level overview and dependency diagrams.  
-> [boundary.md](boundary.md) for the `Abstractions` package boundary specification.  
-> [docs/adr/](adr/) for all 46 Architecture Decision Records (ADR-000 through ADR-045).
+**EricksonLopez.DomainPrimitives** implements **Archetype I (Domain Primitives, Functional Types & Compile-Time Metaprogramming)** for **.NET 10 LTS** (`net10.0`, C# 14). Every domain identifier, scalar value, temporal boundary, smart enumeration, and composite value object is generated at compile time as a zero-allocation, Native AOT-safe `readonly partial record struct` with built-in Roslyn diagnostic enforcement (`DP0001`–`DP0018`, `DP1001`–`DP1005`).
 
 ---
 
-## Design Priorities
+## 1. Core Architectural Tenets
 
-The following priority stack governs all design decisions. When priorities conflict, the higher priority wins:
-
-| Priority | Principle | Enforcement |
-|----------|-----------|-------------|
-| **P0** | Semantic Correctness | Domain invariants must always hold |
-| **P1** | NativeAOT & Trimming Compatibility | Zero IL3050/IL2026 warnings; zero `Activator`/reflection in hot paths |
-| **P2** | Zero Allocation on Hot Paths | `TryCreate`, `Parse`, comparisons incur 0 bytes heap allocation |
-| **P3** | Performance | Verified by BenchmarkDotNet |
-| **P4** | API Ergonomics | BCL alignment, discoverable, minimal surface |
-
-**Rule:** If optimizing P3 breaks P0, P0 wins — always.
+1. **Zero Runtime Reflection**: All validation pipelines, `System.Text.Json` converters, `TypeConverter` implementations, ASP.NET Core model binders, Dapper type handlers, EF Core value converters, and OpenAPI schema filters are emitted deterministically at compile time by Roslyn `IIncrementalGenerator` pipelines (`netstandard2.0`).
+2. **Parse, Don't Validate**: Domain boundaries accept strongly typed primitives (`CustomerId`, `OrderAmount`, `EmailAddress`) rather than raw `Guid`, `decimal`, or `string` scalars. Once constructed via `Create` or `TryCreate`, an invariant holds for the lifetime of the value.
+3. **Pure .NET 10 LTS & Explicit Imports**: All runtime and adapter libraries target `net10.0` with `<ImplicitUsings>disable</ImplicitUsings>`, `<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, and `EricksonLopez.snk` strong-name assembly signing.
+4. **RFC-0003 Compliant Exception & Error Hygiene**: Perimeter parsing via `TryCreate`, `TryParse`, and `AmortizationScheduleCalculator.TryCalculate*` never throws for expected domain failures and outputs stack-allocated `PrimitiveError` values. Domain `Create()` throws `DomainPrimitiveValidationException` (a `System.ArgumentException` subclass carrying `.Error`, or a configured custom exception via `[assembly: DomainPrimitivesDefaults(ExceptionType = ...)]`). BCL `Parse()` throws `System.FormatException` without echoing raw PII inputs (`SEC-005`). Zero `[Obsolete]` members remain in the library.
 
 ---
 
-## Forward-Compatible Design
+## 2. Package & Layer Topology
 
-`EricksonLopez.DomainPrimitives` targets `.NET 8+` (C# 14) and is designed for forward compatibility. All generated code avoids deprecated APIs. The library's dependency on stable BCL interfaces (`IParsable<T>`, `ISpanFormattable`, `IUtf8SpanParsable<T>`) ensures long-term viability as the .NET runtime evolves.
+The repository contains **14 packable `src/` projects**: 6 runtime/adapter assemblies, 2 meta-packages (`EFCore`, `OpenApi`), and 6 Roslyn analyzer/source-generator assemblies (`netstandard2.0`):
 
----
+```mermaid
+flowchart TD
+    ABS["EricksonLopez.DomainPrimitives.Abstractions (Core Contracts & Attributes)"]
+    CORE["EricksonLopez.DomainPrimitives (Diagnostics, Metrics & Financial Engine)"]
+    GEN["EricksonLopez.DomainPrimitives.Generators (Roslyn IIncrementalGenerator)"]
+    ANA["EricksonLopez.DomainPrimitives.Analyzers (Roslyn DP0001-DP0018 Diagnostics)"]
 
-## Zero-Allocation Policy (P2)
+    ASP["EricksonLopez.DomainPrimitives.AspNetCore (Binders, Filters & Route Conventions)"]
+    ASPSG["EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators (Roslyn MVC Binders)"]
 
-The library enforces a strict zero-allocation policy across the generator core and all generated primitives:
+    DAP["EricksonLopez.DomainPrimitives.Dapper (Generic TypeHandler Base)"]
+    DAPSG["EricksonLopez.DomainPrimitives.Dapper.SourceGenerators (Roslyn Handlers & STJ)"]
 
-1. **`TryCreate` out Pattern:** Validation methods return `bool` with the primitive via `out` parameter — no heap-allocating `Result<T>` wrappers on hot paths. (See [ADR-003](adr/adr-003-trycreate-result-pattern.md) and [ADR-006](adr/adr-006-use-validation-error-instead-of-result.md).)
-2. **UTF-8 Parsing:** `ArrayPool<char>` is used when decoding `ReadOnlySpan<byte>` above the 256-character threshold (SEC-006), avoiding large `char[]` heap allocations. (See [ADR-007](adr/adr-007-zero-allocation-error-model.md).)
-3. **Struct-Based Primitives:** Domain primitives are `readonly record struct` instances — stack-allocated. (See [ADR-001](adr/adr-001-record-structs-for-domain-primitives.md).)
+    EF["EricksonLopez.DomainPrimitives.EFCore (Meta-Package)"]
+    EFSG["EricksonLopez.DomainPrimitives.EFCore.SourceGenerators (Roslyn ValueConverters)"]
 
-> **One unavoidable allocation:** Unicode NFC normalization (SEC-004) requires producing a `System.String` because normalization can change the character count. This is the minimum allocation on any validated string path.
+    OAPI["EricksonLopez.DomainPrimitives.OpenApi (Meta-Package)"]
+    OAPISG["EricksonLopez.DomainPrimitives.OpenApi.SourceGenerators (Roslyn Schema Filters)"]
 
----
+    NJSON["EricksonLopez.DomainPrimitives.NewtonsoftJson (Legacy Non-AOT Converters)"]
+    TEST["EricksonLopez.DomainPrimitives.Testing (Builders, Assertions, Verify, Fakes)"]
 
-## Semantic Correctness (P0)
-
-**"If optimizing performance (P3) breaks semantic correctness (P0), P0 wins."**
-
-A domain primitive must never misrepresent its validated state. Validation rules are absolute, and invariants cannot be bypassed through any public API. The generator enforces this by making the constructor `private` and exposing creation exclusively through `Create()` and `TryCreate()`.
-
----
-
-## Exception Philosophy
-
-| Factory | Exception Behavior | BCL Alignment |
-|---------|-------------------|---------------|
-| `Create(TValue)` | Throws `DomainPrimitiveValidationException` on validation failure | Throw on expected invalid input |
-| `Parse(string)` | Throws `System.FormatException` | Aligns with `IParsable<T>` contract ([rfc-0003](rfcs/rfc-0003-format-exception-standardization.md)) |
-| `TryCreate(TValue, out T, out PrimitiveError)` | Returns `false`; never throws | Exception-free validation |
-| `TryParse(string, out T)` | Returns `false`; never throws | Aligns with `IParsable<T>` |
-
-> **Deprecation:** `DomainPrimitiveFormatException` was deprecated with `[Obsolete(error: false)]` in v1.0.0 (standardized via rfc-0003) and will be removed in v3.0.
-
----
-
-## Source Generators & Integration Auto-Discovery
-
-The library relies on Roslyn Incremental Source Generators (`IIncrementalGenerator`) to emit zero-overhead integration code. All generators use `ForAttributeWithMetadataName` for precise, semantics-aware filtering. ([ADR-002](adr/adr-002-use-source-generators-for-domain-primitives.md), [ADR-043](adr/adr-043-discontinue-mapster-package.md), [ADR-044](adr/adr-044-dapper-sourcegen-referenced-assembly-discovery-and-deny-list.md), [ADR-032](adr/adr-032-exclude-source-generators-mutation-testing.md).)
-
-**Integration auto-discovery principle:** Developers do not need to annotate domain models with integration-specific attributes. The integration generators (EFCore, Dapper, AspNetCore, OpenAPI) discover all types implementing `IDomainPrimitive<TSelf, TValue>` at compile time.
-
----
-
-## Primitive Type Taxonomy
-
-The library generates six primitive categories:
-
-| Category | Attribute | Underlying Type | Key Interfaces Generated |
-|----------|-----------|-----------------|--------------------------|
-| Strong ID | `[StrongId]` | `Guid`, `int`, `long`, `string` | `IDomainPrimitive<TSelf, TValue>`, `IComparable<T>`, `IParsable<T>`, `ISpanParsable<T>` |
-| String Primitive | `[StringPrimitive]` | `string` | `IDomainPrimitive<TSelf, string>`, `IParsable<T>`, `ISpanParsable<T>`, `IUtf8SpanParsable<T>`, `IFormattable`, `ISpanFormattable`, `IUtf8SpanFormattable` |
-| Numeric Primitive | `[NumericPrimitive<T>]` | `decimal`, `double`, `float`, `int`, `long`, `short` | `IDomainPrimitive<TSelf, T>`, `IComparable<T>`, arithmetic operators |
-| Date Primitive | `[DatePrimitive]` | `DateOnly`, `DateTime`, `DateTimeOffset` | `IDomainPrimitive<TSelf, TDate>`, `IComparable<T>` |
-| Smart Enum | `[SmartEnum]` | `string` (name-based) | `IDomainPrimitive<TSelf, string>`, exhaustive `Match<TResult>`, `Map<TResult>`, `Switch` |
-| Value Object | `[ValueObject]` | composite | `IDomainPrimitive<TSelf>`, `IParsable<T>`, `ISpanParsable<T>`, `IUtf8SpanParsable<T>` |
-
----
-
-## Security Architecture (Automated Gates)
-
-All string-backed primitives automatically enforce six security gates at generation time. These cannot be disabled without explicit opt-out:
-
-| Gate ID | Protection | Mechanism |
-|---------|-----------|-----------|
-| SEC-001 | 4096-character hard ceiling | Generated `MaxLength` validation |
-| SEC-002 | ReDoS prevention on .NET 7+ | `RegexOptions.NonBacktracking` |
-| SEC-003 | ReDoS timeout on older TFMs | `TimeSpan.FromMilliseconds(100)` timeout |
-| SEC-004 | Unicode homoglyph prevention | NFC Unicode normalization before validation |
-| SEC-005 | No PII in error messages | Input values never echoed in `PrimitiveError` |
-| SEC-006 | Bounded buffer allocation | `stackalloc` ≤ 256 chars; `ArrayPool<char>` above |
-
-> See [docs/security.md](security.md) for the full specification.
-
----
-
-## Static Abstract Interfaces (CRTP Pattern)
-
-The library uses C# 11+ `static abstract` interface members extensively to enable generic constraints with compile-time factory method access. This pattern (documented in [ADR-013](adr/adr-013-static-abstract-interfaces.md)) is what makes `IDomainPrimitive<TSelf>.Create(value)` possible without reflection.
-
-```csharp
-// CRTP enables this generic usage — no reflection, no boxing:
-T primitive = T.Create(rawValue);
-bool success = T.TryCreate(rawValue, out T result, out PrimitiveError error);
-string name = T.PrimitiveName;
+    CORE --> ABS
+    ASP --> ABS
+    DAP --> ABS
+    NJSON --> ABS
+    TEST --> ABS
+    EF --> EFSG
+    OAPI --> OAPISG
+    GEN -.->|"Emits .g.cs for"| ABS
+    ANA -.->|"Validates compile-time rules"| ABS
+    ASPSG -.->|"Emits AOT binders for"| ASP
+    DAPSG -.->|"Emits handlers for"| DAP
+    EFSG -.->|"Emits ValueConverters for"| EF
+    OAPISG -.->|"Emits OpenApi filters for"| OAPI
 ```
 
 ---
 
-## API Surface Budget
+## 3. Primitive Type Taxonomy
 
-Every generated struct is governed by an API surface budget enforced by Roslyn Analyzer DP0014 and verified by `ApiSurfaceBudgetTests` in CI:
-
-| Primitive Category | Member Budget |
-|--------------------|--------------|
-| StringPrimitive | ≤ 35 members |
-| NumericPrimitive | ≤ 38 members |
-| StrongId (Guid) | ≤ 40 members |
-| DatePrimitive | ≤ 37 members |
-
-Exceeding the budget fails the build. New members require justification via the Feature Gate process. ([ADR-012](adr/adr-012-security-gates.md), GOVERNANCE.md §Design Principles.)
+| Category | Declaration Attribute | Supported Backing Types | Key Generated Members |
+|---|---|---|---|
+| **Strongly-Typed IDs** | `[StrongId<T>]` (`RejectEmpty`, `UuidVersion`) | `Guid` (`V4` / `V7`), `int`, `long`, `string` | `IStrongId<TSelf, T>`, `IGuidStrongId<TSelf>.Create()`, `Empty`, `New()` absent (use `Create()`) |
+| **String Primitives** | `[StringPrimitive]` + 15 semantic shortcuts | `string` (NFC normalized, DoS capped) | `Create`, `TryCreate`, `Parse`, `TryParse`, `ISpanParsable`, `IUtf8SpanParsable`, `Span` formatting |
+| **Numeric Primitives** | `[NumericPrimitive<T>]` (`Operations`) + 15 semantic shortcuts | `int`, `long`, `decimal`, `double`, `float`, `short`, `byte`, `uint`, `ulong`, `ushort`, `Half` | Checked arithmetic operators gated by `NumericOperations`, `IComparable<TSelf>`, `TryFormat` |
+| **Temporal Primitives** | `[DatePrimitive]` (`Kind`, `PastOnly`, `FutureOnly`) + 9 shortcuts | `DateOnly`, `DateTime` (UTC), `DateTimeOffset`, `TimeOnly` | `Create(T, TimeProvider?)`, `TryCreate(T, TimeProvider?, ...)`, `Reconstitute(T)` |
+| **Smart Enumerations** | `[SmartEnum<T>]` | `int`, `string` | `FrozenDictionary` O(1) lookup, `FromValue`, `TryFromValue`, `FromName`, `Match`, `Map`, `Switch` |
+| **Composite Value Objects** | `[ValueObject]` / `ValueObject` base class | Arbitrary properties (`init` / `required`) | Re-validating copy constructor on `with` expressions, `Errors` / `TryCreate`, `SequenceEqual` |
 
 ---
 
-## NativeAOT & Trimming Compatibility
+## 4. Archetype I End-to-End Flow
 
-- `Abstractions` and `Generators` packages: `IsAotCompatible=true`, `IsTrimmable=true`
-- Generated code: zero `Type.GetMethod()`, `Activator.CreateInstance()`, or runtime expression compilation
-- CI gate: `aot-smoke-test.yml` publishes the `AotSmokeTest` project with `PublishAot=true` and executes the native binary on every push/PR
+The lifecycle of a domain primitive flows deterministically from raw input parsing through compile-time metaprogramming to boundary serialization and consumer pattern matching:
+
+```mermaid
+flowchart LR
+    S1["1. Construction & Guard (TryCreate / Parse / INormalizer)"] --> S2["2. Immutable Type (readonly partial record struct)"]
+    S2 --> S3["3. Composition (checked ops / with copy-ctor / Amortization)"]
+    S3 --> S4["4. Roslyn Tooling (6 Source Generators + DP0001-DP0018)"]
+    S4 --> S5["5. Boundary Mapping (STJ AOT / EF Core / Dapper / AspNetCore / OpenAPI)"]
+    S5 --> S6["6. Consumer Dispatch (SmartEnum Match/Map/Switch + Metrics)"]
+```
 
 ---
 
-## Design Decisions
+## 5. Runtime Interaction Sequence
 
-All significant architectural decisions are formally documented as Architecture Decision Records (ADRs):
+When a request crosses an application boundary (ASP.NET Core HTTP endpoint or service call) and persists through Dapper or EF Core, zero runtime reflection is invoked:
 
-- [docs/adr/](adr/) — 46 ADRs (ADR-000 to ADR-045) covering primitives design, generator architecture, integration decisions, and rejected features
-- [docs/rfcs/](rfcs/) — 12 RFCs covering API design changes (factory naming, exception standardization, multi-TFM strategy, etc.)
+```mermaid
+sequenceDiagram
+    participant Client as "HTTP Client / Caller"
+    participant AspNet as "AspNetCore ModelBinder & ActionFilter"
+    participant Prim as "Generated Primitive (TryCreate / INormalizer)"
+    participant Domain as "Domain Aggregate & SmartEnum"
+    participant Repo as "EF Core ValueConverter / Dapper TypeHandler"
+    participant Telemetry as "DomainPrimitivesMetrics & EventSource"
 
-Key decisions:
-- [ADR-001](adr/adr-001-record-structs-for-domain-primitives.md) — `readonly record struct` over `class`
-- [ADR-002](adr/adr-002-use-source-generators-for-domain-primitives.md) — Source Generators over T4/reflection
-- [ADR-006](adr/adr-006-use-validation-error-instead-of-result.md) — `PrimitiveError` + `out` over `Result<T>`
-- [ADR-018](adr/adr-018-reject-class-based-primitives.md) — Reject class-based primitives (permanently)
-- [ADR-025](adr/adr-025-reject-result-as-primary-api.md) — Reject `Result<T>` as primary API
-- [ADR-040](adr/adr-040-dual-paradigm-declarative-generators-vs-prepackaged-catalog.md) — Dual paradigm (declarative generators + shortcut catalog)
-- [ADR-043](adr/adr-043-discontinue-mapster-package.md) — Discontinue dedicated Mapster packages (native operator conversion)
-- [ADR-044](adr/adr-044-dapper-sourcegen-referenced-assembly-discovery-and-deny-list.md) — Dapper SourceGen referenced assembly discovery and deny-list
-- [ADR-045](adr/adr-045-analyzer-dp0018-valueobject-collection-immutability.md) — Roslyn Analyzer DP0018 for ValueObject collection immutability
+    Client->>AspNet: "Send HTTP request (route ID, query, JSON DTO)"
+    AspNet->>Prim: "Invoke generated binder or JsonConverter (Read)"
+    Prim->>Prim: "Execute INormalizer, NFC, length/regex & ICustomValidator"
+    alt Validation Fails
+        Prim-->>Telemetry: "WriteValidationFailure & OnValidationFailed"
+        AspNet-->>Client: "400 Bad Request ProblemDetails (IsDefault or validation error)"
+    else Validation Succeeds
+        AspNet->>Domain: "Pass validated non-default primitives"
+        Domain->>Repo: "Persist via ValueConverter or TypeHandler (Reconstitute on read)"
+        Domain-->>Telemetry: "RecordCreation / RecordValidationSuccess (Meter)"
+        AspNet-->>Client: "200 OK serialized via JsonSerializerContext"
+    end
+```
+
+---
+
+## 6. Primitive State Machine & Lifecycle
+
+Every generated `readonly partial record struct` enforces strict separation between an uninitialized default value (`IsDefault == true`) and a validated instance (`IsDefault == false`):
+
+```mermaid
+stateDiagram-v2
+    [*] --> UnvalidatedInput: "Raw scalar or UTF-8 span"
+    UnvalidatedInput --> DefaultSentinel: "default(T) or Empty accessed"
+    DefaultSentinel --> InvalidFailure: "Access .Value throws InvalidOperationException (DP0007)"
+    UnvalidatedInput --> NormalizedInput: "INormalizer.Normalize + Trim/Casing + NFC"
+    NormalizedInput --> ValidPrimitive: "All guards & ICustomValidator pass (IsDefault = false)"
+    NormalizedInput --> InvalidFailure: "Rule violation returns PrimitiveError"
+    ValidPrimitive --> ValidPrimitive: "with expression / checked operator re-validates"
+    InvalidFailure --> [*]: "TryCreate returns false or Create throws DomainPrimitiveValidationException"
+    [*] --> ReconstitutedPrimitive: "Trusted persistence read via Reconstitute(T)"
+    ReconstitutedPrimitive --> ValidPrimitive: "Bypasses wall-clock checks while keeping structural integrity"
+```
+
+---
+
+## 7. Structural Contracts Model
+
+All 14 packages share lightweight compile-time contracts in `EricksonLopez.DomainPrimitives.Abstractions`:
+
+```mermaid
+classDiagram
+    class IDomainPrimitive~TSelf~ {
+        <<interface>>
+        +PrimitiveName$ string
+        +IsDefault bool
+    }
+    class IDomainPrimitive~TSelf, TValue~ {
+        <<interface>>
+        +Value TValue
+        +Create(TValue value)$ TSelf
+        +TryCreate(TValue value, out TSelf result, out PrimitiveError error)$ bool
+    }
+    class IStrongId~TSelf, TValue~ {
+        <<interface>>
+        +Empty$ TSelf
+    }
+    class IGuidStrongId~TSelf~ {
+        <<interface>>
+        +Create()$ TSelf
+    }
+    class INormalizer~T~ {
+        <<interface>>
+        +Normalize(T value)$ T
+    }
+    class ICustomValidator~T~ {
+        <<interface>>
+        +Validate(T value)$ PrimitiveError
+    }
+    class PrimitiveError {
+        <<readonly record struct>>
+        +None$ PrimitiveError
+        +Code string
+        +Message string
+        +IsError bool
+        +Create(string code, string message)$ PrimitiveError
+    }
+    class DomainPrimitiveValidationException {
+        +Error PrimitiveError
+    }
+    class ValueObject {
+        <<abstract record>>
+        #SequenceEqual~T~(IEnumerable~T~, IEnumerable~T~)$ bool
+        #SequenceHashCode~T~(IEnumerable~T~)$ int
+    }
+
+    IDomainPrimitive~TSelf, TValue~ --|> IDomainPrimitive~TSelf~
+    IStrongId~TSelf, TValue~ --|> IDomainPrimitive~TSelf, TValue~
+    IGuidStrongId~TSelf~ --|> IStrongId~TSelf, Guid~
+    DomainPrimitiveValidationException --> PrimitiveError : "exposes"
+    IDomainPrimitive~TSelf, TValue~ ..> PrimitiveError : "outputs on TryCreate"
+```
+
+---
+
+## 8. Decision & Error Handling Tree
+
+Select the appropriate entry point based on trust boundary and desired failure semantics:
+
+```mermaid
+flowchart TD
+    Entry["Caller receives raw input or domain command"] --> Trust{"Is source trusted historical DB storage?"}
+    Trust -- "Yes (trusted row)" --> Reconstitute["Use Reconstitute(value) or EFCore/Dapper hydration"]
+    Trust -- "No (untrusted boundary)" --> Boundary{"What failure mode is required?"}
+    Boundary -- "Non-throwing railway flow" --> TryCreate["Call TryCreate(...) or DomainPrimitivesMetrics.TryCreateWithTelemetry(...)"]
+    TryCreate --> OkTry{"Returns true?"}
+    OkTry -- "Yes" --> Valid["Use validated TSelf (IsDefault == false)"]
+    OkTry -- "No" --> Err["Handle PrimitiveError (Code, Message) with 0 heap allocation"]
+    Boundary -- "Fail-fast domain guard" --> Create["Call Create(value)"]
+    Create -- "Invalid" --> ValEx["Throws DomainPrimitiveValidationException (or Defaults ExceptionType)"]
+    Boundary -- "BCL IParsable / ISpanParsable" --> Parse["Call Parse(span, provider)"]
+    Parse -- "Invalid" --> FmtEx["Throws FormatException (zero PII echoed, SEC-005)"]
+```
+
+---
+
+## 9. Security, Memory & Native AOT Invariants
+
+- **ReDoS Prevention (`SEC-002`)**: All declarative `[Regex]` attributes and shortcut email/URL/username validators compile regexes with `RegexOptions.NonBacktracking` (plus `DP0003`/`DP0004` compile-time verification).
+- **DoS Input Caps & Pooled Normalization (`SEC-006`)**: String primitives cap input lengths (`4096` chars default, `16384` UTF-8 bytes) before invoking `Normalize()` or `Regex.IsMatch`, using `stackalloc char[256]` or `ArrayPool<char>.Shared` with `clearArray: true`.
+- **PII Redaction (`SEC-005`)**: `[PasswordHash]` types redact values in `ToString()`, `DebuggerDisplay`, and validation failures; `FormatException` and `PrimitiveError` messages never echo secret or user-submitted values.
+- **Zero-Allocation Hot Paths**: `Span<char>` / `ReadOnlySpan<byte>` parsing and formatting avoid intermediate `string` allocations, while `DomainPrimitivesDiagnostics` / `DomainPrimitivesMetrics` skip payload allocation entirely when `IsEnabled()` is `false`.

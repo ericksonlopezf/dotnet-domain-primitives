@@ -1,12 +1,12 @@
 # adr-015: Meta-Package Target Framework Strategy
 
 ## Status
-Accepted
+Updated in v4.0.0 (All 8 runtime packages, including `EricksonLopez.DomainPrimitives` and `EricksonLopez.DomainPrimitives.Abstractions`, target pure `net10.0` `.NET 10 LTS`; `netstandard2.0` is preserved exclusively for the 6 Roslyn analyzer and source-generator packages)
 
 ## Date
 2026-08-10
 
-**Status:** Accepted  
+**Status:** Updated in v4.0.0 (`net10.0` pure `.NET 10 LTS` runtime baseline)  
 **Date:** 2026-08-10  
 **Authors:** Core maintainers  
 **Linked audit item:** MED-006
@@ -60,13 +60,13 @@ Supporting `netstandard2.0` in the runtime package would require either:
 Consumers targeting `netstandard2.0` (e.g., old .NET Framework 4.8 or older Xamarin targets) should reference only:
 ```xml
 <!-- Provides: attributes, marker interfaces, PrimitiveError -->
-<PackageReference Include="EricksonLopez.DomainPrimitives.Abstractions" Version="1.x.x" />
+<PackageReference Include="EricksonLopez.DomainPrimitives.Abstractions" />
 ```
 
 The source generator and analyzer are automatically included as analyzer references (no runtime dependency):
 ```xml
 <!-- Source generator — no runtime dep, automatically runs during build -->
-<PackageReference Include="EricksonLopez.DomainPrimitives.Generators" Version="1.x.x">
+<PackageReference Include="EricksonLopez.DomainPrimitives.Generators">
   <PrivateAssets>all</PrivateAssets>
   <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
 </PackageReference>

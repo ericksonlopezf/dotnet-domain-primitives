@@ -136,13 +136,14 @@ var tryUtf8 = OrderId.TryParse(utf8, null, out var utf8Id); // IUtf8SpanParsable
 
 **StronglyTypedId (per-type converter annotation):**
 ```csharp
+// DbContext — manual registration:
+static void ConfigureOrderId(ModelBuilder modelBuilder) =>
+    modelBuilder.Entity<Order>()
+        .Property(o => o.Id)
+        .HasConversion<OrderIdConverter>();
+
 [StronglyTypedId(converters: StronglyTypedIdConverter.EfCore)]
 public partial struct OrderId;
-
-// DbContext — manual registration:
-modelBuilder.Entity<Order>()
-    .Property(o => o.Id)
-    .HasConversion<OrderIdConverter>();
 ```
 
 **DomainPrimitives (zero domain annotations, auto-discovered):**
@@ -161,11 +162,11 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configBui
 
 **StronglyTypedId:**
 ```csharp
-[StronglyTypedId(converters: StronglyTypedIdConverter.Dapper)]
-public partial struct OrderId;
-
 // Registration:
 SqlMapper.AddTypeHandler(new OrderIdTypeHandler());
+
+[StronglyTypedId(converters: StronglyTypedIdConverter.Dapper)]
+public partial struct OrderId;
 ```
 
 **DomainPrimitives:**
@@ -181,13 +182,13 @@ DomainPrimitivesDapperSetup.RegisterAll(Assembly.GetExecutingAssembly());
 **StronglyTypedId:**
 ```csharp
 // Via TypeConverter (auto-registered)
-app.MapGet("/orders/{id}", (OrderId id) => ...);
+app.MapGet("/orders/{id}", (OrderId id) => Results.Ok(id));
 ```
 
 **DomainPrimitives:**
 ```csharp
 // Via ModelBinder or TypeConverter (auto-registered via DomainPrimitives.AspNetCore)
-app.MapGet("/orders/{id}", (OrderId id) => ...);
+app.MapGet("/orders/{id}", (OrderId id) => Results.Ok(id));
 ```
 
 ---

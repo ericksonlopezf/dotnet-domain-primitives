@@ -1,1 +1,3 @@
-
+#nullable enable
+EricksonLopez.DomainPrimitives.GenerateValueObjectHandlerAttribute
+EricksonLopez.DomainPrimitives.GenerateValueObjectHandlerAttribute.GenerateValueObjectHandlerAttribute() -> void

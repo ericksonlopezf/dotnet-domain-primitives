@@ -35,14 +35,13 @@ namespace EricksonLopez.DomainPrimitives.Validation
 }
 namespace System
 {
-    public struct Guid {}
     public struct DateOnly { public static DateOnly FromDateTime(DateTime dt) => default; }
     public struct DateTime {}
     public struct TimeOnly {}
     public struct DateTimeOffset {}
 }
 ";
-        var syntaxTrees = new[] { 
+        var syntaxTrees = new[] {
             CSharpSyntaxTree.ParseText(source),
             CSharpSyntaxTree.ParseText(dummyAttributes)
         };
@@ -73,17 +72,17 @@ public readonly partial struct NameId { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class NameIdValueConverter : ValueConverter<NameId, string>");
-        generatedSource.Should().Contain("NameId.Create(provider)");
+        generatedSource.Should().Contain("class NameIdValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.NameId, string>");
+        generatedSource.Should().Contain("global::TestNamespace.NameId.Create(provider)");
     }
-    
+
     [Fact]
     public void Generator_WithGuidBackedPrimitive_ShouldGenerateCode()
     {
         string source = @"
 namespace TestNamespace;
 [EricksonLopez.DomainPrimitives.EFCoreAttribute]
-[EricksonLopez.DomainPrimitives.StrongIdAttribute<Guid>]
+[EricksonLopez.DomainPrimitives.StrongIdAttribute<System.Guid>]
 public readonly partial struct UserGuid { }
 ";
         var compilation = CreateCompilation(source);
@@ -92,7 +91,7 @@ public readonly partial struct UserGuid { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class UserGuidValueConverter : ValueConverter<UserGuid, Guid>");
+        generatedSource.Should().Contain("class UserGuidValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.UserGuid, global::System.Guid>");
     }
 
     [Fact]
@@ -110,7 +109,7 @@ public readonly partial struct BirthDate { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class BirthDateValueConverter : ValueConverter<BirthDate, global::System.DateOnly>");
+        generatedSource.Should().Contain("class BirthDateValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.BirthDate, global::System.DateOnly>");
     }
 
     [Theory]
@@ -131,9 +130,9 @@ public readonly partial struct CustomDate {{ }}
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain($"class CustomDateValueConverter : ValueConverter<CustomDate, {expectedType}>");
+        generatedSource.Should().Contain($"class CustomDateValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.CustomDate, {expectedType}>");
     }
-    
+
     [Fact]
     public void Generator_WithSmartEnum_ShouldGenerateCode()
     {
@@ -149,8 +148,8 @@ public readonly partial struct Status { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class StatusValueConverter : ValueConverter<Status, string>");
-        generatedSource.Should().Contain("Status.FromValue(provider)");
+        generatedSource.Should().Contain("class StatusValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.Status, string>");
+        generatedSource.Should().Contain("global::TestNamespace.Status.FromValue(provider)");
     }
 
     [Fact]
@@ -168,7 +167,7 @@ public readonly partial struct TypeCode { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class TypeCodeValueConverter : ValueConverter<TypeCode, int>");
+        generatedSource.Should().Contain("class TypeCodeValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.TypeCode, int>");
     }
 
     [Fact]
@@ -224,7 +223,7 @@ public readonly partial struct Price { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class PriceValueConverter : ValueConverter<Price, decimal>");
+        generatedSource.Should().Contain("class PriceValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.Price, decimal>");
         generatedSource.Should().Contain("HavePrecision(18, 4)");
     }
 
@@ -243,8 +242,8 @@ public readonly partial struct Discount { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class DiscountValueConverter : ValueConverter<Discount, decimal>");
-        generatedSource.Should().Contain("HavePrecision(5, 2)");
+        generatedSource.Should().Contain("class DiscountValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.Discount, decimal>");
+        generatedSource.Should().Contain("HavePrecision(7, 4)");
     }
 
     [Fact]
@@ -261,7 +260,7 @@ public readonly partial struct ItemCount { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class ItemCountValueConverter : ValueConverter<ItemCount, long>");
+        generatedSource.Should().Contain("class ItemCountValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.ItemCount, long>");
     }
 
     [Fact]
@@ -278,7 +277,7 @@ public readonly partial struct LongEnum { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class LongEnumValueConverter : ValueConverter<LongEnum, long>");
+        generatedSource.Should().Contain("class LongEnumValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.LongEnum, long>");
     }
 
     [Fact]
@@ -302,7 +301,7 @@ public readonly partial struct CustomType { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class CustomTypeValueConverter : ValueConverter<CustomType, string>");
+        generatedSource.Should().Contain("class CustomTypeValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.CustomType, string>");
         generatedSource.Should().NotContain("HaveMaxLength");
     }
 
@@ -321,7 +320,7 @@ public readonly partial struct NoArgMaxLengthString { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class NoArgMaxLengthStringValueConverter : ValueConverter<NoArgMaxLengthString, string>");
+        generatedSource.Should().Contain("class NoArgMaxLengthStringValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.NoArgMaxLengthString, string>");
         generatedSource.Should().NotContain("HaveMaxLength");
     }
 
@@ -342,28 +341,53 @@ public readonly partial struct NoArgMaxLengthString { }
     {
         var primitive = new PrimitiveInfo("TestNamespace", "CustomerId", "string", false, 50, null, null);
         var source = EFCoreValueConverterGenerator.GenerateConverterSource(primitive);
-        var expected = @"// <auto-generated/>
+        var expected = @"// <auto-generated />
 #nullable enable
-using System;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using TestNamespace;
 
 namespace EricksonLopez.DomainPrimitives.EFCore.Generated;
 
 /// <summary>
-/// EF Core ValueConverter for the CustomerId domain primitive.
+/// Provides an Entity Framework Core <see cref=""global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter{TModel, TProvider}""/> for the <c>CustomerId</c> domain primitive.
 /// </summary>
-public sealed class CustomerIdValueConverter : ValueConverter<CustomerId, string>
+[global::System.CodeDom.Compiler.GeneratedCode(""EricksonLopez.DomainPrimitives.EFCore.SourceGenerators"", ""4.0.0"")]
+[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+public sealed class CustomerIdValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.CustomerId, string>
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref=""CustomerIdValueConverter""/> class with default mapping hints.
+    /// </summary>
     public CustomerIdValueConverter() : this(null)
     {
     }
 
-    public CustomerIdValueConverter(ConverterMappingHints? mappingHints)
+    /// <summary>
+    /// Initializes a new instance of the <see cref=""CustomerIdValueConverter""/> class with optional <paramref name=""mappingHints""/>.
+    /// </summary>
+    /// <param name=""mappingHints"">Optional Entity Framework Core mapping hints for facet configuration.</param>
+    public CustomerIdValueConverter(global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ConverterMappingHints? mappingHints)
         : base(
             model => model.Value,
-            provider => CustomerId.Create(provider),
+            provider => global::TestNamespace.CustomerId.Create(provider),
             mappingHints)
+    {
+    }
+}
+
+/// <summary>
+/// Provides an Entity Framework Core <see cref=""global::Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer{T}""/> for the <c>CustomerId</c> domain primitive.
+/// </summary>
+[global::System.CodeDom.Compiler.GeneratedCode(""EricksonLopez.DomainPrimitives.EFCore.SourceGenerators"", ""4.0.0"")]
+[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+public sealed class CustomerIdValueComparer : global::Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<global::TestNamespace.CustomerId>
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref=""CustomerIdValueComparer""/> class.
+    /// </summary>
+    public CustomerIdValueComparer()
+        : base(
+            (left, right) => left.Equals(right),
+            value => value.GetHashCode(),
+            value => value)
     {
     }
 }
@@ -376,7 +400,7 @@ public sealed class CustomerIdValueConverter : ValueConverter<CustomerId, string
     {
         var primitive = new PrimitiveInfo("TestNamespace", "UserRole", "int", true, null, null, null);
         var source = EFCoreValueConverterGenerator.GenerateConverterSource(primitive);
-        source.Should().Contain("UserRole.FromValue(provider)");
+        source.Should().Contain("global::TestNamespace.UserRole.FromValue(provider)");
     }
 
     [Fact]
@@ -389,33 +413,36 @@ public sealed class CustomerIdValueConverter : ValueConverter<CustomerId, string
             new PrimitiveInfo("<global namespace>", "GlobalId", "string", false, null, null, null)
         };
         var source = EFCoreValueConverterGenerator.GenerateExtensionsSource(primitives);
-        var expected = @"// <auto-generated/>
+        var expected = @"// <auto-generated />
 #nullable enable
-using Microsoft.EntityFrameworkCore;
+using global::Microsoft.EntityFrameworkCore;
 
 namespace EricksonLopez.DomainPrimitives.EFCore.Generated;
 
 /// <summary>
-/// Extension methods to register Domain Primitives ValueConverters in EF Core.
+/// Provides extension methods for registering generated Entity Framework Core value converters and value comparers.
 /// </summary>
+[global::System.CodeDom.Compiler.GeneratedCode(""EricksonLopez.DomainPrimitives.EFCore.SourceGenerators"", ""4.0.0"")]
+[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 public static class DomainPrimitivesEFCoreExtensions
 {
     /// <summary>
-    /// Configures all generated ValueConverters in the provided ModelConfigurationBuilder.
-    /// Call this inside your DbContext.ConfigureConventions method.
+    /// Configures all generated value converters, value comparers, maximum lengths, and numeric precision facets on <paramref name=""configurationBuilder""/>.
+    /// Call this inside <c>DbContext.ConfigureConventions</c>.
     /// </summary>
-    public static void ConfigureDomainPrimitives(this ModelConfigurationBuilder configurationBuilder)
+    /// <param name=""configurationBuilder"">The <see cref=""global::Microsoft.EntityFrameworkCore.ModelConfigurationBuilder""/> to configure.</param>
+    public static void ConfigureDomainPrimitives(this global::Microsoft.EntityFrameworkCore.ModelConfigurationBuilder configurationBuilder)
     {
-        configurationBuilder.Properties<TestNamespace.Name>()
-            .HaveConversion<NameValueConverter>()
+        configurationBuilder.Properties<global::TestNamespace.Name>()
+            .HaveConversion<NameValueConverter, NameValueComparer>()
             .HaveMaxLength(100)
             ;
-        configurationBuilder.Properties<TestNamespace.Price>()
-            .HaveConversion<PriceValueConverter>()
+        configurationBuilder.Properties<global::TestNamespace.Price>()
+            .HaveConversion<PriceValueConverter, PriceValueComparer>()
             .HavePrecision(18, 4)
             ;
-        configurationBuilder.Properties<GlobalId>()
-            .HaveConversion<GlobalIdValueConverter>()
+        configurationBuilder.Properties<global::GlobalId>()
+            .HaveConversion<GlobalIdValueConverter, GlobalIdValueComparer>()
             ;
     }
 }
@@ -541,7 +568,7 @@ public readonly partial struct OtherNsStruct { }
     }
 
     [Fact]
-    public void IsDomainPrimitiveAttribute_ValidatesAttributesCorrectly()
+    public void EFCoreValueConverterGenerator_IsDomainPrimitiveAttribute_ValidatesAttributesCorrectly()
     {
         string source = @"
 namespace EricksonLopez.DomainPrimitives
@@ -607,9 +634,9 @@ public readonly partial struct DtoType { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("ValueConverter<DtType, global::System.DateTime>");
-        generatedSource.Should().Contain("ValueConverter<ToType, global::System.DateTimeOffset>");
-        generatedSource.Should().Contain("ValueConverter<DtoType, global::System.TimeOnly>");
+        generatedSource.Should().Contain("ValueConverter<global::TestNamespace.DtType, global::System.DateTime>");
+        generatedSource.Should().Contain("ValueConverter<global::TestNamespace.ToType, global::System.DateTimeOffset>");
+        generatedSource.Should().Contain("ValueConverter<global::TestNamespace.DtoType, global::System.TimeOnly>");
     }
 
     [Fact]
@@ -628,6 +655,260 @@ public readonly partial struct LengthBoundedString { }
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
         generatedSource.Should().Contain("HaveMaxLength(50)");
+    }
+
+    [Fact]
+    public void Generator_WithRealSystemGuidDecimalNumericAndValueObjectExclusion_CoversPrecisionAndGuidBranches()
+    {
+        var baseRefs = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic && !string.IsNullOrWhiteSpace(a.Location))
+            .Select(a => MetadataReference.CreateFromFile(a.Location))
+            .Cast<MetadataReference>()
+            .ToArray();
+
+        string attrs = @"
+namespace EricksonLopez.DomainPrimitives
+{
+    public class DomainPrimitivesDefaultsAttribute : System.Attribute { public int MaxLength { get; set; } }
+    public class ValueObjectAttribute : System.Attribute { }
+    public class StringPrimitiveAttribute : System.Attribute { }
+    public class StrongIdAttribute<T> : System.Attribute { }
+    public class NumericPrimitiveAttribute<T> : System.Attribute { }
+}";
+        string appSource = @"
+[assembly: EricksonLopez.DomainPrimitives.DomainPrimitivesDefaults(MaxLength = 0)]
+namespace TestNs
+{
+    [EricksonLopez.DomainPrimitives.StrongIdAttribute<System.Guid>]
+    public readonly partial struct RealGuidId { }
+
+    [EricksonLopez.DomainPrimitives.NumericPrimitiveAttribute<decimal>]
+    public readonly partial struct DecimalAmount { }
+
+    [EricksonLopez.DomainPrimitives.StrongIdAttribute<decimal>]
+    public readonly partial struct DecimalStrongId { }
+
+    [EricksonLopez.DomainPrimitives.NumericPrimitiveAttribute<int>]
+    public readonly partial struct IntAmount { }
+
+    [EricksonLopez.DomainPrimitives.StringPrimitiveAttribute]
+    public readonly partial struct PlainText { }
+
+    [EricksonLopez.DomainPrimitives.ValueObjectAttribute]
+    [EricksonLopez.DomainPrimitives.StringPrimitiveAttribute]
+    public readonly partial struct IgnoredBothVoAndString { }
+}";
+        var comp = CSharpCompilation.Create(
+            "RealSystemTypesComp",
+            new[] { CSharpSyntaxTree.ParseText(attrs), CSharpSyntaxTree.ParseText(appSource) },
+            baseRefs,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        var driver = CSharpGeneratorDriver.Create(new EFCoreValueConverterGenerator());
+        driver.RunGeneratorsAndUpdateCompilation(comp, out var outComp, out _);
+        var genTrees = outComp.SyntaxTrees.Skip(2).ToList();
+        var all = string.Join(Environment.NewLine, genTrees.Select(t => t.ToString()));
+
+        all.Should().Contain("ValueConverter<global::TestNs.RealGuidId, global::System.Guid>");
+        all.Should().Contain("ValueConverter<global::TestNs.DecimalAmount, decimal>");
+        all.Should().Contain("Properties<global::TestNs.DecimalAmount>()\r\n            .HaveConversion<DecimalAmountValueConverter, DecimalAmountValueComparer>()\r\n            .HavePrecision(18, 4)".Replace("\r\n", Environment.NewLine));
+        all.Should().NotContain("Properties<global::TestNs.DecimalStrongId>()\r\n            .HaveConversion<DecimalStrongIdValueConverter, DecimalStrongIdValueComparer>()\r\n            .HavePrecision");
+        all.Should().NotContain("Properties<global::TestNs.IntAmount>()\r\n            .HaveConversion<IntAmountValueConverter, IntAmountValueComparer>()\r\n            .HavePrecision");
+        all.Should().NotContain("HaveMaxLength(0)");
+        all.Should().NotContain("IgnoredBothVoAndString");
+    }
+
+    [Fact]
+    public void Generator_WithAssemblyDefaultsExactLengthNumericNonDecimalAndDisambiguation_CoversAllBranches()
+    {
+        string source = @"
+[assembly: EricksonLopez.DomainPrimitives.DomainPrimitivesDefaults(MaxLength = 128)]
+
+namespace EricksonLopez.DomainPrimitives
+{
+    public class CountryCodeAttribute : System.Attribute { }
+    public class DomainPrimitivesDefaultsAttribute : System.Attribute { public int MaxLength { get; set; } }
+}
+namespace EricksonLopez.DomainPrimitives.Validation
+{
+    public class ExactLengthAttribute : System.Attribute { public ExactLengthAttribute(int len) {} }
+}
+namespace CustomNs
+{
+    public class ValueObjectAttribute : System.Attribute { }
+}
+namespace NsA
+{
+    [EricksonLopez.DomainPrimitives.StringPrimitive]
+    public readonly partial struct SharedNameId { }
+}
+namespace NsB
+{
+    [EricksonLopez.DomainPrimitives.StringPrimitive]
+    public readonly partial struct SharedNameId { }
+}
+namespace TestNamespace
+{
+    [EricksonLopez.DomainPrimitives.StringPrimitive]
+    [EricksonLopez.DomainPrimitives.Validation.ExactLength(8)]
+    public readonly partial struct ExactCode { }
+
+    [EricksonLopez.DomainPrimitives.CountryCode]
+    public readonly partial struct CountryIso { }
+
+    [EricksonLopez.DomainPrimitives.NumericPrimitiveAttribute<int>]
+    public readonly partial struct NonDecimalNumeric { }
+
+    [CustomNs.ValueObject]
+    [EricksonLopez.DomainPrimitives.StringPrimitive]
+    public readonly partial struct CustomVoString { }
+
+    public class Outer
+    {
+        public class Inner
+        {
+            [EricksonLopez.DomainPrimitives.StringPrimitive]
+            public readonly partial struct NestedPrim { }
+        }
+    }
+}
+[EricksonLopez.DomainPrimitives.StringPrimitive]
+public readonly partial struct GlobalEFCorePrim { }
+";
+        var compilation = CreateCompilation(source);
+        var generator = new EFCoreValueConverterGenerator();
+        var driver = CSharpGeneratorDriver.Create(generator);
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
+
+        var generated = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
+        generated.Should().Contain("Properties<global::NsA.SharedNameId>()");
+        generated.Should().Contain("HaveMaxLength(128)");
+        generated.Should().Contain("Properties<global::NsB.SharedNameId>()");
+        generated.Should().Contain("NsB_SharedNameIdValueConverter");
+        generated.Should().Contain("HaveMaxLength(8)");
+        generated.Should().Contain("HaveMaxLength(2)");
+        generated.Should().Contain("ValueConverter<global::TestNamespace.NonDecimalNumeric, int>");
+        generated.Should().NotContain("HavePrecision(18, 4)");
+        generated.Should().Contain("Properties<global::TestNamespace.CustomVoString>()");
+        generated.Should().Contain("ValueConverter<global::TestNamespace.Outer.Inner.NestedPrim, string>");
+        generated.Should().Contain("ValueConverter<global::GlobalEFCorePrim, string>");
+        generated.Should().Contain("Properties<global::GlobalEFCorePrim>()");
+        generated.Should().NotContain("Properties<global::TestNamespace.NonDecimalNumeric>()\r\n            .HaveConversion<NonDecimalNumericValueConverter, NonDecimalNumericValueComparer>()\r\n            .HaveMaxLength".Replace("\r\n", Environment.NewLine));
+        outputCompilation.SyntaxTrees.Select(t => t.FilePath).Should().Contain(p => p.EndsWith("Global_GlobalEFCorePrimValueConverter.g.cs", StringComparison.Ordinal));
+
+        var customComparer = EFCoreValueConverterGenerator.GenerateConverterSource(
+            new PrimitiveInfo("TestNs", "SimplePrim", "string", false, null, null, null, ""),
+            "CustomNameOnly");
+        customComparer.Should().Contain("class CustomNameOnlyComparer : global::Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<global::TestNs.SimplePrim>");
+
+        var globalCustom = EFCoreValueConverterGenerator.GenerateConverterSource(
+            new PrimitiveInfo("<global namespace>", "GlobalPrim", "string", false, null, null, null, ""),
+            "OtherConverter");
+        globalCustom.Should().Contain("ValueConverter<global::GlobalPrim, string>");
+    }
+
+    [Fact]
+    public void Generator_WithReferencedAssemblyAndEquatableSequence_GeneratesAllAndCaches()
+    {
+        var baseRefs = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic && !string.IsNullOrWhiteSpace(a.Location))
+            .Select(a => MetadataReference.CreateFromFile(a.Location))
+            .Cast<MetadataReference>()
+            .ToArray();
+
+        string dpSource = @"
+namespace EricksonLopez.DomainPrimitives
+{
+    public sealed class StringPrimitiveAttribute : System.Attribute { }
+    public sealed class DapperAttribute : System.Attribute { }
+    public sealed class OpenApiAttribute : System.Attribute { }
+    public sealed class AspNetCoreAttribute : System.Attribute { }
+}";
+        var dpComp = CSharpCompilation.Create("EricksonLopez.DomainPrimitives", new[] { CSharpSyntaxTree.ParseText(dpSource) }, baseRefs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var dpMs = new System.IO.MemoryStream();
+        dpComp.Emit(dpMs).Success.Should().BeTrue();
+        var dpRef = MetadataReference.CreateFromImage(dpMs.ToArray());
+
+        string absSource = "namespace EricksonLopez.DomainPrimitives { public sealed class EmailAttribute : System.Attribute { } }";
+        var absComp = CSharpCompilation.Create("EricksonLopez.DomainPrimitives.Abstractions", new[] { CSharpSyntaxTree.ParseText(absSource) }, baseRefs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var absMs = new System.IO.MemoryStream();
+        absComp.Emit(absMs).Success.Should().BeTrue();
+        var absRef = MetadataReference.CreateFromImage(absMs.ToArray());
+
+        string extSource = @"
+namespace ExtNs.Sub
+{
+    [EricksonLopez.DomainPrimitives.StringPrimitive]
+    public readonly partial struct ExtRefString { }
+    public class Box { [EricksonLopez.DomainPrimitives.StringPrimitive] public readonly partial struct NestedExt { } }
+    [EricksonLopez.DomainPrimitives.StringPrimitive]
+    internal readonly partial struct InternalExt { }
+    public readonly struct PlainExt { }
+}";
+        var extComp = CSharpCompilation.Create("ExtDomainLib", new[] { CSharpSyntaxTree.ParseText(extSource) }, baseRefs.Concat(new[] { dpRef }), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var extMs = new System.IO.MemoryStream();
+        extComp.Emit(extMs).Success.Should().BeTrue();
+        var extRef = MetadataReference.CreateFromImage(extMs.ToArray());
+
+        var unrelatedComp = CSharpCompilation.Create("UnrelatedLib", new[] { CSharpSyntaxTree.ParseText("namespace U { public struct S {} }") }, baseRefs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var unMs = new System.IO.MemoryStream();
+        unrelatedComp.Emit(unMs).Success.Should().BeTrue();
+        var unRef = MetadataReference.CreateFromImage(unMs.ToArray());
+
+        string appSource = @"
+namespace AppNs;
+[EricksonLopez.DomainPrimitives.Dapper]
+[EricksonLopez.DomainPrimitives.OpenApi]
+[EricksonLopez.DomainPrimitives.AspNetCore]
+public readonly struct AdapterOnly { }
+
+[EricksonLopez.DomainPrimitives.StringPrimitive]
+public readonly partial struct LocalAppString { }
+";
+        var appComp = CSharpCompilation.Create("App", new[] { CSharpSyntaxTree.ParseText(appSource) }, baseRefs.Concat(new[] { dpRef, extRef, unRef }), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var driver = CSharpGeneratorDriver.Create(new[] { new EFCoreValueConverterGenerator().AsSourceGenerator() }, driverOptions: new GeneratorDriverOptions(default, trackIncrementalGeneratorSteps: true));
+        var run1 = driver.RunGenerators(appComp);
+        var genText = string.Join(Environment.NewLine, run1.GetRunResult().GeneratedTrees.Select(t => t.ToString()));
+
+        genText.Should().Contain("Properties<global::ExtNs.Sub.ExtRefString>()");
+        genText.Should().Contain("Properties<global::ExtNs.Sub.Box.NestedExt>()");
+        genText.Should().Contain("Properties<global::AppNs.LocalAppString>()");
+        genText.Should().NotContain("InternalExt");
+        genText.Should().NotContain("PlainExt");
+        genText.Should().NotContain("AdapterOnly");
+
+        var run2 = run1.RunGenerators(appComp.AddSyntaxTrees(CSharpSyntaxTree.ParseText("namespace AppNs { public class Unused {} }")));
+        run2.GetRunResult().Results.Single().TrackedOutputSteps.Values.SelectMany(s => s).SelectMany(o => o.Outputs)
+            .Should().Contain(o => o.Reason == IncrementalStepRunReason.Cached);
+
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(dpComp.Assembly).Should().BeTrue();
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(absComp.Assembly).Should().BeTrue();
+        var absConsumer = CSharpCompilation.Create("AbsConsumer", Array.Empty<SyntaxTree>(), baseRefs.Concat(new[] { absRef }), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(absConsumer.Assembly).Should().BeTrue();
+        EricksonLopez.DomainPrimitives.Internal.GeneratorAssemblyHelpers.ReferencesDomainPrimitives(unrelatedComp.Assembly).Should().BeFalse();
+
+        var p1 = new PrimitiveInfo("Ns", "A", "string", false, null, null, null, "");
+        var p2 = new PrimitiveInfo("Ns", "B", "string", false, null, null, null, "");
+        var seq1 = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(System.Collections.Immutable.ImmutableArray.Create(p1, p2));
+        var seq2 = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(System.Collections.Immutable.ImmutableArray.Create(p1, p2));
+        var seqDiff = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(System.Collections.Immutable.ImmutableArray.Create(p1));
+        var seqEmpty = new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(default);
+
+        seqEmpty.IsEmpty.Should().BeTrue();
+        seqEmpty.Values.IsEmpty.Should().BeTrue();
+        default(EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>).Values.IsEmpty.Should().BeTrue();
+        seq1.Count.Should().Be(2);
+        seq1[0].Should().Be(p1);
+        seq1.Equals(seq2).Should().BeTrue();
+        seq1.Equals((object)seq2).Should().BeTrue();
+        seq1.Equals((object)seqDiff).Should().BeFalse();
+        seq1.Equals("x").Should().BeFalse();
+        seq1.Equals(seqDiff).Should().BeFalse();
+        seq1.Equals(new EricksonLopez.DomainPrimitives.Internal.EquatableSequence<PrimitiveInfo>(System.Collections.Immutable.ImmutableArray.Create(p1, new PrimitiveInfo("Ns", "C", "string", false, null, null, null, "")))).Should().BeFalse();
+        seq1.GetHashCode().Should().Be(unchecked((((17 * 31) + p1.GetHashCode()) * 31) + p2.GetHashCode()));
+        var list = new System.Collections.Generic.List<PrimitiveInfo>();
+        foreach (var item in (System.Collections.IEnumerable)seq1) list.Add((PrimitiveInfo)item);
+        list.Should().Equal(p1, p2);
     }
 }
 

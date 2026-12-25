@@ -8,9 +8,9 @@
 
 `EricksonLopez.DomainPrimitives.Abstractions` defines the zero-dependency foundational contracts and attributes for strongly-typed domain primitives in .NET. It provides the marker interfaces, type declaration attributes, validation attributes, and normalization attributes that all other packages in the ecosystem depend on.
 
-**Target Frameworks:** `netstandard2.0`, `net8.0`, `net9.0`, `net10.0`  
-**NativeAOT Compatible:** `true` (on .NET 8+)  
-**Trimmable:** `true` (on .NET 8+)  
+**Target Framework:** `net10.0` (.NET 10 LTS)  
+**NativeAOT Compatible:** `true`  
+**Trimmable:** `true`  
 **External Dependencies:** **None** (pure BCL)
 
 ---
@@ -25,6 +25,7 @@
 | `IDomainPrimitive<TSelf, TValue>` | `EricksonLopez.DomainPrimitives` | Value-bearing domain primitive interface |
 | `IStrongId` | `EricksonLopez.DomainPrimitives` | Non-generic marker for all strong IDs |
 | `IStrongId<TSelf, TValue>` | `EricksonLopez.DomainPrimitives` | Generic strong ID with factory methods |
+| `IGuidStrongId<TSelf>` | `EricksonLopez.DomainPrimitives` | Guid-backed strong ID with parameterless `Create()` factory |
 
 ### Value Object Base
 
@@ -36,12 +37,11 @@
 
 | Attribute | Namespace | Marks |
 |-----------|-----------|-------|
-| `[StrongId]` | `EricksonLopez.DomainPrimitives` | Strongly-typed identifier |
+| `[StrongId]` / `[StrongId<T>]` | `EricksonLopez.DomainPrimitives` | Strongly-typed identifier (`Guid`, `int`, `long`, `string`, `Ulid`) |
 | `[StringPrimitive]` | `EricksonLopez.DomainPrimitives` | String-backed domain primitive |
 | `[NumericPrimitive<T>]` | `EricksonLopez.DomainPrimitives` | Numeric-backed domain primitive |
-| `[DatePrimitive]` | `EricksonLopez.DomainPrimitives` | Date/time-backed domain primitive |
-| `[SmartEnum]` | `EricksonLopez.DomainPrimitives` | Named enumeration with BCL parsing |
-| `[SmartFlagEnum]` | `EricksonLopez.DomainPrimitives` | Flags-style smart enum |
+| `[DatePrimitive]` | `EricksonLopez.DomainPrimitives` | Date/time-backed domain primitive (`DateOnly`, `DateTime`, `DateTimeOffset`, `TimeOnly`) |
+| `[SmartEnum]` / `[SmartEnum<T>]` | `EricksonLopez.DomainPrimitives` | Exhaustive strongly-typed enumeration with BCL parsing |
 | `[ValueObject]` | `EricksonLopez.DomainPrimitives` | Composite value object |
 
 ### Validation & Error Types
@@ -51,31 +51,39 @@
 | `PrimitiveError` | `EricksonLopez.DomainPrimitives.Validation` | Zero-allocation error model (struct) |
 | `DomainPrimitiveValidationException` | `EricksonLopez.DomainPrimitives` | Thrown by `Create()` on validation failure |
 | `DomainPrimitivesDefaultsAttribute` | `EricksonLopez.DomainPrimitives` | Assembly-level defaults for Trim, NotEmpty, MaxLength, ExceptionType |
-| `ICustomValidator<TSelf>` | `EricksonLopez.DomainPrimitives.Validation` | Optional user-defined validation hook |
+| `ICustomValidator<T>` | `EricksonLopez.DomainPrimitives.Validation` | Compile-time static validation hook |
+| `INormalizer<T>` | `EricksonLopez.DomainPrimitives.Validation` | Compile-time static normalization hook |
 
 ### Validation Attributes (applied to primitive declarations)
 
-- `[Required]`, `[NotEmpty]`, `[MaxLength]`, `[MinLength]`, `[Length]`
-- `[Regex]`, `[Pattern]`
-- `[Min<T>]`, `[Max<T>]`, `[Range<T>]`
+- `[NotEmpty]`, `[MaxLength]`, `[MinLength]`, `[ExactLength]`, `[Length]`
+- `[Regex]`
+- `[PrimitiveRange]`
+- `[CustomValidator<T>]`
 
 ### Normalization Attributes
 
-- `[Trim]`, `[ToUpperCase]`, `[ToLowerCase]`, `[ToTitleCase]`
-- `[Normalize]` (NFC Unicode)
+- `[Trim]`, `[TrimStart]`, `[TrimEnd]`
+- `[UpperCase]`, `[LowerCase]`
+- `[Normalize<T>]` (custom `INormalizer<T>`; Unicode NFC `FormC` is applied automatically via `SEC-004`)
 
-### Semantic Shortcut Attributes (30 built-in)
+### Semantic Shortcut Attributes (39 built-in)
 
-Pre-composed attributes combining validation and normalization:  
-`[Email]`, `[Url]`, `[Phone]`, `[CountryCode]`, `[CurrencyCode]`, `[IBAN]`, `[BIC]`, `[PostalCode]`, `[Slug]`, `[HexColor]`, `[IPv4]`, `[IPv6]`, `[MAC]`, `[Uuid]`, `[Money]`, `[Age]`, `[Percentage]`, `[Latitude]`, `[Longitude]`, and others.
+Pre-composed attributes combining validation, checksums, and normalization:
+- **String (23):** `[Email]`, `[Phone]`, `[Url]`, `[Uri]`, `[Slug]`, `[Username]`, `[PasswordHash]`, `[HexColor]`, `[IpAddress]`, `[MacAddress]`, `[CountryCode]`, `[CurrencyCode]`, `[Locale]`, `[TimeZoneId]`, `[FileExtension]`, `[MimeType]`, `[SemVer]`, `[Cron]`, `[Base64]`, `[Jwt]`, `[IBAN]`, `[ISBN]`, `[VIN]`
+- **Numeric (11):** `[Money]`, `[Price]`, `[Percentage]`, `[TaxRate]`, `[Age]`, `[Latitude]`, `[Longitude]`, `[Port]`, `[Rating]`, `[Score]`, `[Quantity]`
+- **Date (5):** `[BirthDate]`, `[FutureDate]`, `[PastDate]`, `[BusinessDate]`, `[FiscalYear]`, `[Month]`, `[Quarter]`, `[Week]`
+- **Physical (4):** `[Weight]`, `[Height]`, `[Distance]`, `[Temperature]`
+
+*(Note: 39 total semantic shortcut attributes live in `EricksonLopez.DomainPrimitives.Abstractions` across string, numeric, date, and physical measurements.)*
 
 ### Utility Types
 
 | Type | Purpose |
 |------|---------|
-| `PrimitiveBuilder<T, V>` | Fluent builder for test data construction |
-| `PrimitiveCollectionExtensions` | LINQ-style extension methods for collections of domain primitives |
-| `DatePrimitiveKind` | Enum distinguishing `DateOnly`, `DateTime`, `DateTimeOffset` |
+| `PrimitiveCollectionExtensions` | Allocation-aware collection conversion helpers (`ToDomainPrimitiveList`, `ToDomainPrimitiveArray`) |
+| `DatePrimitiveKind` | Enum distinguishing `DateOnly`, `DateTime`, `DateTimeOffset`, and `TimeOnly` |
+| `UuidVersion` | Enum selecting RFC 9562 UUID Version 4 (`V4`) or monotonic Version 7 (`V7`) on `[StrongId<Guid>]` |
 
 ---
 
@@ -96,7 +104,7 @@ Pre-composed attributes combining validation and normalization:
 
 ## 4. Allowed Dependencies
 
-- **.NET BCL only** (`System.*`, `Microsoft.CSharp.*` polyfills for netstandard2.0)
+- **.NET 10 BCL only** (`System.*`, zero legacy polyfills)
 - **Zero** `EricksonLopez.*` package references
 
 ---
@@ -120,7 +128,7 @@ Packages that may take a dependency on `Abstractions`:
 | `EricksonLopez.DomainPrimitives.EFCore` | Needs marker interfaces for type detection only |
 | `EricksonLopez.DomainPrimitives.OpenApi` | Needs marker interfaces for schema filter detection |
 | `EricksonLopez.DomainPrimitives.NewtonsoftJson` | Needs marker interfaces for converter detection |
-| Any downstream domain library | Can reference Abstractions for `netstandard2.0` shared contract libraries |
+| Any downstream `.NET 10` domain library | Can reference `Abstractions` for zero-dependency shared contract libraries |
 
 > [!NOTE]
 > `AspNetCore`, `Dapper`, and `Testing` depend on the **meta-package** (not Abstractions directly) because they require runtime-generated code from the generators.
@@ -139,16 +147,13 @@ Packages that may take a dependency on `Abstractions`:
 
 | TFM | IsAotCompatible | IsTrimmable |
 |-----|----------------|-------------|
-| `net8.0` | `true` | `true` |
-| `net9.0` | `true` | `true` |
 | `net10.0` | `true` | `true` |
-| `netstandard2.0` | `false` | `false` |
 
-> `netstandard2.0` explicitly disables AOT and trimming analyzers. The `_ResetPublishAotOnNetStandard` target in the `.csproj` ensures `PublishAot=false` is enforced unconditionally during multi-targeting builds.
+> `EricksonLopez.DomainPrimitives.Abstractions` targets pure `net10.0` with `IsAotCompatible=true` and `IsTrimmable=true` enforced unconditionally. Only the 6 compile-time Roslyn analyzer and source-generator packages target `netstandard2.0`.
 
 ---
 
 ## 9. Testing Isolation
 
 - Test doubles and fixtures live in `EricksonLopez.DomainPrimitives.Testing`
-- Architecture conformance is verified by `EricksonLopez.DomainPrimitives.ArchitectureTests` using `NetArchTest.Rules`
+- Architecture conformance is verified by `EricksonLopez.DomainPrimitives.ArchitectureTests` using deterministic BCL `System.Reflection` assertions

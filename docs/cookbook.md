@@ -1,714 +1,936 @@
-# Official Cookbook: Architecture and Domain Recipes
+# Cookbook — `EricksonLopez.DomainPrimitives`
 
-Collection of production technical recipes for the `EricksonLopez.DomainPrimitives` ecosystem.
-Every recipe derives directly from the verified public API surface and adheres to the mandatory 6-section structure:
-
-1. **Problem**
-2. **Solution**
-3. **Full Code**
-4. **Explanation**
-5. **Best Practices**
-6. **Common Pitfalls**
+Production-ready recipes built exclusively from verified compile-time and runtime contracts in [`docs/showcase/api-inventory.md`](showcase/api-inventory.md). Every snippet compiles under **.NET 10 LTS** (`net10.0`, C# 14) with `<ImplicitUsings>disable</ImplicitUsings>`.
 
 ---
 
-## Recipe Index
+## Recipe 1: Eliminate Primitive Obsession on Identifiers (`[StrongId<T>]`)
 
-1. [Preventing Primitive Obsession with Strongly-Typed IDs](#recipe-1--preventing-primitive-obsession-with-strongly-typed-ids)
-2. [Automated Email Normalization and Validation](#recipe-2--automated-email-normalization-and-validation)
-3. [Financial Modeling and Safe Arithmetic Operations](#recipe-3--financial-modeling-and-safe-arithmetic-operations)
-4. [Composite Value Objects with Structural Equality](#recipe-4--composite-value-objects-with-structural-equality)
-5. [NativeAOT-Safe Smart Enums](#recipe-5--nativeaot-safe-smart-enums)
-6. [High-Performance Bulk Operations and Collection Mapping](#recipe-6--high-performance-bulk-operations-and-collection-mapping)
-7. [Custom Algorithmic Validation with ICustomValidator](#recipe-7--custom-algorithmic-validation-with-icustomvalidator)
-8. [String Normalization Pipelines with INormalizer](#recipe-8--string-normalization-pipelines-with-inormalizer)
-9. [Dynamic Construction and Fluent Validation with PrimitiveBuilder](#recipe-9--dynamic-construction-and-fluent-validation-with-primitivebuilder)
-10. [Zero-Configuration Persistence in Entity Framework Core](#recipe-10--zero-configuration-persistence-in-entity-framework-core)
-11. [Automated TypeHandler Registration in Dapper](#recipe-11--automated-typehandler-registration-in-dapper)
-12. [Seamless Model Binding in ASP.NET Core](#recipe-12--seamless-model-binding-in-aspnet-core)
-13. [Accurate Schema Generation in Swagger / OpenAPI](#recipe-13--accurate-schema-generation-in-swagger--openapi)
-14. [Legacy Migration and Serialization with Newtonsoft.Json](#recipe-14--legacy-migration-and-serialization-with-newtonsoftjson)
-15. [Deterministic Unit Testing and Reusable Scenarios](#recipe-15--deterministic-unit-testing-and-reusable-scenarios)
-16. [Observability, Diagnostics, and OpenTelemetry Metrics](#recipe-16--observability-diagnostics-and-opentelemetry-metrics)
-17. [Integration with Railway-Oriented Programming (Result Pattern)](#recipe-17--integration-with-railway-oriented-programming-result-pattern)
-18. [Concurrent Background Processing with Channels](#recipe-18--concurrent-background-processing-with-channels)
+### Problem
+Passing raw `Guid`, `int`, `long`, or `string` parameters across services allows parameter transposition bugs (e.g., passing `orderId` into a `customerId` parameter) and unvalidated `Guid.Empty` identifiers.
 
----
+### Solution
+Declare `readonly partial record struct` types annotated with `[StrongId<T>]`. Use `UuidVersion.V7` for time-ordered database clustered index keys, or `RejectEmpty = false` when an empty sentinel is valid.
 
-## Recipe 1 — Preventing Primitive Obsession with Strongly-Typed IDs
-
-### 1. Problem
-Prevent accidental transposition of primitive identifier types (`Guid`, `int`, `long`) across different domain entities (e.g. passing a `CustomerId` into an argument expecting `OrderId`), causing silent database corruption.
-
-### 2. Solution
-Declare strongly-typed identifiers using `[StrongId<T>]` over immutable partial structs.
-
-### 3. Full Code
+### Complete Code
 ```csharp
 using System;
 using EricksonLopez.DomainPrimitives;
+
+namespace Cookbook.Identifiers;
 
 [StrongId<Guid>]
 public readonly partial record struct CustomerId;
 
-[StrongId<Guid>]
-public readonly partial record struct OrderId;
+[StrongId<Guid>(UuidVersion = UuidVersion.V7)]
+public readonly partial record struct EventStreamId;
 
-public class OrderService
+[StrongId<Guid>(RejectEmpty = false)]
+public readonly partial record struct CorrelationId;
+
+public static class IdentifierUsage
 {
-    public void CancelOrder(CustomerId customerId, OrderId orderId)
+    public static (CustomerId Customer, EventStreamId Stream, CorrelationId Correlation) CreateOrderContext()
     {
-        // Swapping parameters is impossible:
-        // CancelOrder(orderId, customerId); -> Compiler Error CS1503
-        Console.WriteLine($"Canceling order {orderId.Value} for customer {customerId.Value}");
+        var customerId = CustomerId.Create();
+        var streamId = EventStreamId.Create(DateTimeOffset.UtcNow);
+        var correlationId = CorrelationId.Empty;
+
+        return (customerId, streamId, correlationId);
     }
 }
 ```
 
-### 4. Explanation
-The Roslyn generator emits private constructors, factory methods (`New()`, `Create()`, `TryCreate()`), parsing methods (`Parse`, `TryParse`), and explicit conversions. Because `CustomerId` and `OrderId` are distinct nominal types in C#, the compiler prevents cross-assignment.
+### Explanation
+The Roslyn `StrongIdGenerator` emits `IStrongId<TSelf, TValue>` (and `IGuidStrongId<TSelf>` for `Guid`-backed IDs) along with `Create()`, `Create(TValue)`, `TryCreate(TValue, out TSelf, out PrimitiveError)`, `Empty`, `IsDefault`, `IParsable<TSelf>`, `ISpanParsable<TSelf>`, `IUtf8SpanParsable<TSelf>`, and an inline `JsonConverter`.
 
-### 5. Best Practices
-- Use `CustomerId.New()` to generate new unique identifiers when creating aggregate roots.
-- Use `TryCreate` when parsing identifiers received from external APIs.
+### Best Practices
+- Prefer `[StrongId<Guid>(UuidVersion = UuidVersion.V7)]` for primary keys stored in B-Tree clustered indexes (PostgreSQL / SQL Server) to eliminate page splits.
+- Use `TId.Empty` (from `IStrongId<TSelf, TValue>`) instead of `default(TId)` so analyzer rule `DP0007` is satisfied.
 
-### 6. Common Pitfalls
-- Declaring the type as `public partial class` instead of `public readonly partial record struct`, forfeiting stack allocation and zero GC pressure.
+### Common Pitfalls
+- Calling `CustomerId.New()` — generated `Guid` strong IDs expose `IGuidStrongId<TSelf>.Create()`, not `New()`.
+- Accessing `.Value` on `default(CustomerId)` where `IsDefault == true` throws `InvalidOperationException`.
 
 ---
 
-## Recipe 2 — Automated Email Normalization and Validation
+## Recipe 2: Zero-Boilerplate Semantic Strings and Numerics (`39` Shortcut Attributes)
 
-### 1. Problem
-Ensure email addresses stored throughout the application adhere to RFC 5321/5322 syntax, have accidental leading/trailing whitespace removed, and are canonicalized to lowercase before persistence or authentication lookups.
+### Problem
+Hand-writing validation logic, regex patterns, casing normalizers, and checked arithmetic for emails, ISO codes, slugs, monetary values, and percentages leads to inconsistent error handling and ReDoS vulnerabilities.
 
-### 2. Solution
-Use the built-in `[Email]` semantic shortcut attribute.
+### Solution
+Apply the built-in semantic shortcut attributes (`15` string shortcuts, `15` numeric shortcuts, `9` date shortcuts) onto `readonly partial record struct` declarations.
 
-### 3. Full Code
+### Complete Code
 ```csharp
 using System;
 using EricksonLopez.DomainPrimitives;
 
-[Email]
+namespace Cookbook.Shortcuts;
+
+[Email(MaxLength = 254)]
 public readonly partial record struct CustomerEmail;
 
-public class AccountRegistration
-{
-    public static bool Register(string rawInput, out CustomerEmail email)
-    {
-        if (CustomerEmail.TryCreate(rawInput, out email, out var error))
-        {
-            return true;
-        }
+[CurrencyCode]
+public readonly partial record struct CurrencyIsoCode;
 
-        Console.WriteLine($"Validation Error [{error.Code}]: {error.Message}");
-        return false;
-    }
-}
-```
-
-### 4. Explanation
-The `[Email]` attribute expands at compile time into:
-1. `[Trim]`: Strips leading and trailing whitespace.
-2. `[LowerCase]`: Converts characters to invariant lowercase.
-3. NativeAOT-compatible RFC regex pattern validation.
-
-### 5. Best Practices
-- Persist and compare `CustomerEmail.Value` with confidence that it is in canonical, normalized Form C format.
-
-### 6. Common Pitfalls
-- Applying manual `rawInput.Trim().ToLowerInvariant()` calls before invoking `TryCreate`; the primitive performs this automatically.
-
----
-
-## Recipe 3 — Financial Modeling and Safe Arithmetic Operations
-
-### 1. Problem
-Financial calculations often encounter floating-point inaccuracies, negative values in asset balances, or unauthorized arithmetic combinations.
-
-### 2. Solution
-Use `[Money]` or `[NumericPrimitive<decimal>]` configured with `NumericOperations`.
-
-### 3. Full Code
-```csharp
-using System;
-using EricksonLopez.DomainPrimitives;
+[Money("USD", 0, 1_000_000)]
+public readonly partial record struct OrderAmount;
 
 [NumericPrimitive<decimal>(Operations = NumericOperations.Additive)]
-[PrimitiveRange(0, 10_000_000)]
-public readonly partial record struct WalletBalance;
+[PrimitiveRange("0.00", "100000.00", ErrorCode = "BUDGET_RANGE", ErrorMessage = "Budget out of bounds.")]
+public readonly partial record struct AdditiveBudget;
 
-public class WalletService
+public static class ShortcutUsage
 {
-    public WalletBalance TopUp(WalletBalance current, WalletBalance amount)
+    public static OrderAmount CalculateTotal(string rawEmail, string rawCurrency, decimal unitPrice)
     {
-        // Operator '+' is inlined and automatically bounds-checked
-        return current + amount;
+        var email = CustomerEmail.Create(rawEmail);
+        var currency = CurrencyIsoCode.Create(rawCurrency);
+        var budget = AdditiveBudget.Create(unitPrice) + AdditiveBudget.Create(25.00m);
+
+        Console.WriteLine($"Email={email.Value}, Currency={currency.Value}, Budget={budget.Value}");
+        return OrderAmount.Create(budget.Value);
     }
 }
 ```
 
-### 4. Explanation
-`NumericOperations.Additive` emits strongly-typed overloads for `+` and `-`. If an arithmetic operation produces a result outside `[PrimitiveRange]`, a `DomainPrimitiveValidationException` is thrown.
+### Explanation
+Shortcut attributes emit NFC-normalized (`FormC`) string validation with `RegexOptions.NonBacktracking` (`SEC-002`) and checked arithmetic operators controlled by `NumericOperations`. Setting `Operations = NumericOperations.Additive` generates `+` and `-` while omitting `*` and `/`.
 
-### 5. Best Practices
-- Restrict enabled arithmetic operations to those strictly required by business invariants (`Additive`, `Multiplicative`, etc.).
+### Best Practices
+- Use exact decimal string bounds (`[PrimitiveRange("0.00", "100000.00")]`) for `decimal` primitives so IEEE-754 `double` rounding never corrupts financial limits.
+- Use `[PasswordHash]` for secret hashes so `ToString()` and `DebuggerDisplay` redact the backing value (`SEC-005`).
 
-### 6. Common Pitfalls
-- Using `double` or `float` instead of `decimal` for monetary values, introducing floating-point precision loss.
+### Common Pitfalls
+- Applying `[Weight]`, `[Height]`, `[Distance]`, or `[Temperature]` in the same assembly as `Dapper.SourceGenerators` or `EFCore.SourceGenerators` (`NumericPrimitiveGenerator` emits `double` while `GeneratorSharedCatalog` maps those four shortcut names to `decimal`); use `[NumericPrimitive<double>]` with `[PrimitiveRange]` instead when those generators are attached.
 
 ---
 
-## Recipe 4 — Composite Value Objects with Structural Equality
+## Recipe 3: Non-Throwing Validation at Application Perimeters (`TryCreate` & `PrimitiveError`)
 
-### 1. Problem
-Encapsulate a group of cohesive domain primitives that lack individual identity and whose equality depends strictly on their combined values (e.g. a shipping address).
+### Problem
+Throwing exceptions on expected malformed HTTP payloads or batch CSV imports degrades throughput and forces exception-based control flow.
 
-### 2. Solution
-Apply the `[ValueObject]` attribute over an immutable partial record struct with multiple properties.
+### Solution
+Invoke `TryCreate(value, out var primitive, out var error)` at API or ingestion boundaries and inspect the stack-allocated `PrimitiveError` struct (`Code`, `Message`, `IsError`).
 
-### 3. Full Code
+### Complete Code
 ```csharp
 using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Validation;
 
-[ValueObject]
-public readonly partial record struct ShippingAddress(
-    string Street,
-    string City,
-    CountryCode Country,
-    string PostalCode
-);
+namespace Cookbook.PerimeterValidation;
+
+[Email]
+public readonly partial record struct ContactEmail;
+
+public static class PerimeterHandler
+{
+    public static (bool IsValid, string Output) ValidateEmailInput(string? rawInput)
+    {
+        if (ContactEmail.TryCreate(rawInput, out var email, out PrimitiveError error))
+        {
+            return (true, $"Accepted: {email.Value}");
+        }
+
+        var (code, message) = error;
+        return (false, $"Rejected [{code}]: {message}");
+    }
+}
 ```
 
-### 4. Explanation
-The source generator emits structural equality logic (`IEquatable<T>`), deterministic `GetHashCode`, BCL parsing and formatting interfaces, and equality operators `==` and `!=`.
+### Explanation
+`TryCreate` accepts `null` safely without throwing `ArgumentNullException`, runs the full normalization and validation pipeline, and returns `PrimitiveError.None` (`IsError == false`) on success or a descriptive `PrimitiveError` without allocating exceptions on the heap.
 
-### 5. Best Practices
-- Compose Value Objects out of smaller domain primitives (e.g. `CountryCode` rather than raw `string`).
-- Ensure all collection properties use immutable types (`ImmutableArray<T>`) to comply with analyzer rule **DP0018**.
+### Best Practices
+- Always prefer `TryCreate` / `TryParse` at untrusted system borders (HTTP controllers, message consumers, file parsers) and reserve `Create` for domain invariants that must fail fast.
+- Deconstruct `PrimitiveError` (`var (code, message) = error;`) when mapping validation failures to ProblemDetails or `EricksonLopez.Result.Error`.
 
-### 6. Common Pitfalls
-- Declaring mutable auto-properties with public `set` accessors or mutable collections (`List<T>`).
+### Common Pitfalls
+- Calling `Create(null!)` expecting a `false` return — `Create` throws `ArgumentNullException` on `null` input.
 
 ---
 
-## Recipe 5 — NativeAOT-Safe Smart Enums
+## Recipe 4: Cross-Property Composite `[ValueObject]` and Reference `ValueObject` Equality
 
-### 1. Problem
-Native C# enums allow undefined integral casts (`(OrderStatus)999`), lack domain behavior, and traditional reflection-based smart enum libraries fail under NativeAOT compilation.
+### Problem
+Single-field primitives cannot enforce invariants spanning two or more fields (such as a currency code paired with a settlement label), and C# `record class` types with collection properties compare references instead of sequence contents.
 
-### 2. Solution
-Declare domain enumerations with the `[SmartEnum<TValue>]` attribute.
+### Solution
+Use `[ValueObject]` on a `readonly partial record struct` with `static partial void Validate(ref T value, ref PrimitiveError error)` for multi-property structs, or inherit from `ValueObject` and use `SequenceEqual` / `SequenceHashCode` for reference classes holding collections.
 
-### 3. Full Code
+### Complete Code
+```csharp
+using System;
+using System.Collections.Generic;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Validation;
+
+namespace Cookbook.CompositeValues;
+
+[ValueObject]
+public readonly partial record struct MoneyLine
+{
+    public required string Label { get; init; }
+    public required string Currency { get; init; }
+
+    static partial void Validate(ref MoneyLine value, ref PrimitiveError error)
+    {
+        if (string.IsNullOrWhiteSpace(value.Label))
+        {
+            error = PrimitiveError.Create("MONEYLINE_LABEL", "Label cannot be empty.");
+        }
+        else if (string.IsNullOrWhiteSpace(value.Currency) || value.Currency.Trim().Length != 3)
+        {
+            error = PrimitiveError.Create("MONEYLINE_CURRENCY", "Currency must be a 3-letter ISO code.");
+        }
+    }
+}
+
+public sealed record class TagBundle : ValueObject
+{
+    public IReadOnlyList<string> Tags { get; }
+
+    public TagBundle(IReadOnlyList<string> tags)
+        => Tags = tags ?? throw new ArgumentNullException(nameof(tags));
+
+    public bool Equals(TagBundle? other)
+        => other is not null && SequenceEqual(Tags, other.Tags);
+
+    public override int GetHashCode()
+        => SequenceHashCode(Tags);
+}
+```
+
+### Explanation
+`ValueObjectGenerator` generates `Create(...)`, `TryCreate(...)`, and a re-validating copy constructor `public MoneyLine(MoneyLine original)` so C# `with` expressions cannot produce an invalid composite state. Meanwhile, `TagBundle` derives from `ValueObject` to compare ordered sequences deterministically.
+
+### Best Practices
+- Use `required` `init` properties on `[ValueObject]` structs so `DP0008` and `DP0018` analyzer invariants pass cleanly.
+- If a `[ValueObject]` uses `DapperValueObjectGenerator` (`[GenerateValueObjectHandler]`), keep nested primitive fields in a separate domain assembly or validate scalar properties inside `Validate` so concurrent source generators see complete type metadata.
+
+### Common Pitfalls
+- Omitting `ref` on `Validate(ref MoneyLine value, ref PrimitiveError error)` or marking `ValueObject` properties `set;` instead of `init;` (flagged by `DP0008`).
+
+---
+
+## Recipe 5: Exhaustive Domain State Dispatch with `[SmartEnum<T>]`
+
+### Problem
+Standard C# `enum` types allow undefined integer casts (`(OrderStatus)999`), lack behavior attachment, and easily drift out of sync across `switch` statements when new members are added.
+
+### Solution
+Declare a `[SmartEnum<T>]` `readonly partial record struct` (`int` or `string`) and dispatch via compiler-generated exhaustive `Match`, `Map`, and `Switch` methods backed by O(1) `FrozenDictionary` lookups.
+
+### Complete Code
 ```csharp
 using System;
 using EricksonLopez.DomainPrimitives;
+
+namespace Cookbook.SmartEnums;
 
 [SmartEnum<int>]
 public readonly partial record struct OrderStatus
 {
-    public static readonly OrderStatus Placed = new(1, nameof(Placed));
-    public static readonly OrderStatus Paid = new(2, nameof(Paid));
+    public static readonly OrderStatus Pending = new(1, nameof(Pending));
+    public static readonly OrderStatus Confirmed = new(2, nameof(Confirmed));
     public static readonly OrderStatus Shipped = new(3, nameof(Shipped));
+}
 
-    public bool CanCancel() => this == Placed;
+public static class SmartEnumWorkflow
+{
+    public static string Describe(string rawStatusName, string orderCode)
+    {
+        var status = OrderStatus.FromName(rawStatusName, ignoreCase: true);
+
+        string summary = status.Match(
+            whenPending: static () => "Awaiting payment",
+            whenConfirmed: static () => "Inventory reserved",
+            whenShipped: static () => "Dispatched to carrier");
+
+        return status.Map(
+            (Code: orderCode, Summary: summary),
+            whenPending: static (s, ctx) => $"{ctx.Code}:{s.Name}({s.Value})-{ctx.Summary}",
+            whenConfirmed: static (s, ctx) => $"{ctx.Code}:{s.Name}({s.Value})-{ctx.Summary}",
+            whenShipped: static (s, ctx) => $"{ctx.Code}:{s.Name}({s.Value})-{ctx.Summary}");
+    }
 }
 ```
 
-### 4. Explanation
-The generator inspects public static fields at compile time and emits `All`, `FromValue`, `FromName`, `TryFromValue`, and `Match`, enabling O(1) lookups without runtime reflection.
+### Explanation
+`SmartEnumGenerator` indexes all `public static readonly` fields into `All`, `FromValue`, `TryFromValue`, `FromName`, and `TryFromName` using `FrozenDictionary`. Whenever a new status field is added, missing delegate parameters in `Match`/`Map`/`Switch` immediately become compile errors.
 
-### 5. Best Practices
-- Attach domain behavioral methods directly onto the Smart Enum partial struct.
+### Best Practices
+- Pass state via the `Map<TState>(TState state, ...)` and `Switch<TState>(...)` overloads with `static` lambdas to guarantee zero closure heap allocations.
+- Use `[SmartEnum<string>]` when persisting human-readable invariant codes directly across databases and OpenAPI contracts.
 
-### 6. Common Pitfalls
-- Forgetting the `partial` keyword, preventing the generator from emitting lookup catalogues and pattern matching methods.
+### Common Pitfalls
+- Calling `default(OrderStatus).Match(...)` without validating `!status.IsDefault` throws `InvalidOperationException`.
 
 ---
 
-## Recipe 6 — High-Performance Bulk Operations and Collection Mapping
+## Recipe 6: High-Throughput Batch Collection Materialization (`PrimitiveCollectionExtensions`)
 
-### 1. Problem
-Convert bulk lists or arrays of raw scalar strings/values into immutable collections of validated domain primitives without verbose manual iteration.
+### Problem
+Converting incoming arrays, lists, or contiguous `ReadOnlySpan<T>` buffers of raw values into validated domain collections manually introduces boilerplate loops and unnecessary list resizing.
 
-### 2. Solution
-Use `PrimitiveCollectionExtensions`.
+### Solution
+Use `ToDomainPrimitiveList` and `ToDomainPrimitiveArray` extension methods from `EricksonLopez.DomainPrimitives.Abstractions`, including the allocation-free `ReadOnlySpan<TValue>` overload and custom projection factory overloads.
 
-### 3. Full Code
+### Complete Code
 ```csharp
 using System;
 using System.Collections.Generic;
 using EricksonLopez.DomainPrimitives;
 
-public class BulkNotificationService
-{
-    public void NotifyCustomers(IEnumerable<string> rawRecipients)
-    {
-        IReadOnlyList<CustomerEmail> validatedRecipients = 
-            rawRecipients.ToDomainPrimitiveList<CustomerEmail, string>();
+namespace Cookbook.Collections;
 
-        foreach (var recipient in validatedRecipients)
-        {
-            Console.WriteLine($"Sending notification to {recipient.Value}");
-        }
+[Email]
+public readonly partial record struct MemberEmail;
+
+public static class BatchImporter
+{
+    public static (List<MemberEmail> List, MemberEmail[] Array, MemberEmail[] SpanArray) ImportBatch()
+    {
+        string[] rawEmails = ["alice@example.com", "bob@example.com"];
+
+        List<MemberEmail> emailList = rawEmails.ToDomainPrimitiveList<MemberEmail, string>();
+        MemberEmail[] customArray = rawEmails.ToDomainPrimitiveArray(static s => MemberEmail.Create(s));
+        MemberEmail[] spanArray = ((ReadOnlySpan<string>)rawEmails).ToDomainPrimitiveArray<MemberEmail, string>();
+
+        return (emailList, customArray, spanArray);
     }
 }
 ```
 
-### 4. Explanation
-`ToDomainPrimitiveList` and `ToDomainPrimitiveArray` offer overloads for `IEnumerable<T>` and `ReadOnlySpan<T>`, pre-allocating exact destination capacity to maximize performance.
+### Explanation
+`ToDomainPrimitiveArray(this ReadOnlySpan<TValue>)` pre-allocates the exact target array without creating an `IEnumerator<TValue>`, while `ToDomainPrimitiveList` and `ToDomainPrimitiveArray` wrap invalid element creation errors into an `ArgumentException` detailing the failing item index.
 
-### 5. Best Practices
-- Use the `ReadOnlySpan<T>` overloads when working with contiguous buffers to eliminate intermediate heap allocations.
+### Best Practices
+- Pass `ReadOnlySpan<TValue>` when slicing arrays or pooled buffers in ingestion pipelines.
+- Supply an explicit `Func<TValue, TPrimitive>` factory when extra context or custom normalization must wrap standard creation.
 
-### 6. Common Pitfalls
-- Overlooking that any invalid element in the sequence will cause `DomainPrimitiveValidationException` to be thrown.
+### Common Pitfalls
+- Catching `DomainPrimitiveValidationException` directly around `ToDomainPrimitiveList` — the collection extension throws `ArgumentException` with the validation exception as its `InnerException`.
 
 ---
 
-## Recipe 7 — Custom Algorithmic Validation with ICustomValidator
+## Recipe 7: Custom Normalization Pipelines (`INormalizer<T>` and `[Normalize<T>]`)
 
-### 1. Problem
-Enforce domain rules requiring complex algorithms (e.g. Luhn check-digit validation or fiscal ID checksum verification) that cannot be expressed via standard attributes.
+### Problem
+Domain codes (such as SKUs, bank account numbers, or license plates) frequently require custom character stripping or canonical formatting before length or pattern checks execute.
 
-### 2. Solution
-Implement `ICustomValidator<T>` and link it to the primitive via `[CustomValidator<T>]`.
+### Solution
+Implement `INormalizer<T>` (`static abstract T Normalize(T value)`) and attach `[Normalize<TNormalizer>]` alongside `[StringPrimitive]`.
 
-### 3. Full Code
+### Complete Code
 ```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+
+namespace Cookbook.Normalization;
+
+public sealed class SkuNormalizer : INormalizer<string>
+{
+    public static string Normalize(string value)
+        => value?.Replace(" ", string.Empty, StringComparison.Ordinal).Trim().ToUpperInvariant() ?? string.Empty;
+}
+
+[StringPrimitive]
+[Normalize<SkuNormalizer>]
+[ExactLength(8, ErrorCode = "SKU_LEN", ErrorMessage = "Normalized SKU must be 8 characters.")]
+public readonly partial record struct NormalizedSku;
+
+public static class NormalizationDemo
+{
+    public static NormalizedSku ParseDirtySku(string input)
+        => NormalizedSku.Create(input); // e.g., " prd 1001 " -> "PRD10001"
+}
+```
+
+### Explanation
+The generated `TryCreate` method runs `INormalizer<T>.Normalize` first (after null and DoS cap checks), then applies built-in `[Trim]` / `[UpperCase]` and Unicode NFC normalization, before executing constraint rules.
+
+### Best Practices
+- Keep `INormalizer<T>.Normalize` pure, deterministic, and culture-invariant (`ToUpperInvariant()`, `StringComparison.Ordinal`).
+
+### Common Pitfalls
+- Writing `public string Normalize(string value)` as an instance method — `INormalizer<T>` defines a C# `static abstract` member requiring `public static string Normalize(string value)`.
+
+---
+
+## Recipe 8: Custom Algorithmic Validation (`ICustomValidator<T>` & `[CustomValidator<T>]`)
+
+### Problem
+Regular expressions cannot enforce algorithmic domain invariants such as check digits (Luhn/Mod-97), cross-field prefixes, or dynamic checksum rules.
+
+### Solution
+Implement `ICustomValidator<T>` (`static abstract PrimitiveError Validate(T value)`) and attach `[CustomValidator<TValidator>]`.
+
+### Complete Code
+```csharp
+using System;
 using EricksonLopez.DomainPrimitives;
 using EricksonLopez.DomainPrimitives.Validation;
 
-public sealed class Modulo11Validator : ICustomValidator<string>
+namespace Cookbook.CustomValidation;
+
+public sealed class SkuValidator : ICustomValidator<string>
 {
-    public PrimitiveError Validate(string value)
+    public static PrimitiveError Validate(string value)
     {
-        if (value.Length != 9)
-            return PrimitiveError.Create("LENGTH", "Document must be exactly 9 digits.");
+        if (string.IsNullOrWhiteSpace(value) || !value.StartsWith("PRD-", StringComparison.Ordinal))
+        {
+            return PrimitiveError.Create("SKU_PREFIX", "SKU must start with 'PRD-'.");
+        }
 
-        bool isValid = true; // Algorithmic check
-
-        return isValid
-            ? PrimitiveError.None
-            : PrimitiveError.Create("CHECKSUM", "Check digit is invalid.");
+        return PrimitiveError.None;
     }
 }
 
 [StringPrimitive]
-[CustomValidator<Modulo11Validator>]
-public readonly partial record struct DocumentId;
+[Trim]
+[UpperCase]
+[CustomValidator<SkuValidator>]
+public readonly partial record struct ProductSku;
 ```
 
-### 4. Explanation
-The generated validation pipeline runs built-in constraints first and then invokes `ICustomValidator.Validate()`. If it returns `PrimitiveError.None`, instantiation succeeds.
+### Explanation
+`ICustomValidator<T>.Validate` runs after built-in normalization and constraint guards pass, returning `PrimitiveError.None` for valid values or a structured `PrimitiveError` for failure.
 
-### 5. Best Practices
-- Mark validator classes as `sealed` and stateless to guarantee deterministic and thread-safe execution.
+### Best Practices
+- Never allocate or throw exceptions inside `ICustomValidator<T>.Validate`; return `PrimitiveError.Create(...)` so both `TryCreate` and `Create` share the same rule path cleanly.
 
-### 6. Common Pitfalls
-- Throwing exceptions inside `Validate()` rather than returning a structured `PrimitiveError`.
+### Common Pitfalls
+- Forgetting `static` on `public static PrimitiveError Validate(string value)`, or assuming `Validate` runs before normalization (`INormalizer` and `[UpperCase]` always run first).
 
 ---
 
-## Recipe 8 — String Normalization Pipelines with INormalizer
+## Recipe 9: Zero-Allocation UTF-8 & `Span<char>` Parsing (`ISpanParsable` & `IUtf8SpanParsable`)
 
-### 1. Problem
-Strip inconsistent characters (e.g. hyphens, dots, or whitespace) prior to invariant validation.
+### Problem
+Parsing incoming HTTP headers, network frames, or telemetry lines by allocating intermediate `string` instances increases Gen 0 GC pressure under high throughput.
 
-### 2. Solution
-Implement `INormalizer<T>` and decorate the primitive with `[Normalize<T>]`.
+### Solution
+Invoke `TryParse(ReadOnlySpan<char>, IFormatProvider?, out T)` or `TryParse(ReadOnlySpan<byte>, IFormatProvider?, out T)` directly on generated primitives, and format via `TryFormat`.
 
-### 3. Full Code
-```csharp
-using EricksonLopez.DomainPrimitives;
-
-public sealed class CleanTaxNumberNormalizer : INormalizer<string>
-{
-    public string Normalize(string value) => value.Replace("-", "").Replace(".", "").Trim();
-}
-
-[StringPrimitive]
-[Normalize<CleanTaxNumberNormalizer>]
-[ExactLength(10)]
-public readonly partial record struct TaxNumber;
-```
-
-### 4. Explanation
-The normalizer executes before evaluating validation attributes (`[ExactLength]`), ensuring the verified length applies to the sanitized value.
-
-### 5. Best Practices
-- Ensure `Normalize()` is pure, deterministic, and idempotent.
-
-### 6. Common Pitfalls
-- Attempting validation inside `Normalize()`; normalization transforms values, validation enforces rules.
-
----
-
-## Recipe 9 — Dynamic Construction and Fluent Validation with PrimitiveBuilder
-
-### 1. Problem
-Execute dynamic runtime validation checks in test fixtures or administrative migration tools.
-
-### 2. Solution
-Use `PrimitiveBuilder<TPrimitive, TValue>`.
-
-### 3. Full Code
+### Complete Code
 ```csharp
 using System;
-using EricksonLopez.DomainPrimitives.Advanced;
+using System.Globalization;
+using System.Text;
+using EricksonLopez.DomainPrimitives;
 
-public class DynamicOrderFactory
+namespace Cookbook.ZeroAllocParsing;
+
+[CurrencyCode]
+public readonly partial record struct CurrencyCode;
+
+public static class SpanPipeline
 {
-    public static CustomerEmail CreateCorporateEmail(string rawEmail)
+    public static bool TryEchoUtf8Currency(ReadOnlySpan<byte> utf8Bytes, Span<char> outputBuffer, out int charsWritten)
     {
-        return PrimitiveBuilder<CustomerEmail, string>.For()
-            .WithValue(rawEmail)
-            .Must(e => e.EndsWith("@acme-corp.com"), "DOMAIN", "Email must belong to acme-corp.com")
-            .BuildOrThrow();
+        charsWritten = 0;
+        if (!CurrencyCode.TryParse(utf8Bytes, CultureInfo.InvariantCulture, out var currency))
+        {
+            return false;
+        }
+
+        return currency.TryFormat(outputBuffer, out charsWritten, ReadOnlySpan<char>.Empty, CultureInfo.InvariantCulture);
     }
 }
 ```
 
-### 4. Explanation
-`PrimitiveBuilder` provides a fluent API evaluating chained predicates, returning the valid instance or throwing `DomainPrimitiveValidationException`.
+### Explanation
+Generated primitives implement `IParsable<TSelf>`, `ISpanParsable<TSelf>`, `IUtf8SpanParsable<TSelf>`, `IFormattable`, `ISpanFormattable`, and `IUtf8SpanFormattable`, using stack-allocated or pooled UTF-8 decoding with `ArrayPool<char>.Shared` (`clearArray: true`) when spans exceed stack buffer thresholds.
 
-### 5. Best Practices
-- Use `Build(out var result)` in production paths to avoid throwing exceptions on untrusted inputs.
+### Best Practices
+- Combine `IUtf8SpanParsable<T>` with ASP.NET Core Minimal APIs or `PipeReader` network parsers to eliminate temporary string allocations completely.
 
-### 6. Common Pitfalls
-- Using `PrimitiveBuilder` inside high-throughput loops instead of direct `TryCreate`, as the builder allocates a small heap instance.
+### Common Pitfalls
+- Calling `Parse(span, CultureInfo.InvariantCulture)` on untrusted external bytes when expecting boolean validation; `Parse` throws `FormatException` (`SEC-005` redacted), whereas `TryParse` returns `false`.
 
 ---
 
-## Recipe 10 — Zero-Configuration Persistence in Entity Framework Core
+## Recipe 10: Compile-Time EF Core Conventions (`ConfigureDomainPrimitives`)
 
-### 1. Problem
-Eliminate manual boilerplate when registering dozens of `ValueConverter` configurations in EF Core's `OnModelCreating`.
+### Problem
+Manually registering `HasConversion(...)` and `ValueComparer<T>` for dozens of domain primitives inside `OnModelCreating` is tedious, error-prone, and relies on reflection if automated naively.
 
-### 2. Solution
-Reference `EricksonLopez.DomainPrimitives.EFCore` and invoke `ConfigureDomainPrimitives()` inside `ConfigureConventions`.
+### Solution
+Reference `EricksonLopez.DomainPrimitives.EFCore` (which bundles `EFCore.SourceGenerators`) and call `configurationBuilder.ConfigureDomainPrimitives()` inside `DbContext.ConfigureConventions`.
 
-### 3. Full Code
+### Complete Code
 ```csharp
+using EricksonLopez.DomainPrimitives;
 using EricksonLopez.DomainPrimitives.EFCore.Generated;
 using Microsoft.EntityFrameworkCore;
 
-public class StoreDbContext : DbContext
+namespace Cookbook.EntityFrameworkCore;
+
+[StrongId<Guid>]
+public readonly partial record struct InvoiceId;
+
+[Email(MaxLength = 254)]
+public readonly partial record struct BillingEmail;
+
+public sealed class InvoiceRecord
 {
-    public DbSet<Product> Products => Set<Product>();
+    public InvoiceId Id { get; set; }
+    public BillingEmail Email { get; set; }
+}
+
+public sealed class BillingDbContext : DbContext
+{
+    public DbSet<InvoiceRecord> Invoices => Set<InvoiceRecord>();
+
+    public BillingDbContext(DbContextOptions<BillingDbContext> options) : base(options) { }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // Automatically discovers and maps all ValueConverters, MaxLengths, and precisions
         configurationBuilder.ConfigureDomainPrimitives();
     }
 }
 ```
 
-### 4. Explanation
-The generator produces compile-time sealed value converters for every primitive and registers them in bulk via `configurationBuilder.Properties<T>()`.
+### Explanation
+`EFCoreValueConverterGenerator` discovers all domain primitives in the compilation and emits sealed `{Type}ValueConverter`, `{Type}ValueComparer`, and `DomainPrimitivesEFCoreExtensions.ConfigureDomainPrimitives(this ModelConfigurationBuilder)`, automatically applying column `MaxLength` and decimal `Precision`/`Scale` from primitive attributes.
 
-### 5. Best Practices
-- Call `ConfigureDomainPrimitives()` inside `ConfigureConventions` rather than `OnModelCreating` so conventions apply uniformly across the model.
+### Best Practices
+- Keep `ConfigureDomainPrimitives()` in `ConfigureConventions` rather than per-entity `HasConversion` loops so new primitives are wired automatically at compile time.
 
-### 6. Common Pitfalls
-- Using legacy per-type `[EFCore]` attributes; convention configuration is fully automated at the project level.
+### Common Pitfalls
+- Expecting `ConfigureDomainPrimitives()` to discover primitives from referenced external assemblies without calling their respective generated extension or registering external types explicitly.
 
 ---
 
-## Recipe 11 — Automated TypeHandler Registration in Dapper
+## Recipe 11: Reflection-Free Dapper Persistence (`RegisterAll` & `[GenerateValueObjectHandler]`)
 
-### 1. Problem
-Dapper does not recognize custom structs by default, resulting in conversion errors when mapping SQL query results to domain models.
+### Problem
+Dapper requires explicit `SqlMapper.TypeHandler<T>` registrations for non-primitive structs and boilerplate mapping code when binding or reading composite value objects.
 
-### 2. Solution
-Reference `EricksonLopez.DomainPrimitives.Dapper` and call `DapperDomainPrimitivesRegistration.RegisterAll()` at application startup.
+### Solution
+Reference `EricksonLopez.DomainPrimitives.Dapper` and `Dapper.SourceGenerators`, invoke `DapperDomainPrimitivesRegistration.RegisterAll()` once at startup, and annotate composite structs with `[GenerateValueObjectHandler]`.
 
-### 3. Full Code
+### Complete Code
 ```csharp
+using System;
+using System.Data;
 using Dapper;
+using EricksonLopez.DomainPrimitives;
 using EricksonLopez.DomainPrimitives.Dapper.Generated;
+using EricksonLopez.DomainPrimitives.Validation;
 
-// Call once during application host bootstrapping
-DapperDomainPrimitivesRegistration.RegisterAll();
+namespace Cookbook.DapperPersistence;
 
-// Native query execution with automatic mapping
-var order = await connection.QuerySingleAsync<OrderRecord>(
-    "SELECT Id, CustomerEmail, Amount FROM Orders WHERE Id = @Id",
-    new { Id = orderId.Value });
-```
+[StrongId<Guid>]
+public readonly partial record struct LedgerId;
 
-### 4. Explanation
-`RegisterAll()` registers generated `SqlMapper.TypeHandler<T>` instances for every primitive in the compilation and referenced assemblies. It is idempotent and thread-safe.
-
-### 5. Best Practices
-- Call registration in `Program.cs` before opening SQL connections.
-
-### 6. Common Pitfalls
-- Expecting Dapper to handle `DBNull` into a non-nullable primitive struct; if the SQL column is nullable, declare the C# property as nullable (`CustomerId?`).
-
----
-
-## Recipe 12 — Seamless Model Binding in ASP.NET Core
-
-### 1. Problem
-Allow Minimal APIs and MVC Controllers to bind route and query parameters directly into strongly-typed primitives without manual parsing boilerplate.
-
-### 2. Solution
-Register `AddDomainPrimitivesModelBinding()` in `IServiceCollection`.
-
-### 3. Full Code
-```csharp
-using EricksonLopez.DomainPrimitives.AspNetCore;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-
-var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDomainPrimitivesModelBinding();
-
-var app = builder.Build();
-
-app.MapGet("/invoices/{invoiceId}", (InvoiceNumber invoiceId) =>
+[ValueObject]
+[GenerateValueObjectHandler]
+public readonly partial record struct SettlementLine
 {
-    return Results.Ok(new { Invoice = invoiceId.Value });
-});
+    public required string Description { get; init; }
+    public required string Currency { get; init; }
 
-app.Run();
+    static partial void Validate(ref SettlementLine value, ref PrimitiveError error)
+    {
+        if (string.IsNullOrWhiteSpace(value.Description))
+        {
+            error = PrimitiveError.Create("LINE_DESC", "Description is required.");
+        }
+    }
+}
+
+public static class DapperSetup
+{
+    public static void InitializeAndBind(LedgerId id, SettlementLine line)
+    {
+        DapperDomainPrimitivesRegistration.RegisterAll();
+
+        var parameters = new DynamicParameters();
+        parameters.Add("Id", id);
+        line.AddParameters(parameters, prefix: "Line");
+    }
+}
 ```
 
-### 4. Explanation
-The model binder provider intercepts route and query parameters, binding them via `T.Parse()` or `T.TryCreate()`. If validation fails, ASP.NET Core returns a standard `400 Bad Request`.
+### Explanation
+`DapperTypeHandlerGenerator` emits a sealed `SqlMapper.TypeHandler<T>` per discovered primitive plus `DapperDomainPrimitivesRegistration.RegisterAll()`. `DapperValueObjectGenerator` emits `{Type}DapperExtensions.AddParameters(...)` and `Parse{Type}(IDataRecord)` (plus `ParseValueObject` when exactly one `[ValueObject]` exists).
 
-### 5. Best Practices
-- Combine with Minimal APIs to expose clean, strongly-typed endpoint signatures.
+### Best Practices
+- Call `DapperDomainPrimitivesRegistration.RegisterAll()` once in application startup / module initialization; the generated implementation is thread-safe and idempotent.
+- Subclass `DomainPrimitiveTypeHandler<TPrimitive, TValue>` directly only when mapping primitives defined in a third-party assembly where source generation did not run.
 
-### 6. Common Pitfalls
-- Forgetting to invoke `AddDomainPrimitivesModelBinding()`, causing ASP.NET Core to attempt complex model binding on the struct.
+### Common Pitfalls
+- Returning `DBNull` into a non-nullable domain primitive column — `DomainPrimitiveTypeHandler<TPrimitive, TValue>` throws `DomainPrimitiveValidationException` and generated handlers throw `DataException` on unexpected `DBNull`.
 
 ---
 
-## Recipe 13 — Accurate Schema Generation in Swagger / OpenAPI
+## Recipe 12: ASP.NET Core Model Binding, `IsDefault` Guard Filter & `:guid` Route Fix
 
-### 1. Problem
-Swagger generates complex nested object schemas with a `Value` property for domain primitives, whereas they serialize to JSON as simple scalar values.
+### Problem
+Invalid route parameters on `/:guid` routes return `404 Not Found` instead of `400 Bad Request`, and omitted non-nullable `readonly record struct` primitives on JSON DTOs default silently to `default(T)` (`IsDefault == true`).
 
-### 2. Solution
-Register `DomainPrimitivesSchemaFilter` in the SwaggerGen options.
+### Solution
+Wire `AddDomainPrimitivesModelBinding()` (plus `AddGeneratedDomainPrimitivesModelBinding()` when using `AspNetCore.SourceGenerators`) to install `DomainPrimitiveFallbackModelBinderProvider`, `DefaultDomainPrimitiveActionFilter`, and `RemoveGuidRouteConstraintConvention`.
 
-### 3. Full Code
+### Complete Code
 ```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.AspNetCore;
+using EricksonLopez.DomainPrimitives.AspNetCore.Generated;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Cookbook.AspNetCoreSetup;
+
+[StrongId<Guid>]
+public readonly partial record struct AccountId;
+
+public static class ApiRegistration
+{
+    public static void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddControllers()
+            .AddDomainPrimitivesModelBinding();
+
+        services.AddGeneratedDomainPrimitivesModelBinding();
+    }
+}
+```
+
+### Explanation
+`AddDomainPrimitivesModelBinding()` configures `MvcOptions` with `RemoveGuidRouteConstraints()` (converting malformed route GUIDs into `400 Bad Request` model state failures), registers `DefaultDomainPrimitiveActionFilter` (`Order = -2100`) to reject any non-nullable argument where `IsDefault == true`, and installs model binders.
+
+### Best Practices
+- Attach `[DefaultDomainPrimitiveActionFilter]` / `DefaultDomainPrimitiveActionFilter` to Minimal API route groups via `.AddEndpointFilter<DefaultDomainPrimitiveActionFilter>()` as well as MVC controllers.
+
+### Common Pitfalls
+- Defining two sibling controller routes `{id:guid}` and `{id}` that differ only by `:guid`; `RemoveGuidRouteConstraintConvention` safely skips stripping `:guid` when removal would cause route ambiguity.
+
+---
+
+## Recipe 13: Native AOT JSON Serialization (`JsonSerializerContext`) & OpenAPI Schemas
+
+### Problem
+Reflection-based `System.Text.Json` serialization breaks under `<PublishAot>true</PublishAot>`, and Swagger/OpenAPI generators treat value-type primitive structs as complex `{ "value": ... }` objects instead of scalar schemas.
+
+### Solution
+Register generated primitives inside a `[JsonSerializable]` `JsonSerializerContext`, and attach `DomainPrimitivesSchemaFilter` (Swashbuckle) or `DomainPrimitivesOpenApiSchemaTransformer` (`Microsoft.AspNetCore.OpenApi`).
+
+### Complete Code
+```csharp
+using System;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using EricksonLopez.DomainPrimitives;
 using EricksonLopez.DomainPrimitives.OpenApi.Generated;
 using Microsoft.Extensions.DependencyInjection;
 
-builder.Services.AddSwaggerGen(options =>
+namespace Cookbook.AotAndOpenApi;
+
+[StrongId<Guid>]
+public readonly partial record struct TenantId;
+
+[Email(MaxLength = 254)]
+public readonly partial record struct TenantEmail;
+
+public sealed record CreateTenantRequest(TenantId Id, TenantEmail Email);
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(CreateTenantRequest))]
+[JsonSerializable(typeof(TenantId))]
+[JsonSerializable(typeof(TenantEmail))]
+public partial class AppJsonContext : JsonSerializerContext;
+
+public static class AotOpenApiDemo
 {
-    options.SchemaFilter<DomainPrimitivesSchemaFilter>();
-});
-```
+    public static string SerializeRequest(CreateTenantRequest request)
+        => JsonSerializer.Serialize(request, AppJsonContext.Default.CreateTenantRequest);
 
-### 4. Explanation
-The generated `ISchemaFilter` rewrites OpenAPI schemas for primitives to their underlying scalar representation (`string`, `number`, `format: uuid`).
-
-### 5. Best Practices
-- Combine with Smart Enums so Swagger enumerates valid enum options in documentation.
-
-### 6. Common Pitfalls
-- Adding conflicting custom schema filters that overwrite the generated scalar schema.
-
----
-
-## Recipe 14 — Legacy Migration and Serialization with Newtonsoft.Json
-
-### 1. Problem
-Integrate domain primitives into legacy projects requiring `Newtonsoft.Json` (Json.NET).
-
-### 2. Solution
-Use the `AddDomainPrimitives()` extension method.
-
-### 3. Full Code
-```csharp
-using EricksonLopez.DomainPrimitives.NewtonsoftJson;
-using Newtonsoft.Json;
-
-var settings = new JsonSerializerSettings()
-    .AddDomainPrimitives();
-
-string json = JsonConvert.SerializeObject(new OrderDto(OrderId.New()), settings);
-OrderDto? order = JsonConvert.DeserializeObject<OrderDto>(json, settings);
-```
-
-### 4. Explanation
-The package registers `DomainPrimitiveUniversalNewtonsoftJsonConverter`, serializing and deserializing domain primitives transparently.
-
-### 5. Best Practices
-- Configure the resolver once via `JsonConvert.DefaultSettings`.
-
-### 6. Common Pitfalls
-- Expecting NativeAOT compatibility with `Newtonsoft.Json`; Newtonsoft relies on runtime reflection. For NativeAOT, use `System.Text.Json` (per ADR-026).
-
----
-
-## Recipe 15 — Deterministic Unit Testing and Reusable Scenarios
-
-### 1. Problem
-Avoid duplicating valid and invalid test input sets across multiple unit test projects.
-
-### 2. Solution
-Use `DomainPrimitiveFakeFactory` and `DomainPrimitiveScenarios`.
-
-### 3. Full Code
-```csharp
-using EricksonLopez.DomainPrimitives.Testing;
-using Xunit;
-
-public class CustomerPrimitiveTests
-{
-    [Theory]
-    [MemberData(nameof(DomainPrimitiveScenarios.ValidEmailInputs), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void ValidEmails_ShouldPassValidation(string rawEmail)
+    public static void ConfigureSwagger(IServiceCollection services)
     {
-        Assert.True(CustomerEmail.TryCreate(rawEmail, out var email, out _));
-        Assert.NotNull(email.Value);
-    }
-
-    [Fact]
-    public void TestBuilder_AssertFailure()
-    {
-        var ex = DomainPrimitiveTestBuilder.AssertCreationFails<CustomerEmail, string>("bad-email");
-        Assert.Equal("FORMAT", ex.Error.Code);
-    }
-}
-```
-
-### 4. Explanation
-`DomainPrimitiveFakeFactory` provides static, deterministic collections of test inputs for strings, numbers, dates, and semantic shortcuts.
-
-### 5. Best Practices
-- Use `[MemberData]` with `DomainPrimitiveScenarios` for boundary test coverage in parameterized test theories.
-
-### 6. Common Pitfalls
-- Relying on non-deterministic random data generators (e.g. Bogus) in invariant unit tests, causing sporadic and irreproducible test failures.
-
----
-
-## Recipe 16 — Observability, Diagnostics, and OpenTelemetry Metrics
-
-### 1. Problem
-Monitor creation throughput and validation failure rates in production to detect security anomalies or client integration defects.
-
-### 2. Solution
-Subscribe to `DomainPrimitiveEventSource` or export metrics via `DomainPrimitivesMetrics`.
-
-### 3. Full Code
-```csharp
-using System;
-using EricksonLopez.DomainPrimitives.Diagnostics;
-
-// 1. Subscribe to validation failures without DI coupling
-DomainPrimitiveEventSource.OnValidationFailed += (sender, args) =>
-{
-    Console.WriteLine($"[ALERT] Validation failed for {args.PrimitiveName}: [{args.ErrorType}] {args.ErrorMessage}");
-};
-
-// 2. Record creation telemetry
-DomainPrimitivesMetrics.RecordCreation("CustomerEmail");
-```
-
-### 4. Explanation
-DomainPrimitives includes an OpenTelemetry `Meter` (`EricksonLopez.DomainPrimitives`) and a `DiagnosticSource` that emit success and failure events with zero performance overhead when no subscribers are attached.
-
-### 5. Best Practices
-- Add `EricksonLopez.DomainPrimitives` to the listened meters in `AddOpenTelemetry().WithMetrics(...)`.
-
-### 6. Common Pitfalls
-- Throwing exceptions inside the `OnValidationFailed` callback, which disrupts core application execution.
-
----
-
-## Recipe 17 — Integration with Railway-Oriented Programming (Result Pattern)
-
-### 1. Problem
-Model functional pipelines without throwing control-flow exceptions when primitive creation fails at application boundaries.
-
-### 2. Solution
-Integrate `TryCreate` with a `Result<T>` pattern.
-
-### 3. Full Code
-```csharp
-using EricksonLopez.DomainPrimitives;
-using EricksonLopez.Result;
-
-public class CustomerService
-{
-    public Result<CustomerEmail> ParseEmail(string raw)
-    {
-        return CustomerEmail.TryCreate(raw, out var email, out var error)
-            ? Result<CustomerEmail>.Success(email)
-            : Result<CustomerEmail>.Failure(Error.Validation(error.Code ?? "VALIDATION", error.Message ?? "Invalid email"));
-    }
-}
-```
-
-### 4. Explanation
-`TryCreate` returns a boolean and outputs a stack-allocated `PrimitiveError`, making it the ideal building block for monadic `Bind` and `Map` operations without heap allocations.
-
-### 5. Best Practices
-- Map `PrimitiveError.Code` directly into your application's structured error taxonomy.
-
-### 6. Common Pitfalls
-- Wrapping calls to `Create()` in `try/catch` blocks to construct a `Result`; always use `TryCreate`.
-
----
-
-## Recipe 18 — Concurrent Background Processing with Channels
-
-### 1. Problem
-Process high-volume asynchronous message queues and guarantee that malformed or corrupted messages never compromise domain state.
-
-### 2. Solution
-Reconstruct and validate primitives using `TryCreate` at the consumer boundary of `Channel<T>`.
-
-### 3. Full Code
-```csharp
-using System;
-using System.Threading;
-using System.Threading.Channels;
-using System.Threading.Tasks;
-using EricksonLopez.DomainPrimitives;
-
-public record OrderQueueMessage(string OrderId, string Email, decimal Amount);
-
-public class OrderQueueProcessor
-{
-    public async Task ProcessQueueAsync(ChannelReader<OrderQueueMessage> reader, CancellationToken ct)
-    {
-        await foreach (var msg in reader.ReadAllAsync(ct))
+        services.AddSwaggerGen(options =>
         {
-            if (!OrderId.TryCreate(Guid.Parse(msg.OrderId), out var orderId, out var idError))
-            {
-                // Handle corrupted payload / Dead-letter
-                continue;
-            }
+            options.SchemaFilter<DomainPrimitivesSchemaFilter>();
+        });
+    }
+}
+```
 
-            if (!CustomerEmail.TryCreate(msg.Email, out var email, out var emailError))
-            {
-                continue;
-            }
+### Explanation
+Each generated primitive includes a nested sealed `JsonConverter<T>` registered via `[JsonConverter(typeof(...))]`, so `AppJsonContext` emits 100% reflection-free serialization code for Native AOT. `DomainPrimitivesSchemaFilter` maps `TenantId` to `string` (`format: uuid`) and `TenantEmail` to `string` (`format: email`, `maxLength: 254`).
 
-            // Safe domain execution
-            Console.WriteLine($"Processing order {orderId.Value} for {email.Value}");
+### Best Practices
+- Call `DomainPrimitivesJsonRegistration.RegisterAll(options)` if serializing convention-discovered external ID types that use `Dapper.SourceGenerators` STJ support.
+
+### Common Pitfalls
+- Calling `JsonSerializer.Serialize(request)` without passing `AppJsonContext.Default.CreateTenantRequest` (or configuring `TypeInfoResolver`) fails under `<PublishAot>true</PublishAot>`.
+
+---
+
+## Recipe 14: Deterministic Temporal Logic (`TimeProvider`) & Persistence Hydration (`Reconstitute`)
+
+### Problem
+Unit testing `[BirthDate]`, `[ExpirationDate]`, or `[DatePrimitive(PastOnly = true)]` against `DateTimeOffset.UtcNow` causes flaky tests, while loading historical expired records from persistence fails if routed through wall-clock validation.
+
+### Solution
+Inject `TimeProvider` into `Create(value, timeProvider)` / `TryCreate(value, timeProvider, out result, out error)` for domain boundaries, and call `Reconstitute(value)` when hydrating trusted persistence rows.
+
+### Complete Code
+```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+
+namespace Cookbook.Temporal;
+
+[DatePrimitive(Kind = DatePrimitiveKind.DateOnly, PastOnly = true)]
+public readonly partial record struct HistoricalAuditDate;
+
+[ExpirationDate]
+public readonly partial record struct ContractExpirationDate;
+
+public sealed class FixedTimeProvider(DateTimeOffset fixedUtcNow) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => fixedUtcNow;
+}
+
+public static class TemporalUsage
+{
+    public static (HistoricalAuditDate Past, ContractExpirationDate LegacyExpired) RunWithFakeClock()
+    {
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 0, 0, 0, TimeSpan.Zero));
+        var auditDate = HistoricalAuditDate.Create(new DateOnly(2026, 6, 10), clock);
+
+        // Historical row from 2020 would fail wall-clock ExpirationDate.Create, so hydrate with Reconstitute:
+        var legacyExpired = ContractExpirationDate.Reconstitute(new DateOnly(2020, 12, 31));
+        return (auditDate, legacyExpired);
+    }
+}
+```
+
+### Explanation
+`DatePrimitiveGenerator` emits `TimeProvider`-aware overloads whenever a primitive enables `PastOnly`, `FutureOnly`, `[BirthDate]`, or `[ExpirationDate]`. `Reconstitute(T)` bypasses relative wall-clock checks while keeping structural type safety (`IsDefault == false`).
+
+### Best Practices
+- Never call `Reconstitute` on untrusted HTTP or external message inputs; reserve it strictly for trusted database/snapshot hydration.
+
+### Common Pitfalls
+- Passing `DateTime` with `DateTimeKind.Unspecified` expecting local time semantics — `[DatePrimitive(Kind = DatePrimitiveKind.DateTime)]` treats `Unspecified` as UTC (`SpecifyKind(..., DateTimeKind.Utc)`).
+
+---
+
+## Recipe 15: Deterministic Amortization Schedules (`AmortizationScheduleCalculator`)
+
+### Problem
+Splitting SaaS subscriptions, prepaid expenses, or loan principals across months or partial day boundaries frequently accumulates rounding drift where the sum of period slices differs from the original principal by several cents.
+
+### Solution
+Use `AmortizationScheduleCalculator.TryCalculate`, `TryCalculateLinear`, or `TryCalculateProportional` from `EricksonLopez.DomainPrimitives.Financial`, which guarantee exact penny reconciliation on the final slice.
+
+### Complete Code
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using EricksonLopez.DomainPrimitives.Financial;
+using EricksonLopez.DomainPrimitives.Validation;
+
+namespace Cookbook.FinancialSchedules;
+
+public static class ScheduleService
+{
+    public static IReadOnlyList<AmortizationSlice> BuildQuarterlyAccrual(decimal principal, DateOnly start, DateOnly end)
+    {
+        if (!AmortizationScheduleCalculator.TryCalculate(
+                principal,
+                start,
+                end,
+                AmortizationMode.Proportional,
+                out IReadOnlyList<AmortizationSlice> slices,
+                out PrimitiveError error,
+                decimals: 2))
+        {
+            throw new InvalidOperationException($"Schedule rejected [{error.Code}]: {error.Message}");
+        }
+
+        decimal reconciledTotal = slices.Sum(static s => s.Amount);
+        Console.WriteLine($"Slices={slices.Count}, Principal={principal}, Reconciled={reconciledTotal}");
+        return slices;
+    }
+}
+```
+
+### Explanation
+Both `AmortizationMode.Linear` (equal periods) and `AmortizationMode.Proportional` (exact day-count ratio per calendar month) compute rounded `AmortizationSlice` records (`PeriodNumber`, `Amount`, `AccumulatedAmount`, `RemainingAmount`) and assign any rounding residual to the final period so `RemainingAmount == 0m`.
+
+### Best Practices
+- Validate user-entered principals using `TryCalculate*` before committing ledger entries so invalid bounds (`principal <= 0`, `months > 1200`, `endDate <= startDate`) return structured `PrimitiveError` codes without exceptions.
+
+### Common Pitfalls
+- Computing `principal / months` manually across billing cycles instead of relying on `AmortizationScheduleCalculator` final-period reconciliation.
+
+---
+
+## Recipe 16: Production Telemetry & Zero-Cost Validation Diagnostics (`DomainPrimitivesMetrics`)
+
+### Problem
+Monitoring validation rejection spikes (e.g., broken client integrations sending invalid emails or IDs) without injecting `ILogger` into lightweight `readonly record struct` methods requires decoupled, zero-allocation instrumentation.
+
+### Solution
+Invoke `DomainPrimitivesMetrics.TryCreateWithTelemetry<TPrimitive, TValue>` or `CreateWithTelemetry<TPrimitive, TValue>`, observe OpenTelemetry counters on `DomainPrimitivesDiagnostics.Meter`, and subscribe to `DomainPrimitiveEventSource.OnValidationFailed` when lightweight callbacks are needed.
+
+### Complete Code
+```csharp
+using System;
+using System.Diagnostics;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Diagnostics;
+using EricksonLopez.DomainPrimitives.Validation;
+
+namespace Cookbook.Observability;
+
+[Email]
+public readonly partial record struct CustomerContact;
+
+public static class TelemetryRunner
+{
+    public static void ExecuteWithObservability(string rawEmail)
+    {
+        using var listener = new ActivityListener();
+        EventHandler<ValidationFailureEventArgs> handler = (_, args) =>
+            Console.WriteLine($"Event: {args.PrimitiveName} -> {args.ErrorType}: {args.ErrorMessage}");
+
+        DomainPrimitiveEventSource.OnValidationFailed += handler;
+        try
+        {
+            DomainPrimitivesMetrics.IsEnabled = true;
+            bool ok = DomainPrimitivesMetrics.TryCreateWithTelemetry<CustomerContact, string>(
+                rawEmail,
+                out var email,
+                out PrimitiveError error);
+
+            Console.WriteLine($"MetricsEnabled={DomainPrimitivesMetrics.IsEnabled}, Success={ok}, Email={email}, Error={error.Code}");
+        }
+        finally
+        {
+            DomainPrimitiveEventSource.ClearSubscribers();
         }
     }
 }
 ```
 
-### 4. Explanation
-Re-validating with `TryCreate` at the point of worker ingestion protects the domain core regardless of the message origin or transport mechanism.
+### Explanation
+`DomainPrimitivesMetrics` emits OpenTelemetry `Counter<long>` instruments (`domain_primitive.creation`, `domain_primitive.validation.success`, `domain_primitive.validation.failure`) under `DomainPrimitivesMetrics.MeterName`, while `DomainPrimitivesDiagnostics` forwards payloads to subscribed `DiagnosticListener` consumers only when enabled.
 
-### 5. Best Practices
-- Forward invalid messages to a Dead-Letter Queue along with their structured error code for auditing.
+### Best Practices
+- Call `DomainPrimitiveEventSource.ClearSubscribers()` in test teardown and host shutdown hooks to prevent static delegate memory retention leaks.
 
-### 6. Common Pitfalls
-- Assuming queued messages are already valid; domain invariants must be re-asserted when crossing process boundaries.
+### Common Pitfalls
+- Forgetting to unsubscribe handlers attached to `DomainPrimitiveEventSource.OnValidationFailed` in long-running processes or test fixtures.
+
+---
+
+## Recipe 17: Fluent Testing, Dirty-Data Reconstruction & Snapshot Verification (`Testing`)
+
+### Problem
+Unit tests verifying domain primitive boundaries often duplicate try-catch assertions, hand-craft invalid test strings, and fail to simulate corrupted legacy database values.
+
+### Solution
+Use `EricksonLopez.DomainPrimitives.Testing` (`DomainPrimitiveTestBuilder`, `DomainPrimitiveAssertionsExtensions`, `DomainPrimitiveFakeFactory`, `DomainPrimitiveScenarios`, and `DomainPrimitiveVerifyExtensions.Initialize()`).
+
+### Complete Code
+```csharp
+using System;
+using System.Linq;
+using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Testing;
+
+namespace Cookbook.TestingHelpers;
+
+[Email]
+public readonly partial record struct UserEmail;
+
+public static class TestingExamples
+{
+    public static void VerifyDomainPrimitiveContracts()
+    {
+        DomainPrimitiveVerifyExtensions.Initialize();
+
+        var built = DomainPrimitiveTestBuilder
+            .For<UserEmail, string>()
+            .WithValue("  Alice@Example.com  ")
+            .Must(static raw => raw.Contains("@example.com", StringComparison.OrdinalIgnoreCase), "DOMAIN_REQ", "Must use example.com.")
+            .BuildOrThrow();
+
+        ((object)built).Should().HavePrimitiveValue<UserEmail, string>("alice@example.com");
+
+        // Assert creation failures cleanly using AwesomeAssertions helpers
+        DomainPrimitiveAssertionsExtensions.ShouldFailCreationWith<UserEmail, string>("invalid-email", "FORMAT");
+
+        // Test helper datasets for xUnit [Theory]
+        int validCount = DomainPrimitiveFakeFactory.Strings.ValidEmails.Count;
+        int scenarioCount = Enumerable.Count(DomainPrimitiveScenarios.ValidEmailInputs);
+        Console.WriteLine($"Built-in valid email samples={validCount}, Scenarios={scenarioCount}");
+    }
+}
+```
+
+### Explanation
+`DomainPrimitiveTestBuilder.For<TPrimitive, TValue>` chains `WithValue`, custom predicate `Must(...)`, and `BuildOrThrow` / `Build`, while `CreateUnvalidated<TPrimitive, TValue>` constructs instances for legacy dirty-data testing without running production validators.
+
+### Best Practices
+- Never reference `EricksonLopez.DomainPrimitives.Testing` in production application assemblies; restrict it to `tests/` projects.
+- Call `DomainPrimitiveVerifyExtensions.Initialize()` once in a `[ModuleInitializer]` when using Verify snapshot tests.
+
+### Common Pitfalls
+- Using `CreateUnvalidated<TPrimitive, TValue>` in production hydration paths — `CreateUnvalidated` uses test-oriented unvalidated boxing/rehydration and is intended strictly for test harnesses.
+
+---
+
+## Recipe 18: Migrating Legacy `Newtonsoft.Json` Hosts (`NewtonsoftJson`)
+
+### Problem
+Existing .NET services still dependent on `Newtonsoft.Json` cannot migrate overnight to `System.Text.Json`, yet still require strong domain primitive serialization and null-safety invariants.
+
+### Solution
+Reference `EricksonLopez.DomainPrimitives.NewtonsoftJson` and register `settings.AddDomainPrimitives()` or `DomainPrimitivesContractResolver`.
+
+### Complete Code
+```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.NewtonsoftJson;
+using Newtonsoft.Json;
+
+namespace Cookbook.LegacyJson;
+
+[StrongId<Guid>]
+public readonly partial record struct LegacyOrderId;
+
+public static class NewtonsoftBridge
+{
+    public static LegacyOrderId RoundTrip(LegacyOrderId id)
+    {
+        var settings = new JsonSerializerSettings().AddDomainPrimitives();
+        settings.ContractResolver = new DomainPrimitivesContractResolver();
+
+        string json = JsonConvert.SerializeObject(id, settings);
+        return JsonConvert.DeserializeObject<LegacyOrderId>(json, settings);
+    }
+}
+```
+
+### Explanation
+`AddDomainPrimitives()` registers `DomainPrimitiveUniversalNewtonsoftJsonConverter`, which serializes primitives as scalar tokens and rejects `null` tokens for non-nullable value-type primitives by throwing `JsonSerializationException`.
+
+### Best Practices
+- Treat `EricksonLopez.DomainPrimitives.NewtonsoftJson` strictly as a migration bridge; methods are annotated `[RequiresDynamicCode]` and are intentionally incompatible with Native AOT (`<PublishAot>true</PublishAot>`).
+
+### Common Pitfalls
+- Enabling `<PublishAot>true</PublishAot>` in an assembly using `AddDomainPrimitives()` from `NewtonsoftJson` — migrate to `System.Text.Json` `JsonSerializerContext` (Recipe 13) for AOT deployment.

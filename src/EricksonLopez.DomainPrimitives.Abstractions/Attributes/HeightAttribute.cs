@@ -13,9 +13,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class HeightAttribute : Attribute
 {
-    /// <summary>Gets the minimum allowed height in cm. Default: 0.</summary>
-    public double Min { get; init; } = 0;
+    /// <summary>Gets or sets the minimum allowed height in centimeters.</summary>
+    /// <value>The inclusive lower bound in centimeters. The default value is <c>0</c>.</value>
+    public double Min { get; set; }
 
-    /// <summary>Gets the maximum allowed height in cm. Default: 300.</summary>
-    public double Max { get; init; } = 300;
+    /// <summary>Gets or sets the maximum allowed height in centimeters.</summary>
+    /// <value>The inclusive upper bound in centimeters. The default value is <c>300</c>.</value>
+    public double Max { get; set; } = 300;
 }

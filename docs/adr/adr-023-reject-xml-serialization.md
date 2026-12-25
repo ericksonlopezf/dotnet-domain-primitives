@@ -1,10 +1,5 @@
-## Status
-Rejected
+# adr-023: Reject XML Serialization Support
 
-## Date
-2026-08-10
-
-﻿# adr-023: Reject XML Serialization Support
 
 **Date:** 2026-08-10
 **Status:** Accepted

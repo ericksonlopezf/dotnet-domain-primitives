@@ -54,11 +54,11 @@ public class AnalyzersInternalUnitTests
             DiagnosticDescriptors.DP0009_MissingValidation);
 
         MissingValidationAnalyzer.ValidationAttributeNames.Should().Equal(
-            "MinLengthAttribute", "MaxLengthAttribute", "LengthAttribute", 
+            "MinLengthAttribute", "MaxLengthAttribute", "LengthAttribute", "ExactLengthAttribute",
             "RegexAttribute", "RangeAttribute", "PrimitiveRangeAttribute", "NotEmptyAttribute", "CustomValidatorAttribute");
 
         MissingValidationAnalyzer.StringIdConstraintAttributeNames.Should().Equal(
-            "MinLengthAttribute", "MaxLengthAttribute", "LengthAttribute", "RegexAttribute");
+            "MinLengthAttribute", "MaxLengthAttribute", "LengthAttribute", "ExactLengthAttribute", "RegexAttribute", "CustomValidatorAttribute");
 
         MissingValidationAnalyzer.DomainShortcutAttributeNames.Should().Contain(new[]
         {
@@ -97,7 +97,7 @@ public class AnalyzersInternalUnitTests
 
         PublicConstructorBypassAnalyzer.DomainPrimitiveAttributeNames.Should().Equal(
             "StrongIdAttribute", "StringPrimitiveAttribute", "NumericPrimitiveAttribute",
-            "DatePrimitiveAttribute", "SmartEnumAttribute",
+            "DatePrimitiveAttribute", "SmartEnumAttribute", "ValueObjectAttribute",
             "EmailAttribute", "PhoneAttribute", "UrlAttribute", "SlugAttribute",
             "CountryCodeAttribute", "LanguageCodeAttribute", "CurrencyCodeAttribute",
             "UsernameAttribute", "PasswordHashAttribute", "HexColorAttribute",
@@ -155,7 +155,8 @@ public class AnalyzersInternalUnitTests
             "SmartEnum", "SmartEnumAttribute");
 
         ApiReviewAnalyzer.ValidFactoryNames.Should().BeEquivalentTo(
-            "Create", "TryCreate", "Parse", "TryParse");
+            "Create", "TryCreate", "Parse", "TryParse",
+            "Reconstitute", "FromValue", "TryFromValue", "FromName", "TryFromName");
     }
 
     [Fact]

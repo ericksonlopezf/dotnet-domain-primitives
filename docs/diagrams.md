@@ -1,241 +1,110 @@
-# Architecture and Flow Diagrams
+# Architecture & Sequence Diagrams — `EricksonLopez.DomainPrimitives`
 
-> All diagrams reflect the actual architecture discovered in the `EricksonLopez.DomainPrimitives` repository (Fase 0–1 inventory). No hypothetical patterns are depicted.
-
----
-
-## 1. General Architecture (Package Ecosystem)
-
-```mermaid
-graph TD
-    subgraph Core ["Core Library"]
-        Abstractions["EricksonLopez.DomainPrimitives.Abstractions\n(Interfaces, PrimitiveError, PrimitiveBuilder,\nPrimitiveCollectionExtensions, Attributes)"]
-        Core["EricksonLopez.DomainPrimitives\n(Validation pipeline, Normalizers,\nShortcut Attributes, DomainPrimitivesDefaults)"]
-        Gen["EricksonLopez.DomainPrimitives.Generators\n(Roslyn Source Generator → emits partial structs)"]
-        Anl["EricksonLopez.DomainPrimitives.Analyzers\n(DP0001-DP0018 diagnostics, IDE enforcement)"]
-    end
-
-    subgraph Infra ["Infrastructure Packages"]
-        AspNet["AspNetCore\n(DomainPrimitiveModelBinder,\nAddDomainPrimitivesModelBinding)"]
-        EFCore["EFCore\n(ValueConverter auto-registration\nvia ConfigureDomainPrimitives)"]
-        Dapper["Dapper\n(TypeHandler auto-registration\nvia DapperDomainPrimitivesRegistration.RegisterAll)"]
-        OpenApi["OpenApi\n(Schema filters for Swagger)"]
-        Newtonsoft["NewtonsoftJson\n(AddDomainPrimitives overloads)"]
-    end
-
-    subgraph Test ["Testing Package"]
-        Testing["EricksonLopez.DomainPrimitives.Testing\n(FakeFactory, TestBuilder, Scenarios,\nAssertionsExtensions, VerifyExtensions)"]
-    end
-
-    Core --> Abstractions
-    Gen ==>|"compile-time\ncode generation"| Core
-    Anl ==>|"IDE diagnostics"| Core
-
-    AspNet --> Core
-    EFCore --> Core
-    Dapper --> Core
-    OpenApi --> Core
-    Newtonsoft --> Core
-    Testing --> Core
-```
+This catalog provides focused Mermaid 12 diagrams illustrating package layering, compile-time Roslyn generation, validation pipelines, persistence mapping, and observability in **EricksonLopez.DomainPrimitives**.
 
 ---
 
-## 2. Main Application Flow
-
-```mermaid
-flowchart TD
-    Client((HTTP Client))
-
-    subgraph Presentation ["Presentation Layer"]
-        Json["System.Text.Json Converter\n(auto-serializes via TryCreate)"]
-        Newtonsoft["Newtonsoft.Json ContractResolver\n(AddDomainPrimitives overloads)"]
-        Swagger["OpenApi Schema Filters\n(generates accurate schemas)"]
-        AspNet["ASP.NET Core Model Binder\n(AddDomainPrimitivesModelBinding)"]
-    end
-
-    subgraph Domain ["Domain Layer"]
-        Prim["Domain Primitives\nCreate() / TryCreate() / Parse()"]
-        Validator["Normalizer → Built-in Validator → ICustomValidator\n(sequential pipeline)"]
-    end
-
-    subgraph Persistence ["Persistence Layer"]
-        EF["EF Core ValueConverter\n(ConfigureDomainPrimitives)"]
-        Dapper["Dapper TypeHandler\n(RegisterAll)"]
-        DB[(Database)]
-    end
-
-    subgraph BG ["Background Processing"]
-        Channel["Channel&lt;T&gt;\n(producer / consumer)"]
-        Worker["Worker\nTryCreate at boundary\nrejects invalid messages"]
-    end
-
-    Client -->|"JSON body"| Json
-    Client -->|"Route / Query"| AspNet
-    Client -->|"API Docs"| Swagger
-    Json --> Prim
-    AspNet --> Prim
-    Prim --> Validator
-    Validator -->|"Valid → struct created"| EF
-    Validator -->|"Valid → struct created"| Dapper
-    EF --> DB
-    Dapper --> DB
-    Prim --> Channel
-    Channel --> Worker
-```
-
----
-
-## 3. Primitive Creation Pipeline (Sequence)
-
-```mermaid
-sequenceDiagram
-    participant C as Caller
-    participant P as Primitive (partial record struct)
-    participant N as INormalizer&lt;T&gt; (optional)
-    participant V as Built-in Validators
-    participant CV as ICustomValidator&lt;T&gt; (optional)
-
-    C->>P: TryCreate(rawValue)
-    alt Has INormalizer
-        P->>N: Normalize(rawValue)
-        N-->>P: normalizedValue
-    end
-    P->>V: Apply [Trim]/[LowerCase]/[MaxLength]/[Regex]/[PrimitiveRange]...
-    alt Built-in validation fails
-        V-->>P: PrimitiveError (CODE, message)
-        P-->>C: returns false + error
-    end
-    alt Has ICustomValidator
-        P->>CV: Validate(normalizedValue)
-        alt Custom validation fails
-            CV-->>P: PrimitiveError
-            P-->>C: returns false + error
-        end
-    end
-    P-->>C: returns true + readonly record struct
-```
-
----
-
-## 4. Primitive Lifecycle States
-
-```mermaid
-stateDiagram-v2
-    [*] --> RawInput: Caller passes raw value
-
-    RawInput --> Normalizing: Has INormalizer / [Trim] / [LowerCase]
-    RawInput --> Validating: No normalizer
-
-    Normalizing --> Validating: normalized value
-
-    Validating --> Invalid: Built-in rule fails\n(LENGTH / FORMAT / RANGE / EMPTY)
-    Validating --> CustomValidating: Built-in passes
-
-    CustomValidating --> Invalid: ICustomValidator fails
-    CustomValidating --> Valid: All rules pass
-
-    Invalid --> [*]: PrimitiveError returned\nor DomainPrimitiveValidationException thrown
-
-    Valid --> Instantiated: readonly record struct allocated (stack)
-    Instantiated --> Serialized: System.Text.Json / Newtonsoft.Json
-    Instantiated --> Persisted: EF Core / Dapper
-    Instantiated --> Queued: Channel&lt;T&gt; / background processing
-    Instantiated --> [*]: Zero GC — struct lives on stack
-```
-
----
-
-## 5. PrimitiveBuilder Fluent Pipeline
+## 1. End-to-End Developer & Compile-Time Workflow
 
 ```mermaid
 flowchart LR
-    A["PrimitiveBuilder&lt;T,V&gt;.For()"] --> B["WithValue(rawValue)"]
-    B --> C["Must(predicate1, code1, msg1)\n(optional, repeatable)"]
-    C --> D["Must(predicate2, code2, msg2)\n(optional)"]
-    D --> E{Build path}
-    E -->|"BuildOrThrow()"| F["DomainPrimitiveValidationException\nor TPrimitive"]
-    E -->|"Build(out result)"| G["returns bool\nresult set on success"]
-    E -->|"BuildResult()"| H["returns object (boxed)"]
+    Dev["Developer writes partial struct with [Email], [StrongId], [SmartEnum]"]
+    Roslyn["C# Compiler & 6 Roslyn Components (netstandard2.0)"]
+    Ana["Analyzers enforce DP0001-DP0018 rules"]
+    Gen["Generators emit .g.cs (Create, TryCreate, STJ, Dapper, EF Core, MVC, OpenAPI)"]
+    Bin["Zero-Reflection Native AOT Binary (net10.0)"]
+
+    Dev --> Roslyn
+    Roslyn --> Ana
+    Roslyn --> Gen
+    Ana -->|"Compile Error on violation"| Dev
+    Gen --> Bin
 ```
 
 ---
 
-## 6. Error Handling Flow
+## 2. Internal Validation Pipeline Order
+
+Every generated primitive executes preconditions in a fixed, deterministic order before constructing a validated value:
 
 ```mermaid
 flowchart TD
-    Input["Raw user input"] --> TryCreate["Primitive.TryCreate(input, out result, out error)"]
-
-    TryCreate -->|"returns true"| Success["✅ Use result (validated struct)"]
-    TryCreate -->|"returns false"| ErrorPath["❌ Inspect PrimitiveError"]
-
-    ErrorPath --> Code["error.Code (e.g. FORMAT / LENGTH / RANGE / CUSTOM_RULE)"]
-    ErrorPath --> Msg["error.Message (human-readable, safe to log)"]
-
-    Code --> Response["Return 400 Bad Request\nor domain error"]
-    Msg --> Response
-
-    CreatePath["Primitive.Create(input)"] -->|"valid"| Success2["✅ result"]
-    CreatePath -->|"invalid"| Throws["🔴 throws DomainPrimitiveValidationException\n(.Error property = PrimitiveError)"]
-
-    Throws --> Catch["catch (DomainPrimitiveValidationException ex)\n{ ex.Error.Code / ex.Error.Message }"]
+    In["Raw Value Input (TValue)"] --> NullCheck{"Reference type is null?"}
+    NullCheck -- "Yes" --> FailNull["Fail: NULL_INPUT / ArgumentNullException"]
+    NullCheck -- "No" --> DosCap{"Exceeds MaxLength / UTF-8 Cap?"}
+    DosCap -- "Yes" --> FailCap["Fail: MAX_LENGTH before normalization"]
+    DosCap -- "No" --> Norm["1. INormalizer&lt;T&gt;.Normalize -> 2. Trim / Case -> 3. NFC FormC"]
+    Norm --> BuiltIn["4. Built-in Rules (NotEmpty / Length / Range / Regex NonBacktracking)"]
+    BuiltIn --> Custom["5. ICustomValidator&lt;T&gt;.Validate + partial Validate(ref error)"]
+    Custom --> Valid{"All checks passed?"}
+    Valid -- "Yes" --> ReturnOk["Construct readonly partial record struct (IsDefault = false)"]
+    Valid -- "No" --> ReturnErr["Emit PrimitiveError (Code, Message)"]
 ```
 
 ---
 
-## 7. Background Processing Pattern
+## 3. Satellite Adapter Integration Map
+
+```mermaid
+flowchart LR
+    Domain["Domain Primitives Assembly (Abstractions + Generators)"]
+    AspNet["AspNetCore + AspNetCore.SourceGenerators"]
+    EFCore["EFCore + EFCore.SourceGenerators"]
+    Dapper["Dapper + Dapper.SourceGenerators"]
+    OpenApi["OpenApi + OpenApi.SourceGenerators"]
+    Stj["System.Text.Json (JsonSerializerContext)"]
+    Legacy["NewtonsoftJson (Non-AOT Legacy Hosts)"]
+    Testing["Testing (AwesomeAssertions, TestBuilder, FakeFactory, Verify)"]
+
+    Domain --> AspNet
+    Domain --> EFCore
+    Domain --> Dapper
+    Domain --> OpenApi
+    Domain --> Stj
+    Domain --> Legacy
+    Domain --> Testing
+```
+
+---
+
+## 4. Telemetry & Event Flow (`DomainPrimitivesDiagnostics`, `Metrics`, `EventSource`)
 
 ```mermaid
 sequenceDiagram
-    participant Producer as Producer\n(Controller / Service)
-    participant Channel as Channel&lt;RawMessage&gt;
-    participant Worker as Background Worker
-    participant Domain as Domain Primitives
+    participant App as "Application Service"
+    participant Metrics as "DomainPrimitivesMetrics"
+    participant Diag as "DomainPrimitivesDiagnostics"
+    participant Evt as "DomainPrimitiveEventSource"
+    participant Otel as "OpenTelemetry / Listener"
 
-    Producer->>Channel: writer.WriteAsync(new RawMessage(...))
-    loop Worker loop
-        Channel-->>Worker: reader.ReadAsync() → RawMessage
-        Worker->>Domain: OrderId.TryCreate(raw.OrderId)
-        alt TryCreate fails
-            Domain-->>Worker: returns false + PrimitiveError
-            Worker->>Worker: Log.Warning + skip message
-        else TryCreate succeeds
-            Domain-->>Worker: returns true + OrderId
-            Worker->>Worker: Build DomainOrderMessage
-            Worker->>Worker: Process validated domain message
-        end
+    App->>Metrics: "TryCreateWithTelemetry<CustomerEmail, string>(raw)"
+    alt Valid Input
+        Metrics->>Diag: "WriteValidationSuccess(primitiveName)"
+        Metrics->>Otel: "domain_primitive.creation + validation.success (+1)"
+        Diag-->>Otel: "Emit ValidationSuccessPayload if enabled"
+    else Invalid Input
+        Metrics->>Diag: "WriteValidationFailure(primitiveName, code, msg)"
+        Metrics->>Otel: "domain_primitive.validation.failure (+1)"
+        Evt-->>App: "Invoke OnValidationFailed(ValidationFailureEventArgs)"
     end
 ```
 
 ---
 
-## 8. Component Dependency Graph
+## 5. Multi-Format Testing Surface (`EricksonLopez.DomainPrimitives.Testing`)
 
 ```mermaid
-graph LR
-    App["Application\n(Console / API / Worker)"]
+flowchart TD
+    TestSuite["Consumer xUnit / NUnit Test Suite"]
+    Builder["DomainPrimitiveTestBuilder.For<T, V>()"]
+    Unval["DomainPrimitiveTestBuilder.CreateUnvalidated<T, V>()"]
+    Fakes["DomainPrimitiveFakeFactory & DomainPrimitiveScenarios"]
+    Assert["DomainPrimitiveAssertionsExtensions (AwesomeAssertions)"]
+    Verify["DomainPrimitiveVerifyExtensions.Initialize()"]
 
-    App --> Core
-    App --> AspNet
-    App --> EFCore
-    App --> Dapper
-    App --> Newtonsoft
-    App --> Testing
-
-    subgraph Core["EricksonLopez.DomainPrimitives (Core)"]
-        Abs["Abstractions"]
-        Prim["DomainPrimitives"]
-        Gen["Generators (Source)"]
-        Anl["Analyzers (Roslyn)"]
-    end
-
-    AspNet["AspNetCore"] --> Prim
-    EFCore["EFCore"] --> Prim
-    Dapper["Dapper"] --> Prim
-    Newtonsoft["NewtonsoftJson"] --> Prim
-    Testing["Testing"] --> Prim
-    Prim --> Abs
-    Gen -.->|"emit partial"| Prim
-    Anl -.->|"analyze"| Prim
+    TestSuite --> Builder
+    TestSuite --> Unval
+    TestSuite --> Fakes
+    TestSuite --> Assert
+    TestSuite --> Verify
 ```

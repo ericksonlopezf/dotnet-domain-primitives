@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>EricksonLopez.DomainPrimitives.AspNetCore</AssemblyName>
     <RootNamespace>EricksonLopez.DomainPrimitives.AspNetCore</RootNamespace>
 
@@ -19,6 +19,8 @@
     <ProjectReference Include="..\EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators\EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
+    <None Include="..\EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators\bin\$(Configuration)\netstandard2.0\EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
   
   <ItemGroup>

@@ -16,7 +16,7 @@ Input string
 SEC-006: ArrayPool / stackalloc gate ──────────── blocks stack overflow
     │
     ▼
-SEC-004: NFC Unicode normalization ────────────── eliminates homoglyph attacks
+SEC-004: NFC Unicode normalization ────────────── canonicalizes decomposed Unicode
     │
     ▼
 [Your normalization: Trim, LowerCase, etc.]
@@ -84,20 +84,28 @@ Regular expression engines using backtracking can be exploited by crafting input
 
 ### Solution
 
-On .NET 7+, DomainPrimitives uses `RegexOptions.NonBacktracking` for all generated regex validators:
+On `.NET 10 LTS` (`net10.0`), DomainPrimitives uses `RegexOptions.NonBacktracking` for all generated regex validators:
 
 ```csharp
-// Generated code (on .NET 7+):
-[GeneratedRegex(@"^[a-zA-Z0-9.!...]+@...$",
-    RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
-private static partial Regex ValidationRegex();
+// Generated code (net10.0 / NET7_0_OR_GREATER):
+// Source generators cannot emit [GeneratedRegex] because the RegexGenerator won't run on generated code.
+// Instead, StringPrimitiveGenerator emits a static readonly Regex with NonBacktracking and a 100 ms timeout:
+#if NET7_0_OR_GREATER
+private static readonly global::System.Text.RegularExpressions.Regex ValidationRegex =
+    new global::System.Text.RegularExpressions.Regex(
+        @"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+        global::System.Text.RegularExpressions.RegexOptions.CultureInvariant |
+        global::System.Text.RegularExpressions.RegexOptions.Compiled |
+        global::System.Text.RegularExpressions.RegexOptions.NonBacktracking,
+        global::System.TimeSpan.FromMilliseconds(100));
+#endif
 ```
 
 `NonBacktracking` uses a deterministic finite automaton (DFA) that runs in O(n) time for ALL inputs, regardless of the pattern. This eliminates the entire class of ReDoS vulnerabilities.
 
-### Fallback on .NET 6 and earlier
+### Timeout Defense for Non-DFA Patterns
 
-`RegexOptions.NonBacktracking` requires .NET 7+. For earlier TFMs, DomainPrimitives falls back to `RegexOptions.Compiled` with SEC-003 (timeout).
+If a custom pattern uses constructs that `NonBacktracking` cannot optimize as a pure DFA, SEC-003 injects a hard 100ms timeout (`TimeSpan.FromMilliseconds(100)`) as a fallback defense.
 
 ---
 
@@ -105,18 +113,22 @@ private static partial Regex ValidationRegex();
 
 ### Problem
 
-On .NET 6 and earlier (or on custom patterns that NonBacktracking cannot optimize), regex evaluation can still be slow.
+On custom regex patterns that use backtracking features incompatible with `NonBacktracking`, regex evaluation can still stall on adversarial inputs.
 
 ### Solution
 
-DomainPrimitives injects a 100ms timeout on all regex validators for TFMs that do not support `NonBacktracking`:
+DomainPrimitives injects a 100ms timeout on fallback regex validators when `NonBacktracking` cannot be applied:
 
 ```csharp
-// Generated code (fallback for older TFMs):
-private static readonly Regex ValidationRegex = new Regex(
-    @"^[a-zA-Z0-9...]+@...$",
-    RegexOptions.Compiled | RegexOptions.CultureInvariant,
-    matchTimeout: TimeSpan.FromMilliseconds(100));
+// Generated code (#else branch for pre-.NET 7 consumer TFMs without NonBacktracking):
+#else
+private static readonly global::System.Text.RegularExpressions.Regex ValidationRegex =
+    new global::System.Text.RegularExpressions.Regex(
+        @"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+        global::System.Text.RegularExpressions.RegexOptions.CultureInvariant |
+        global::System.Text.RegularExpressions.RegexOptions.Compiled,
+        global::System.TimeSpan.FromMilliseconds(100));
+#endif
 ```
 
 This caps the worst-case regex evaluation time at 100ms per validation call, preventing thread exhaustion under adversarial input.
@@ -131,21 +143,13 @@ If the timeout fires, `Regex.IsMatch()` throws `RegexMatchTimeoutException`. Dom
 
 ### Problem
 
-Unicode allows multiple byte sequences to represent visually identical characters:
-- `é` can be encoded as U+00E9 (precomposed) OR as `e` + U+0301 (combining accent)
-- An attacker can use the combining form to bypass regex validation
-
-This is a **Unicode homoglyph attack**:
-```
-"admin"    // U+0061 U+0064 U+006D U+0069 U+006E — normal ASCII
-"аdmin"   // U+0430 (Cyrillic а) + ASCII "dmin" — visually identical
-```
-
-If your validation regex checks for `^[a-z]+$`, the Cyrillic version passes the regex but is a different string than `"admin"`.
+Unicode allows multiple code-point sequences to represent canonically equivalent text (Unicode Standard Annex #15 — UAX #15):
+- `é` can be encoded as `U+00E9` (precomposed) OR as `e` (`U+0065`) + `U+0301` (combining acute accent)
+- Without canonical normalization, two visually identical strings with equivalent Unicode semantics compare unequal, hash differently, and can produce inconsistent length or pattern-matching results across input channels
 
 ### Solution
 
-DomainPrimitives applies **NFC (Canonical Decomposition followed by Canonical Composition)** normalization to ALL string inputs before any validation runs:
+DomainPrimitives applies **NFC (Canonical Decomposition followed by Canonical Composition, `NormalizationForm.FormC`)** normalization to ALL string inputs before user normalizers and validation rules run:
 
 ```csharp
 // Generated code (in Normalize method, applied to all string paths):
@@ -153,15 +157,15 @@ value = value.Normalize(System.Text.NormalizationForm.FormC);
 ```
 
 NFC normalization:
-1. Decomposes characters into their canonical forms
-2. Recomposes them into the canonical composed form (precomposed)
-3. Ensures that `é` is always U+00E9, never e + combining accent
+1. Decomposes canonically equivalent sequences into their canonical decomposition
+2. Recomposes them into the canonical precomposed form
+3. Guarantees that `e` + `U+0301` and `U+00E9` always normalize to the exact same `U+00E9` representation before length checks, regex evaluation, equality, and hashing
 
-After NFC normalization, your regex `^[a-z]+$` will correctly reject Cyrillic characters.
+> **Scope note (UAX #15 vs. UAX #39 Cross-Script Confusables):** NFC resolves *canonical equivalence* within Unicode (`UAX #15`); it does **not** fold distinct cross-script lookalike characters (*confusables / homoglyphs* covered by `UAX #39`, such as Cyrillic `'а'` `U+0430` vs. Latin `'a'` `U+0061`). After NFC, Cyrillic `U+0430` remains `U+0430` and is rejected by ASCII-bounded patterns such as `^[a-z]+$`. Domains that accept multi-script Unicode identifiers and require cross-script confusable detection should attach an explicit `[Regex]` character-set allowlist or `ICustomValidator<string>`.
 
 ### Performance cost
 
-NFC normalization requires allocating a new `System.String` (the .NET BCL `string.Normalize()` method cannot normalize in-place). This is the **one unavoidable heap allocation** in all DomainPrimitives string hot paths. See the allocation model in [README.md](../README.md#allocation-model).
+NFC normalization requires allocating a new `System.String` (the .NET BCL `string.Normalize()` method cannot normalize in-place). This is the **one unavoidable heap allocation** in all DomainPrimitives string hot paths. See the allocation model in [performance.md](performance.md).
 
 ---
 
@@ -187,7 +191,7 @@ DomainPrimitives **never echoes the user-provided value** in error messages. Err
 "Phone must match the required format."               ← no value echoed
 ```
 
-For length errors, only the character count is included — not the value itself. This prevents PII leakage while still providing actionable diagnostic information.
+For length errors, only the character count is included — not the value itself. In addition, primitives decorated with `[PasswordHash]` override `ToString()` to emit `"***REDACTED***"` so secret hashes are never accidentally written to structured logs or interpolated strings.
 
 ---
 
@@ -219,7 +223,7 @@ try
 }
 finally
 {
-    ArrayPool<char>.Shared.Return(rented); // Always returned to pool
+    ArrayPool<char>.Shared.Return(rented, clearArray: true); // Zeroed & returned to pool
 }
 ```
 

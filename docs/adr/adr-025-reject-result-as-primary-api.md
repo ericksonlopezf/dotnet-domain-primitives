@@ -1,13 +1,13 @@
 # adr-025: Reject Result<T> as Primary Error API Pattern
 
 ## Status
-Rejected
+Superseded by ADR-001 (Result Pattern) and `EricksonLopez.DomainPrimitives.Result`
 
 ## Date
 2026-08-10
 
 **Date:** 2026-08-10
-**Status:** Accepted
+**Status:** Superseded by ADR-001 (Result Pattern) — `EricksonLopez.DomainPrimitives.Result` provides first-class `Result<T>` integration while core generators preserve `TryCreate`
 **Authors:** Core maintainers
 **Related audit items:** REJECT-006 (feature-gaps.md)
 **Supersedes:** adr-003 (TryCreate result pattern), aligns with adr-006 (ValidationError over Result)
@@ -121,5 +121,5 @@ library — which is an application concern, not a library concern.
 - **Positive:** Idiomatic BCL pattern — no learning curve.
 - **Negative:** Developers who prefer Railway-Oriented Programming must write a thin adapter.
   The adapter is trivial (3-5 lines) and is documented in the cookbook.
-- **Documentation action:** Cookbook entry: [Integrating TryCreate with Result Libraries](../cookbook.md#16-integrating-trycreate-with-result-libraries-railway-oriented-programming).
+- **Documentation action:** Cookbook entry: [Integrating TryCreate with Result Libraries](../cookbook.md#recipe-3-non-throwing-validation-at-application-perimeters-trycreate--primitiveerror).
   Documented in `docs/rejected-features.md`.
