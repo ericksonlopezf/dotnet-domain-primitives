@@ -7,7 +7,7 @@ Accepted
 2026-09-04
 
 ## Context
-In standard .NET and Microsoft C# coding guidelines, methods are required to adhere to `PascalCase` without underscores. This rule is enforced by the Roslyn analyzer rule `IDE1006: Naming rule violation`. In production assemblies (`src/`), this convention ensures consistency, clean API surfaces, and seamless interoperability.
+In standard .NET and Microsoft C# coding guidelines, methods are required to adhere to `PascalCase` without underscores. This rule is enforced by the Roslyn analyzer rule `IDE1006: Naming rule violation`. In production assemblies (`src/`), this convention ensures consistent, idiomatic public API surfaces.
 
 However, unit and integration tests fulfill a profoundly different architectural purpose than production classes:
 1. **Living Documentation & Executable Specifications:** Tests are not general-purpose APIs; they represent formal requirements and executable specifications of system behavior under concrete domain conditions.
@@ -29,24 +29,24 @@ When `IDE1006` is enforced strictly across test projects, developers are forced 
 ```csharp
 // 1. Standard Osherove Pattern (Mandatory Default): [MethodUnderTest]_[ScenarioUnderTest]_[ExpectedResult]
 [Fact]
-public void Create_WhenInputExceedsMaxLength_ThrowsRangeError() { ... }
+public void Create_WhenInputExceedsMaxLength_ThrowsRangeError() { /* ... */ }
 
 [Fact]
-public void TryCreate_WithValidEmail_ReturnsSuccessAndNormalizedPrimitive() { ... }
+public void TryCreate_WithValidEmail_ReturnsSuccessAndNormalizedPrimitive() { /* ... */ }
 
 [Fact]
-public void Parse_WhenInputIsInvalidGuid_ThrowsFormatException() { ... }
+public void Parse_WhenInputIsInvalidGuid_ThrowsFormatException() { /* ... */ }
 
 // 2. Security Gate Compliance Variant: SEC###_[Component]_[Scenario]_[ExpectedOutcome]
 [Fact, Trait("Category", "Security")]
-public async Task SEC002_EmailAttribute_RegexUsesNonBacktracking_DoesNotHangOnAdversarialInput() { ... }
+public async Task SEC002_EmailAttribute_RegexUsesNonBacktracking_DoesNotHangOnAdversarialInput() { /* ... */ }
 
 // 3. Domain Invariant & Contract Variant: [PropertyOrConcept]_[Condition]_[ExpectedBehavior]
 [Fact]
-public void Equal_Ids_Are_Equal() { ... }
+public void Equal_Ids_Are_Equal() { /* ... */ }
 
 [Fact]
-public void Empty_Returns_DefaultInstance_And_Throws_On_Value_Access() { ... }
+public void Empty_Returns_DefaultInstance_And_Throws_On_Value_Access() { /* ... */ }
 ```
 
 ### Approved Taxonomy Exceptions

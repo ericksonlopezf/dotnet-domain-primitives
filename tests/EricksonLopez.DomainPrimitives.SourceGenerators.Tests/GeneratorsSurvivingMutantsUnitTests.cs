@@ -135,7 +135,7 @@ public class GeneratorsSurvivingMutantsUnitTests
         var sb3 = new SourceBuilder();
         GeneratorHelpers.GenerateJsonConverter(sb3, "TestCustom", "MyCustomType");
         var code3 = sb3.ToString();
-        code3.Should().Contain("var value = global::System.Text.Json.JsonSerializer.Deserialize<MyCustomType>(ref reader, options);");
+        code3.Should().Contain("if (reader.TokenType != global::System.Text.Json.JsonTokenType.String) throw new global::System.Text.Json.JsonException($\"Invalid TestCustom: expected string representation.\");");
     }
 
     #endregion
@@ -165,8 +165,8 @@ public class GeneratorsSurvivingMutantsUnitTests
         var code = DatePrimitiveGenerator.GenerateDatePrimitive(info);
 
         code.Should().Contain("value = value.Kind switch");
-        code.Should().Contain("DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Utc),");
-        code.Should().Contain("DateTimeKind.Local => value.ToUniversalTime(),");
+        code.Should().Contain("global::System.DateTimeKind.Unspecified => global::System.DateTime.SpecifyKind(value, global::System.DateTimeKind.Utc),");
+        code.Should().Contain("global::System.DateTimeKind.Local => value.ToUniversalTime(),");
         code.Should().Contain("_ => value");
     }
 
@@ -387,8 +387,8 @@ public class GeneratorsSurvivingMutantsUnitTests
 
         var code = StrongIdGenerator.GenerateStrongId(info);
 
-        code.Should().Contain("((ISpanFormattable)_value).TryFormat(destination, out charsWritten, format, provider);");
-        code.Should().Contain("((IUtf8SpanFormattable)_value).TryFormat(utf8Destination, out bytesWritten, format, provider);");
+        code.Should().Contain("return _value.TryFormat(destination, out charsWritten, format);");
+        code.Should().Contain("return _value.TryFormat(utf8Destination, out bytesWritten, format);");
     }
 
     [Fact]

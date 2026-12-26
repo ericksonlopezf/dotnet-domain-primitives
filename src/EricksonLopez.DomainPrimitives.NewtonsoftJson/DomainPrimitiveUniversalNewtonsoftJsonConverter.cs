@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 namespace EricksonLopez.DomainPrimitives.NewtonsoftJson;
 
 /// <summary>
-/// A non-generic Newtonsoft.Json <see cref="JsonConverter"/> that can convert any domain primitive type.
+/// Converts any domain primitive type using a non-generic Newtonsoft.Json <see cref="JsonConverter"/>.
 /// </summary>
 [RequiresDynamicCode("Newtonsoft.Json uses reflection and is not compatible with NativeAOT.")]
 public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
@@ -28,15 +28,26 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
         MethodInfo? TryCreateMethod,
         MethodInfo? CreateMethod,
         MethodInfo? ParseMethod,
+        PropertyInfo[] ValueObjectProperties,
+        MethodInfo? ValidateMethod,
         bool IsValueObject);
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Determines whether <paramref name="objectType"/> is a domain primitive or value object supported by this converter.
+    /// </summary>
+    /// <param name="objectType">The CLR type (or nullable wrapper type) to inspect.</param>
+    /// <returns><see langword="true"/> if <paramref name="objectType"/> can be converted by this instance; otherwise, <see langword="false"/>.</returns>
     public override bool CanConvert(Type objectType)
     {
         return GetMetadata(objectType) is not null;
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Writes the JSON representation of a domain primitive or composite value object to <paramref name="writer"/>.
+    /// </summary>
+    /// <param name="writer">The <see cref="JsonWriter"/> to write to.</param>
+    /// <param name="value">The domain primitive or value object instance to serialize, or <see langword="null"/>.</param>
+    /// <param name="serializer">The calling <see cref="JsonSerializer"/>.</param>
     public override void WriteJson(JsonWriter writer, object? value, JsonSerializer serializer)
     {
         if (value is null)
@@ -54,9 +65,8 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
 
         if (meta.IsValueObject)
         {
-            // For ValueObject, serialize properties into a JSON object
             var jo = new JObject();
-            foreach (var prop in meta.PrimitiveType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            foreach (var prop in meta.ValueObjectProperties)
             {
                 if (prop.Name is "IsDefault") continue;
                 var propVal = prop.GetValue(value);
@@ -101,16 +111,28 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
         writer.WriteNull();
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Reads the JSON representation of a domain primitive or value object and reconstructs a validated instance.
+    /// </summary>
+    /// <param name="reader">The <see cref="JsonReader"/> to read from.</param>
+    /// <param name="objectType">The target domain primitive, nullable wrapper, or value object type.</param>
+    /// <param name="existingValue">The existing value of the object being read.</param>
+    /// <param name="serializer">The calling <see cref="JsonSerializer"/>.</param>
+    /// <returns>The deserialized and validated instance, or <see langword="null"/> when deserializing JSON <c>null</c> into a nullable target type.</returns>
+    /// <exception cref="JsonSerializationException">
+    /// A JSON <c>null</c> token is encountered for a non-nullable value type, validation fails, or no compatible factory method is found on the target type.
+    /// </exception>
     public override object? ReadJson(
         JsonReader reader,
         Type objectType,
         object? existingValue,
         JsonSerializer serializer)
     {
+        bool isNullableWrapper = Nullable.GetUnderlyingType(objectType) is not null;
+
         if (reader.TokenType == JsonToken.Null)
         {
-            if (objectType.IsValueType && Nullable.GetUnderlyingType(objectType) == null)
+            if (objectType.IsValueType && !isNullableWrapper)
             {
                 throw new JsonSerializationException($"Cannot deserialize null into non-nullable domain primitive '{objectType.Name}'.");
             }
@@ -122,6 +144,8 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
         {
             return serializer.Deserialize(reader, objectType);
         }
+
+        var targetType = meta.PrimitiveType;
 
         if (meta.IsValueObject)
         {
@@ -141,13 +165,13 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
                 }
                 catch (TargetInvocationException ex) when (ex.InnerException is not null)
                 {
-                    throw new JsonSerializationException($"Invalid {objectType.Name}: {ex.InnerException.Message}", ex.InnerException);
+                    throw new JsonSerializationException($"Invalid {targetType.Name}: {ex.InnerException.Message}", ex.InnerException);
                 }
             }
 
             // Fallback: populate object via property matching
-            var instance = Activator.CreateInstance(objectType);
-            foreach (var prop in objectType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            var instance = Activator.CreateInstance(targetType);
+            foreach (var prop in meta.ValueObjectProperties)
             {
                 if (prop.Name is "IsDefault" || !prop.CanWrite) continue;
                 var token = jo.GetValue(prop.Name, StringComparison.OrdinalIgnoreCase);
@@ -159,7 +183,7 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
             }
 
             // Enforce cross-property invariant validation
-            var validateMethod = objectType.GetMethod("Validate", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            var validateMethod = meta.ValidateMethod;
             if (validateMethod is not null)
             {
                 try
@@ -175,13 +199,13 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
                         if (errorProp?.GetValue(invokeArgs[1]) is true)
                         {
                             var msgProp = invokeArgs[1]?.GetType().GetProperty("Message");
-                            throw new JsonSerializationException($"Invalid {objectType.Name}: {msgProp?.GetValue(invokeArgs[1])}");
+                            throw new JsonSerializationException($"Invalid {targetType.Name}: {msgProp?.GetValue(invokeArgs[1])}");
                         }
                     }
                 }
                 catch (TargetInvocationException ex) when (ex.InnerException is not null)
                 {
-                    throw new JsonSerializationException($"Invalid {objectType.Name}: {ex.InnerException.Message}", ex.InnerException);
+                    throw new JsonSerializationException($"Invalid {targetType.Name}: {ex.InnerException.Message}", ex.InnerException);
                 }
             }
 
@@ -207,11 +231,11 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
 
         if (rawValue is null)
         {
-            if (objectType.IsValueType && Nullable.GetUnderlyingType(objectType) == null)
+            if (objectType.IsValueType && !isNullableWrapper)
             {
-                throw new JsonSerializationException($"Cannot deserialize null into non-nullable domain primitive '{objectType.Name}'.");
+                throw new JsonSerializationException($"Cannot deserialize null into non-nullable domain primitive '{targetType.Name}'.");
             }
-            return Activator.CreateInstance(objectType);
+            return isNullableWrapper ? null : Activator.CreateInstance(targetType);
         }
 
         if (meta.TryCreateMethod is not null)
@@ -224,7 +248,7 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
             }
 
             var error = (Validation.PrimitiveError)parameters[2]!;
-            throw new JsonSerializationException($"Invalid {objectType.Name}: {error.Message}");
+            throw new JsonSerializationException($"Invalid {targetType.Name}: {error.Message}");
         }
 
         if (meta.CreateMethod is not null)
@@ -235,46 +259,65 @@ public class DomainPrimitiveUniversalNewtonsoftJsonConverter : JsonConverter
             }
             catch (TargetInvocationException ex) when (ex.InnerException is not null)
             {
-                throw new JsonSerializationException($"Invalid {objectType.Name}: {ex.InnerException.Message}", ex.InnerException);
+                throw new JsonSerializationException($"Invalid {targetType.Name}: {ex.InnerException.Message}", ex.InnerException);
             }
         }
 
-        throw new JsonSerializationException($"Type {objectType.Name} does not define a suitable Create or TryCreate factory method.");
+        throw new JsonSerializationException($"Type {targetType.Name} does not define a suitable Create or TryCreate factory method.");
     }
 
     private static PrimitiveTypeMetadata? GetMetadata(Type type)
     {
         return Cache.GetOrAdd(type, static t =>
         {
-            if (!t.IsValueType) return null;
+            var target = Nullable.GetUnderlyingType(t) ?? t;
+            if (!target.IsValueType) return null;
 
-            var isValueObject = Attribute.GetCustomAttributes(t).Any(static a => a.GetType().Name == "ValueObjectAttribute");
+            var customAttrs = Attribute.GetCustomAttributes(target);
+            var isValueObject = customAttrs.Any(static a => a.GetType().Name == "ValueObjectAttribute");
             var isPrimitive = isValueObject
-                || Attribute.GetCustomAttributes(t).Any(static a => a.GetType().Name is "StringPrimitiveAttribute" or "NumericPrimitiveAttribute`1" or "DatePrimitiveAttribute"
-                    or "StrongIdAttribute`1" or "SmartEnumAttribute`1"
-                    or "EmailAttribute" or "PhoneAttribute" or "UrlAttribute" or "MoneyAttribute"
-                    or "PercentageAttribute" or "BirthDateAttribute" or "ExpirationDateAttribute")
-                || t.GetInterfaces().Any(static i => i.Name.StartsWith("IDomainPrimitive", StringComparison.Ordinal));
+                || customAttrs.Any(static a =>
+                {
+                    var attrType = a.GetType();
+                    var ns = attrType.Namespace;
+                    if (ns is null || !ns.StartsWith("EricksonLopez.DomainPrimitives", StringComparison.Ordinal))
+                        return false;
+                    return attrType.Name is not "DomainPrimitivesDefaultsAttribute"
+                        and not "EFCoreAttribute"
+                        and not "DapperAttribute"
+                        and not "OpenApiAttribute"
+                        and not "AspNetCoreAttribute";
+                })
+                || target.GetInterfaces().Any(static i => i.Name.StartsWith("IDomainPrimitive", StringComparison.Ordinal));
 
             if (!isPrimitive) return null;
 
-            var valProp = t.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance);
+            var valProp = target.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance);
             var valType = valProp?.PropertyType;
-            var isDefaultProp = t.GetProperty("IsDefault", BindingFlags.Public | BindingFlags.Instance);
+            var isDefaultProp = target.GetProperty("IsDefault", BindingFlags.Public | BindingFlags.Instance);
 
             var tryCreate = valType is not null
-                ? t.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                ? target.GetMethods(BindingFlags.Public | BindingFlags.Static)
                     .FirstOrDefault(m => m.Name == "TryCreate" && m.GetParameters().Length == 3)
                 : null;
 
             var create = valType is not null
-                ? t.GetMethod("Create", BindingFlags.Public | BindingFlags.Static, null, new[] { valType }, null)
+                ? (target.GetMethod("Create", BindingFlags.Public | BindingFlags.Static, null, new[] { valType }, null)
+                   ?? target.GetMethod("FromValue", BindingFlags.Public | BindingFlags.Static, null, new[] { valType }, null))
                 : null;
 
-            var parse = t.GetMethods(BindingFlags.Public | BindingFlags.Static)
+            var parse = target.GetMethods(BindingFlags.Public | BindingFlags.Static)
                 .FirstOrDefault(m => m.Name == "Parse" && m.GetParameters().Length >= 1 && m.GetParameters()[0].ParameterType == typeof(string));
 
-            return new PrimitiveTypeMetadata(t, valType, valProp, isDefaultProp, tryCreate, create, parse, isValueObject);
+            var voProps = isValueObject
+                ? target.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                : Array.Empty<PropertyInfo>();
+
+            var validateMethod = isValueObject
+                ? target.GetMethod("Validate", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+                : null;
+
+            return new PrimitiveTypeMetadata(target, valType, valProp, isDefaultProp, tryCreate, create, parse, voProps, validateMethod, isValueObject);
         });
     }
 }

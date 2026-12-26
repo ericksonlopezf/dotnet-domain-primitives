@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 04: VALUE OBJECTS AND STRUCTURAL EQUALITY
-// ============================================================================
 // In this chapter you will learn about Value Objects in DDD: types defined
 // exclusively by the equality of their attributes, with no identity of their own.
 //
@@ -10,7 +8,6 @@
 // 2. Structural Equality: Two addresses with the same street, city and zip code are EQUAL.
 // 3. Self-validation: A Value Object cannot exist in an invalid state.
 // 4. Replacement: Modifications generate a new instance instead of mutating the existing one.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,9 +21,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 04: VALUE OBJECTS (STRUCTURAL EQUALITY)");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. TRADITIONAL CODE (BEFORE) - ACCIDENTAL REFERENCE EQUALITY
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ❌ BEFORE (TRADITIONAL CLASSES COMPARED BY REFERENCE) ---");
 
 var dirRef1 = new TraditionalAddress("Av. Reforma 100", "CDMX", "01000");
@@ -37,9 +32,7 @@ Console.WriteLine($"dirRef1.Equals(dirRef2): {dirRef1.Equals(dirRef2)} ❌ (Miss
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 2. CODE WITH DOMAIN PRIMITIVES (AFTER) - SOURCE GENERATED VALUE OBJECTS
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ✅ AFTER (VALUE OBJECTS WITH AUTOMATIC STRUCTURAL EQUALITY) ---");
 
 var isValid1 = Address.TryCreate("Av. Reforma 100", "CDMX", "01000", out var address1, out var error1);
@@ -71,9 +64,7 @@ Console.WriteLine($"New version: {updatedAddress}");
 Console.WriteLine("\nCHAPTER 04 COMPLETED SUCCESSFULLY.\n");
 Chapter04.BuiltIn.BuiltInPrimitivesDemo.Run();
 
-// ============================================================================
 // TYPE DEFINITIONS (BEFORE vs AFTER)
-// ============================================================================
 
 // Before: Traditional mutable class with defective reference equality
 public class TraditionalAddress

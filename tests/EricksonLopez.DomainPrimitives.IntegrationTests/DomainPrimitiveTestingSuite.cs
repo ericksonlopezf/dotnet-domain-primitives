@@ -14,10 +14,10 @@ public class DomainPrimitiveTestingSuite
     {
         // Arrange
         string validEmail = DomainPrimitiveFakeFactory.Strings.ValidEmail;
-        
+
         // Act
         var email = TestEmail.Create(validEmail);
-        
+
         // Assert
         email.Value.Should().Be(validEmail);
     }
@@ -27,10 +27,10 @@ public class DomainPrimitiveTestingSuite
     {
         // Arrange
         Guid validGuid = DomainPrimitiveFakeFactory.Identifiers.ValidGuid;
-        
+
         // Act
         var id = TestCustomerId.Create(validGuid);
-        
+
         // Assert
         id.Value.Should().Be(validGuid);
     }
@@ -40,10 +40,10 @@ public class DomainPrimitiveTestingSuite
     {
         // Arrange
         decimal validMoney = DomainPrimitiveFakeFactory.Numerics.ValidMoneyAmount;
-        
+
         // Act
         var money = TestMoney.Create(validMoney);
-        
+
         // Assert
         money.Value.Should().Be(validMoney);
     }

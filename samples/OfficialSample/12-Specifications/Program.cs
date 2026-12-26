@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 12: SPECIFICATION PATTERN (COMPOSITE DOMAIN RULES)
-// ============================================================================
 // In this chapter you will learn about the Specification pattern in DDD: encapsulating
 // complex business rules in reusable and combinable objects (`And`, `Or`, `Not`).
 //
@@ -9,7 +7,6 @@
 // 1. Invariant Validation: Evaluate if an entity meets a condition (`IsSatisfiedBy`).
 // 2. Query Filters: Express search criteria translatable to LINQ / EF Core.
 // 3. Composite Rules: Combine simple specifications into advanced business rules.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,18 +20,14 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 12: SPECIFICATION PATTERN (REUSABLE RULES)");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. CREATING TEST CUSTOMERS
-// ----------------------------------------------------------------------------
 var vipCustomer = new Customer(CustomerId.Create(), "Carlos VIP", EmailAddress.Create("carlos@company.com"), Money.Create(5000m), IsActive: true);
 var riskCustomer = new Customer(CustomerId.Create(), "Ana Defaulting", EmailAddress.Create("ana@company.com"), Money.Create(100m), IsActive: true);
 var inactiveCustomer = new Customer(CustomerId.Create(), "Pedro Inactive", EmailAddress.Create("pedro@company.com"), Money.Create(10000m), IsActive: false);
 
 var customers = new List<Customer> { vipCustomer, riskCustomer, inactiveCustomer };
 
-// ----------------------------------------------------------------------------
 // 2. INDIVIDUAL SPECIFICATIONS AND COMPOSITION (AND, OR, NOT)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🛡️ EVALUATION OF COMPOSITE SPECIFICATIONS ---");
 
 var isActiveSpec = new CustomerActiveSpecification();
@@ -62,9 +55,7 @@ foreach (var c in qualifiedCustomers)
 Console.WriteLine("\nCHAPTER 12 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // SPECIFICATION PATTERN IMPLEMENTATION
-// ============================================================================
 
 namespace Chapter12
 {

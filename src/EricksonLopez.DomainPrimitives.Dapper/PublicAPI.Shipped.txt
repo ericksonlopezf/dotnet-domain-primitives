@@ -1,2 +1,5 @@
 #nullable enable
-#nullable enable
+EricksonLopez.DomainPrimitives.Dapper.DomainPrimitiveTypeHandler<TPrimitive, TValue>
+EricksonLopez.DomainPrimitives.Dapper.DomainPrimitiveTypeHandler<TPrimitive, TValue>.DomainPrimitiveTypeHandler() -> void
+override EricksonLopez.DomainPrimitives.Dapper.DomainPrimitiveTypeHandler<TPrimitive, TValue>.Parse(object! value) -> TPrimitive
+override EricksonLopez.DomainPrimitives.Dapper.DomainPrimitiveTypeHandler<TPrimitive, TValue>.SetValue(System.Data.IDbDataParameter! parameter, TPrimitive value) -> void

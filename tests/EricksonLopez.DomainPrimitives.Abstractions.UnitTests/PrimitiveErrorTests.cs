@@ -8,7 +8,7 @@ namespace EricksonLopez.DomainPrimitives.Abstractions.UnitTests;
 public class PrimitiveErrorTests
 {
     [Fact]
-    public void Create_ShouldReturnConfiguredError()
+    public void PrimitiveError_Create_ShouldReturnConfiguredError()
     {
         var error = PrimitiveError.Create("TEST_CODE", "Test message.");
         error.Code.Should().Be("TEST_CODE");
@@ -17,7 +17,7 @@ public class PrimitiveErrorTests
     }
 
     [Fact]
-    public void None_ShouldReturnDefaultError()
+    public void PrimitiveError_None_ShouldReturnDefaultError()
     {
         var error = PrimitiveError.None;
         error.Code.Should().BeNull();

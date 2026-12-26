@@ -10,10 +10,7 @@ using EricksonLopez.DomainPrimitives.Analyzers;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpCodeFixTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<
-    EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationAnalyzer,
-    EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpCodeFixTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80CodeFixTest<EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationAnalyzer, EricksonLopez.DomainPrimitives.Analyzers.StructDeclarationCodeFixProvider>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 
@@ -46,7 +43,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task AliasAttribute_TriggersDiagnostic()
+    public async Task DP0001_AliasAttribute_TriggersDiagnostic()
     {
         var testCode = @"
 " + AttributeCode + @"

@@ -1,28 +1,52 @@
-# EricksonLopez.DomainPrimitives.EntityFrameworkCore
+# EricksonLopez.DomainPrimitives.EFCore
 
-Entity Framework Core compile-time integration for `EricksonLopez.DomainPrimitives`.
+Entity Framework Core compile-time integration for `EricksonLopez.DomainPrimitives`, bundling `EricksonLopez.DomainPrimitives.EFCore.SourceGenerators` to emit Native AOT-safe `ValueConverter`, `ValueComparer`, and `ConfigureDomainPrimitives()` convention extensions with zero runtime reflection.
 
-## Overview
+> **Full Ecosystem Documentation:** [Repository README](https://github.com/ericksonlopezf/dotnet-domain-primitives#readme) | [Official Docs](https://github.com/ericksonlopezf/dotnet-domain-primitives/tree/main/docs) | [Web Portal](https://ericksonlopez.dev/domain-primitives)
 
-This package operates as a **Roslyn Source Generator analyzer package**. It contains zero runtime DLL overhead and emits EF Core `ValueConverter` registrations and `ModelBuilder` extension methods directly at compile time.
+## Installation
 
-## Key Features
+```bash
+dotnet add package EricksonLopez.DomainPrimitives.EFCore
+```
 
-- **Compile-time Value Converter Generation**: Automatically discovers all types implementing `IDomainPrimitive<TSelf, TValue>` and generates EF Core `ValueConverter<TPrimitive, TValue>` implementations.
-- **Zero Runtime Reflection**: Does not perform runtime type scanning or dynamic assembly inspection, ensuring full compatibility with Native AOT and Trimming.
-- **Fluent Configuration**: Generates `modelBuilder.ApplyDomainPrimitiveValueConverters()` to register all domain primitive converters in a single call.
+## Quick Start
 
-## Usage
+Invoke the source-generated `ConfigureDomainPrimitives()` extension inside `DbContext.ConfigureConventions` to register all discovered domain primitives (including `MaxLength` and `Precision`/`Scale` facets):
 
 ```csharp
-public class AppDbContext : DbContext
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.EFCore.Generated;
+using Microsoft.EntityFrameworkCore;
+
+[StrongId<System.Guid>]
+public readonly partial record struct OrderId;
+
+[Email]
+public readonly partial record struct CustomerEmail;
+
+public sealed class Order
+{
+    public OrderId Id { get; init; }
+    public CustomerEmail Email { get; init; }
+}
+
+public sealed class AppDbContext : DbContext
 {
     public DbSet<Order> Orders => Set<Order>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyDomainPrimitiveValueConverters();
+        configurationBuilder.ConfigureDomainPrimitives();
     }
 }
 ```
+
+## Key Types & Capabilities
+
+| Type / Extension | Responsibility | Native AOT |
+|---|---|:---:|
+| `DomainPrimitivesEFCoreExtensions.ConfigureDomainPrimitives(...)` | Source-generated `ModelConfigurationBuilder` extension configuring `ValueConverter`, `ValueComparer`, max lengths, and decimal precision | ✅ |
+| `{Primitive}ValueConverter` | Source-generated `ValueConverter<TPrimitive, TProvider>` mapping between primitives and underlying database column types | ✅ |
+| `{Primitive}ValueComparer` | Source-generated `ValueComparer<TPrimitive>` implementing structural equality change tracking | ✅ |
+| `EFCoreValueConverterGenerator` | Bundled Roslyn incremental source generator (`EricksonLopez.DomainPrimitives.EFCore.SourceGenerators`) emitting converters at compile time | ✅ (Compile-Time) |

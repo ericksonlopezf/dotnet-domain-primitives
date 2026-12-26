@@ -11,13 +11,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpAnalyzerTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
-    EricksonLopez.DomainPrimitives.Analyzers.MissingValidationAnalyzer,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
-using CSharpCodeFixTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<
-    EricksonLopez.DomainPrimitives.Analyzers.MissingValidationAnalyzer,
-    EricksonLopez.DomainPrimitives.Analyzers.MissingValidationCodeFixProvider,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpAnalyzerTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80AnalyzerTest<EricksonLopez.DomainPrimitives.Analyzers.MissingValidationAnalyzer>;
+using CSharpCodeFixTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80CodeFixTest<EricksonLopez.DomainPrimitives.Analyzers.MissingValidationAnalyzer, EricksonLopez.DomainPrimitives.Analyzers.MissingValidationCodeFixProvider>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 
@@ -26,7 +21,7 @@ public class DP0009Tests
     private const string AttributeCode = RoslynTestSnippets.AllAttributes;
 
     [Fact]
-    public async Task PrimitiveWithoutValidation_TriggersDP0009()
+    public async Task DP0009_PrimitiveWithoutValidation_TriggersDP0009()
     {
         var testCode = @"
 using EricksonLopez.DomainPrimitives;
@@ -45,7 +40,7 @@ public readonly partial record struct {|DP0009:UserId|} { }
     }
 
     [Fact]
-    public async Task PrimitiveWithValidation_DoesNotTriggerDP0009()
+    public async Task DP0009_PrimitiveWithValidation_DoesNotTriggerDP0009()
     {
         var testCode = @"
 using EricksonLopez.DomainPrimitives.Validation;
@@ -65,7 +60,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task NumericPrimitiveWithoutValidation_TriggersDP0009()
+    public async Task DP0009_NumericPrimitiveWithoutValidation_TriggersDP0009()
     {
         var testCode = @"
 
@@ -83,7 +78,7 @@ public readonly partial record struct {|DP0009:UserId|} { }
     }
 
     [Fact]
-    public async Task GenericNumericStringWithoutValidation_TriggersOnlyStandardDP0009()
+    public async Task DP0009_GenericNumericStringWithoutValidation_TriggersOnlyStandardDP0009()
     {
         var testCode = AttributeCode + @"
 [NumericPrimitive<string>]
@@ -98,7 +93,7 @@ public readonly partial record struct {|#0:StrNum|} { }
     }
 
     [Fact]
-    public async Task PrimitiveWithShortcut_DoesNotTriggerDP0009()
+    public async Task DP0009_PrimitiveWithShortcut_DoesNotTriggerDP0009()
     {
         var testCode = @"
 
@@ -116,7 +111,7 @@ public readonly partial record struct UserId { }
         await test.RunAsync();
     }
     [Fact]
-    public async Task PrimitiveWithoutValidation_AppliesCodeFix()
+    public async Task DP0009_PrimitiveWithoutValidation_AppliesCodeFix()
     {
         var testCode = @"
 
@@ -143,7 +138,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task DatePrimitiveWithoutValidation_TriggersDP0009()
+    public async Task DP0009_DatePrimitiveWithoutValidation_TriggersDP0009()
     {
         var testCode = AttributeCode + @"
 [DatePrimitive]
@@ -153,7 +148,7 @@ public readonly partial record struct {|DP0009:BirthDate|} { }
     }
 
     [Fact]
-    public async Task DatePrimitiveWithValidation_DoesNotTriggerDP0009()
+    public async Task DP0009_DatePrimitiveWithValidation_DoesNotTriggerDP0009()
     {
         var testCode = AttributeCode + @"
 [DatePrimitive(PastOnly = true)]
@@ -163,7 +158,7 @@ public readonly partial record struct BirthDate { }
     }
 
     [Fact]
-    public async Task StrongIdStringWithoutValidation_TriggersDP0009()
+    public async Task DP0009_StrongIdStringWithoutValidation_TriggersDP0009()
     {
         var testCode = AttributeCode + @"
 [StrongId<string>]
@@ -178,7 +173,7 @@ public readonly partial record struct {|#0:UserId|} { }
     }
 
     [Fact]
-    public async Task StrongIdStringWithValidation_DoesNotTriggerDP0009()
+    public async Task DP0009_StrongIdStringWithValidation_DoesNotTriggerDP0009()
     {
         var testCode = AttributeCode + @"
 [StrongId<string>]
@@ -189,7 +184,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task StrongIdInt_DoesNotTriggerDP0009()
+    public async Task DP0009_StrongIdInt_DoesNotTriggerDP0009()
     {
         var testCode = AttributeCode + @"
 [StrongId<int>]
@@ -199,7 +194,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task NoAttributes_IsIgnored()
+    public async Task DP0009_NoAttributes_IsIgnored()
     {
         var testCode = @"
 public readonly partial record struct UserId { }
@@ -208,7 +203,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task NonDomainAttribute_IsIgnored()
+    public async Task DP0009_NonDomainAttribute_IsIgnored()
     {
         var testCode = @"
 using System;
@@ -220,7 +215,7 @@ public readonly partial record struct UserId { }
     }
 
     [Fact]
-    public async Task DifferentNamespaceAttribute_IsIgnored()
+    public async Task DP0009_DifferentNamespaceAttribute_IsIgnored()
     {
         var testCode = @"
 namespace SomeOtherNamespace
@@ -270,15 +265,16 @@ public readonly partial record struct {|DP0009:Date6|} { }
 [DatePrimitive(PastOnly = 1)]
 public readonly partial record struct {|DP0009:Date7|} { }
 ";
-        var test = new CSharpAnalyzerTest { 
-            TestCode = testCode, 
+        var test = new CSharpAnalyzerTest
+        {
+            TestCode = testCode,
             CompilerDiagnostics = CompilerDiagnostics.None // Ignore CS0029 Cannot implicitly convert type 'int' to 'bool'
         };
         await test.RunAsync();
     }
 
     [Fact]
-    public async Task GlobalNamespaceAttribute_IsIgnored()
+    public async Task DP0009_GlobalNamespaceAttribute_IsIgnored()
     {
         var testCode = @"
 using System;
@@ -287,6 +283,58 @@ public class StringPrimitiveAttribute : Attribute {}
 
 [StringPrimitive]
 public readonly partial record struct Date1 { }
+";
+        await new CSharpAnalyzerTest { TestCode = testCode }.RunAsync();
+    }
+
+    [Fact]
+    public async Task DP0009_StringPrimitiveWithCustomValidator_DoesNotTriggerDP0009()
+    {
+        var testCode = AttributeCode + @"
+public class MyStringValidator {}
+
+[StringPrimitive]
+[CustomValidator<MyStringValidator>]
+public readonly partial record struct OrderCode { }
+";
+        await new CSharpAnalyzerTest { TestCode = testCode }.RunAsync();
+    }
+
+    [Fact]
+    public async Task DP0009_NumericPrimitiveWithCustomValidator_DoesNotTriggerDP0009()
+    {
+        var testCode = AttributeCode + @"
+public class MyNumericValidator {}
+
+[NumericPrimitive<int>]
+[CustomValidator<MyNumericValidator>]
+public readonly partial record struct Quantity { }
+";
+        await new CSharpAnalyzerTest { TestCode = testCode }.RunAsync();
+    }
+
+    [Fact]
+    public async Task DP0009_DatePrimitiveWithCustomValidator_DoesNotTriggerDP0009()
+    {
+        var testCode = AttributeCode + @"
+public class MyDateValidator {}
+
+[DatePrimitive]
+[CustomValidator<MyDateValidator>]
+public readonly partial record struct DeliveryDate { }
+";
+        await new CSharpAnalyzerTest { TestCode = testCode }.RunAsync();
+    }
+
+    [Fact]
+    public async Task DP0009_StrongIdStringWithCustomValidator_DoesNotTriggerDP0009()
+    {
+        var testCode = AttributeCode + @"
+public class MyIdValidator {}
+
+[StrongId<string>]
+[CustomValidator<MyIdValidator>]
+public readonly partial record struct OrderId { }
 ";
         await new CSharpAnalyzerTest { TestCode = testCode }.RunAsync();
     }

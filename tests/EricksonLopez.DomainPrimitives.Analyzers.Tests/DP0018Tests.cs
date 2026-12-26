@@ -6,9 +6,7 @@ using EricksonLopez.DomainPrimitives.Analyzers;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpAnalyzerTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
-    EricksonLopez.DomainPrimitives.Analyzers.ValueObjectAnalyzer,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpAnalyzerTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80AnalyzerTest<EricksonLopez.DomainPrimitives.Analyzers.ValueObjectAnalyzer>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 

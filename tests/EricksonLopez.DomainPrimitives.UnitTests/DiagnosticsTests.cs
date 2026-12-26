@@ -19,7 +19,7 @@ namespace EricksonLopez.DomainPrimitives.UnitTests
             DomainPrimitivesDiagnostics.ListenerName.Should().Be("EricksonLopez.DomainPrimitives");
             DomainPrimitivesDiagnostics.Source.Name.Should().Be("EricksonLopez.DomainPrimitives");
             DomainPrimitivesDiagnostics.Meter.Name.Should().Be("EricksonLopez.DomainPrimitives");
-            DomainPrimitivesDiagnostics.Meter.Version.Should().Be("1.0.0");
+            DomainPrimitivesDiagnostics.Meter.Version.Should().Be("4.0.0");
             DomainPrimitivesMetrics.MeterName.Should().Be("EricksonLopez.DomainPrimitives");
         }
 
@@ -145,7 +145,7 @@ namespace EricksonLopez.DomainPrimitives.UnitTests
             tags.Should().Contain(new KeyValuePair<string, object?>("primitive_type", "MyPrimitive"));
             description.Should().Be("Number of domain primitives successfully created by type.");
             meterName.Should().Be("EricksonLopez.DomainPrimitives");
-            meterVersion.Should().Be("1.0.0");
+            meterVersion.Should().Be("4.0.0");
         }
 
         [Fact]
@@ -374,6 +374,74 @@ namespace EricksonLopez.DomainPrimitives.UnitTests
             {
                 DomainPrimitivesMetrics.IsEnabled = original;
             }
+        }
+
+        private readonly record struct TelemetryTestPrimitive : IDomainPrimitive<TelemetryTestPrimitive, string>
+        {
+            private TelemetryTestPrimitive(string value) => Value = value;
+            public string Value { get; }
+            public static string PrimitiveName => "TelemetryTestPrimitive";
+            public bool IsDefault => string.IsNullOrEmpty(Value);
+            public static TelemetryTestPrimitive Create(string value) => TryCreate(value, out var r, out var err) ? r : throw new DomainPrimitiveValidationException(err);
+            public static bool TryCreate(string value, out TelemetryTestPrimitive result, out Validation.PrimitiveError validationError)
+            {
+                if (value == "bad")
+                {
+                    result = default;
+                    validationError = new Validation.PrimitiveError("BAD_VAL", "Bad value.");
+                    return false;
+                }
+                if (value == "null_err")
+                {
+                    result = default;
+                    validationError = default;
+                    return false;
+                }
+                result = new TelemetryTestPrimitive(value);
+                validationError = Validation.PrimitiveError.None;
+                return true;
+            }
+        }
+
+        [Fact]
+        public void DomainPrimitivesMetrics_TryCreateAndCreateWithTelemetry_RecordsSuccessAndFailureTelemetry()
+        {
+            long createdCount = 0;
+            long successCount = 0;
+            long failureCount = 0;
+            using var l1 = CreateMeterListener("domain_primitive.creation", (v, _, _, _, _) => createdCount += v);
+            using var l2 = CreateMeterListener("domain_primitive.validation.success", (v, _, _, _, _) => successCount += v);
+            using var l3 = CreateMeterListener("domain_primitive.validation.failure", (v, _, _, _, _) => failureCount += v);
+            var observer = new DirectDiagnosticObserver();
+            using var sub = DomainPrimitivesDiagnostics.Source.Subscribe(observer);
+
+            bool ok = DomainPrimitivesMetrics.TryCreateWithTelemetry<TelemetryTestPrimitive, string>("good", out var created, out var err);
+            ok.Should().BeTrue();
+            created.Value.Should().Be("good");
+            err.IsError.Should().BeFalse();
+            createdCount.Should().Be(1);
+            successCount.Should().Be(1);
+            observer.SuccessPayload?.PrimitiveName.Should().Be("TelemetryTestPrimitive");
+
+            bool fail = DomainPrimitivesMetrics.TryCreateWithTelemetry<TelemetryTestPrimitive, string>("bad", out var badRes, out var failErr);
+            fail.Should().BeFalse();
+            badRes.Should().Be(default(TelemetryTestPrimitive));
+            failErr.Code.Should().Be("BAD_VAL");
+            failureCount.Should().Be(1);
+            observer.FailurePayload?.ErrorType.Should().Be("BAD_VAL");
+            observer.FailurePayload?.ErrorMessage.Should().Be("Bad value.");
+
+            bool failNull = DomainPrimitivesMetrics.TryCreateWithTelemetry<TelemetryTestPrimitive, string>("null_err", out _, out _);
+            failNull.Should().BeFalse();
+            observer.FailurePayload?.ErrorType.Should().Be("VALIDATION_FAILED");
+            observer.FailurePayload?.ErrorMessage.Should().Be("Validation failed.");
+
+            var directCreated = DomainPrimitivesMetrics.CreateWithTelemetry<TelemetryTestPrimitive, string>("direct");
+            directCreated.Value.Should().Be("direct");
+
+            Action throwAct = () => DomainPrimitivesMetrics.CreateWithTelemetry<TelemetryTestPrimitive, string>("bad");
+            throwAct.Should().Throw<DomainPrimitiveValidationException>()
+                .Where(e => e.Error.Code == "BAD_VAL");
         }
 
         private sealed class DirectDiagnosticObserver : IObserver<KeyValuePair<string, object?>>

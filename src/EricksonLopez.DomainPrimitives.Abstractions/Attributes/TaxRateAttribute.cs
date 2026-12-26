@@ -14,9 +14,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class TaxRateAttribute : Attribute
 {
-    /// <summary>Gets the minimum tax rate percentage. Default: 0.</summary>
-    public double Min { get; init; } = 0;
+    /// <summary>Gets or sets the minimum allowed tax rate percentage (inclusive).</summary>
+    /// <value>The inclusive lower bound percentage. The default value is <c>0</c>.</value>
+    public double Min { get; set; }
 
-    /// <summary>Gets the maximum tax rate percentage. Default: 100.</summary>
-    public double Max { get; init; } = 100;
+    /// <summary>Gets or sets the maximum allowed tax rate percentage (inclusive).</summary>
+    /// <value>The inclusive upper bound percentage. The default value is <c>100</c>.</value>
+    public double Max { get; set; } = 100;
 }

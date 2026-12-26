@@ -16,7 +16,7 @@ namespace EricksonLopez.DomainPrimitives.Dapper.Tests;
 public sealed class JsonConverterGeneratorSnapshotTests
 {
     [Fact]
-    public Task GeneratesGuidBackedJsonConverterCorrectly()
+    public Task Execute_WhenGeneratingGuidBackedJsonConverter_MatchesVerifiedSnapshot()
     {
         const string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -52,11 +52,11 @@ namespace EricksonLopez.DomainPrimitives
         var driver = (GeneratorDriver)CSharpGeneratorDriver.Create(generator);
         driver = driver.RunGenerators(compilation);
 
-        return Verifier.Verify(driver).UseDirectory("Snapshots");
+        return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesGuidBackedJsonConverterCorrectly");
     }
 
     [Fact]
-    public Task GeneratesMultiTypeRegistrationCorrectly()
+    public Task Execute_WhenGeneratingMultiTypeRegistration_MatchesVerifiedSnapshot()
     {
         const string source = @"
 namespace TestNamespace
@@ -82,6 +82,6 @@ namespace TestNamespace
         var driver = (GeneratorDriver)CSharpGeneratorDriver.Create(generator);
         driver = driver.RunGenerators(compilation);
 
-        return Verifier.Verify(driver).UseDirectory("Snapshots");
+        return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesMultiTypeRegistrationCorrectly");
     }
 }

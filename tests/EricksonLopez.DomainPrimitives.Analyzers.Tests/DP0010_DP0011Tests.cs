@@ -10,15 +10,10 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpAnalyzerTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
-    EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpAnalyzerTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80AnalyzerTest<EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer>;
 using CSharpAnalyzerVerifier = Microsoft.CodeAnalysis.CSharp.Testing.XUnit.AnalyzerVerifier<
     EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer>;
-using CSharpCodeFixTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<
-    EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer,
-    EricksonLopez.DomainPrimitives.Analyzers.StringComparisonCodeFixProvider,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpCodeFixTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80CodeFixTest<EricksonLopez.DomainPrimitives.Analyzers.StringComparisonAnalyzer, EricksonLopez.DomainPrimitives.Analyzers.StringComparisonCodeFixProvider>;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers.Tests;
 
@@ -95,7 +90,7 @@ class Test
     }
 
     [Fact]
-    public async Task PrimitiveToPrimitiveComparison_NoDiagnostic()
+    public async Task DP0010_DP0011_PrimitiveToPrimitiveComparison_NoDiagnostic()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\n" + DomainPrimitiveStubs + @"
 
@@ -161,7 +156,7 @@ class Test
     }
 
     [Fact]
-    public async Task StringAssignedFromValue_NoDiagnostic()
+    public async Task DP0010_DP0011_StringAssignedFromValue_NoDiagnostic()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\n" + DomainPrimitiveStubs + @"
 
@@ -247,7 +242,7 @@ class Test
     }
 
     [Fact]
-    public async Task StringComparedWithPrimitive_AppliesCodeFix()
+    public async Task DP0010_DP0011_StringComparedWithPrimitive_AppliesCodeFix()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\n" + DomainPrimitiveStubs + @"
 
@@ -281,7 +276,7 @@ class Test
     }
 
     [Fact]
-    public async Task StringAssignedFromPrimitive_AppliesCodeFix()
+    public async Task DP0010_DP0011_StringAssignedFromPrimitive_AppliesCodeFix()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\n" + DomainPrimitiveStubs + @"
 
@@ -357,7 +352,7 @@ class Test { void Req(int a, string s) {} void M(EmailAddress email) { Req(1, em
     }
 
     [Fact]
-    public async Task StrongIdComparedWithString_TriggersDiagnosticAndFixes()
+    public async Task DP0010_DP0011_StrongIdComparedWithString_TriggersDiagnosticAndFixes()
     {
         var strongIdStub = @"
 namespace EricksonLopez.DomainPrimitives
@@ -379,7 +374,7 @@ class Test { void M(OrderId id) { string raw = """"; _ = raw == id.Value; } }";
     }
 
     [Fact]
-    public async Task NonStringArgument_DoesNotTriggerDP0011()
+    public async Task DP0010_DP0011_NonStringArgument_DoesNotTriggerDP0011()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\n" + DomainPrimitiveStubs + @"
 class Test { void Req(int a) {} void M(EmailAddress email) { Req(1); } }";
@@ -389,7 +384,7 @@ class Test { void Req(int a) {} void M(EmailAddress email) { Req(1); } }";
     }
 
     [Fact]
-    public async Task StringToStringComparison_ProducesNoDiagnostics()
+    public async Task DP0010_DP0011_StringToStringComparison_ProducesNoDiagnostics()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\n" + DomainPrimitiveStubs + @"
 class Test
@@ -406,7 +401,7 @@ class Test
     }
 
     [Fact]
-    public async Task NonStringLocalAndFieldAssignedFromPrimitive_ProducesNoDiagnostics()
+    public async Task DP0010_DP0011_NonStringLocalAndFieldAssignedFromPrimitive_ProducesNoDiagnostics()
     {
         var stub = @"
 namespace EricksonLopez.DomainPrimitives
@@ -434,7 +429,7 @@ class Test
     }
 
     [Fact]
-    public async Task InvocationWithMultipleArguments_ReportsForEachPrimitiveArgument()
+    public async Task InvocationWithMultipleArguments_ReportsForEachPrimitiveArgument_BehavesAsExpected()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\n" + DomainPrimitiveStubs + @"
 class Test
@@ -458,7 +453,7 @@ class Test
     }
 
     [Fact]
-    public async Task InvocationWithParamsArray_ReportsOnlyForStringParameters()
+    public async Task InvocationWithParamsArray_ReportsOnlyForStringParameters_BehavesAsExpected()
     {
         var testCode = "using EricksonLopez.DomainPrimitives;\n" + DomainPrimitiveStubs + @"
 class Test

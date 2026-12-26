@@ -55,13 +55,13 @@ public class NonScalarClass { }
     [InlineData("<global namespace>", "Global")]
     [InlineData("MyCompany.Domain", "MyCompany_Domain")]
     [InlineData("Nested<Type>.Namespace", "NestedType_Namespace")]
-    public void GetSafeNamespace_ReplacesCorrectly(string input, string expected)
+    public void DapperInternalMethods_GetSafeNamespace_ReplacesCorrectly(string input, string expected)
     {
         DapperTypeHandlerGenerator.GetSafeNamespace(input).Should().Be(expected);
     }
 
     [Fact]
-    public void IsResultType_MatchesResultAndGenericResult()
+    public void DapperInternalMethods_IsResultType_MatchesResultAndGenericResult()
     {
         string source = @"
 public class TestService
@@ -85,7 +85,7 @@ public class TestService
     }
 
     [Fact]
-    public void IsScalarType_MatchesPrimitivesAndDateTimeTypes()
+    public void DapperInternalMethods_IsScalarType_MatchesPrimitivesAndDateTimeTypes()
     {
         string source = @"
 public class TypeHolder
@@ -103,7 +103,7 @@ public class TypeHolder
 }";
         var comp = CreateCompilation(source);
         var holder = comp.GetTypeByMetadataName("TypeHolder")!;
-        
+
         bool Check(string propName) =>
             DapperTypeHandlerGenerator.IsScalarType(holder.GetMembers(propName).OfType<IPropertySymbol>().First().Type);
 

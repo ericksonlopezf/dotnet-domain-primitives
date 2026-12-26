@@ -6,22 +6,22 @@ This document details the target framework support, NativeAOT capability, trimmi
 
 ## 1. Target Frameworks & Runtime Compatibility Matrix
 
-| Package | .NET 8.0 (LTS) | .NET 9.0 | .NET 10.0 | NativeAOT | Trimming Safe | Notes |
-|---------|:--------------:|:--------:|:---------:|:---------:|:-------------:|-------|
-| `EricksonLopez.DomainPrimitives` | ✅ | ✅ | ✅ | ✅ | ✅ | Zero reflection; NativeAOT-verified |
-| `EricksonLopez.DomainPrimitives.Abstractions` | ✅ | ✅ | ✅ | ✅ | ✅ | Core contracts; zero dependencies |
-| `EricksonLopez.DomainPrimitives.Generators` | N/A (`netstandard2.0`) | N/A | N/A | N/A | N/A | Roslyn 4.12 Incremental Source Generator |
-| `EricksonLopez.DomainPrimitives.Analyzers` | N/A (`netstandard2.0`) | N/A | N/A | N/A | N/A | Roslyn 4.12 Analyzers (DP0001–DP0018) |
-| `EricksonLopez.DomainPrimitives.AspNetCore` | ✅ | ✅ | ✅ | ✅ | ✅ | Model binding, minimal API endpoints |
-| `EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators` | N/A (`netstandard2.0`) | N/A | N/A | N/A | N/A | Compile-time route metadata generation |
-| `EricksonLopez.DomainPrimitives.EFCore` | ✅ | ✅ | ✅ | ✅ | ✅ | Compile-time Value Converter registration |
-| `EricksonLopez.DomainPrimitives.EFCore.SourceGenerators` | N/A (`netstandard2.0`) | N/A | N/A | N/A | N/A | Compile-time DbContext model configurators |
-| `EricksonLopez.DomainPrimitives.Dapper` | ✅ | ✅ | ✅ | ✅ | ✅ | TypeHandler mappings without reflection |
-| `EricksonLopez.DomainPrimitives.Dapper.SourceGenerators` | N/A (`netstandard2.0`) | N/A | N/A | N/A | N/A | Discovers VOs across assemblies (ADR-044) |
-| `EricksonLopez.DomainPrimitives.OpenApi` | ✅ | ✅ | ✅ | ✅ | ✅ | Schema transformers and filters |
-| `EricksonLopez.DomainPrimitives.OpenApi.SourceGenerators` | N/A (`netstandard2.0`) | N/A | N/A | N/A | N/A | Compile-time schema generator |
-| `EricksonLopez.DomainPrimitives.Testing` | ✅ | ✅ | ✅ | ✅ | ✅ | FluentAssertions extensions & Bogus generators |
-| `EricksonLopez.DomainPrimitives.NewtonsoftJson` | ✅ | ✅ | ✅ | ❌ | ❌ | Uses `Newtonsoft.Json`; `[RequiresDynamicCode]` (ADR-026) |
+| Package | Target Framework | NativeAOT | Trimming Safe | Notes |
+|---------|:----------------:|:---------:|:-------------:|-------|
+| `EricksonLopez.DomainPrimitives` | `net10.0` (.NET 10 LTS) | ✅ | ✅ | Zero reflection; NativeAOT-verified |
+| `EricksonLopez.DomainPrimitives.Abstractions` | `net10.0` (.NET 10 LTS) | ✅ | ✅ | Core contracts; zero dependencies; zero legacy polyfills |
+| `EricksonLopez.DomainPrimitives.Generators` | `netstandard2.0` (Roslyn Host) | N/A | N/A | Roslyn 5.9 Incremental Source Generator |
+| `EricksonLopez.DomainPrimitives.Analyzers` | `netstandard2.0` (Roslyn Host) | N/A | N/A | Roslyn 5.9 Analyzers (DP0001–DP0018) |
+| `EricksonLopez.DomainPrimitives.AspNetCore` | `net10.0` (.NET 10 LTS) | ✅ | ✅ | Model binding, minimal API endpoints |
+| `EricksonLopez.DomainPrimitives.AspNetCore.SourceGenerators` | `netstandard2.0` (Roslyn Host) | N/A | N/A | Compile-time route metadata generation |
+| `EricksonLopez.DomainPrimitives.EFCore` | `net10.0` (.NET 10 LTS) | ✅ | ✅ | Compile-time Value Converter registration (EF Core 10) |
+| `EricksonLopez.DomainPrimitives.EFCore.SourceGenerators` | `netstandard2.0` (Roslyn Host) | N/A | N/A | Compile-time DbContext model configurators |
+| `EricksonLopez.DomainPrimitives.Dapper` | `net10.0` (.NET 10 LTS) | ✅ | ✅ | TypeHandler mappings without reflection |
+| `EricksonLopez.DomainPrimitives.Dapper.SourceGenerators` | `netstandard2.0` (Roslyn Host) | N/A | N/A | Discovers VOs across assemblies (ADR-044) |
+| `EricksonLopez.DomainPrimitives.OpenApi` | `net10.0` (.NET 10 LTS) | ⚠️ Partial (`EX-AOT-PARTIAL`) | ⚠️ Partial (`EX-AOT-PARTIAL`) | Generated filters are reflection-free; `Swashbuckle.AspNetCore.SwaggerGen 6.6.2` uses reflection |
+| `EricksonLopez.DomainPrimitives.OpenApi.SourceGenerators` | `netstandard2.0` (Roslyn Host) | N/A | N/A | Compile-time schema generator |
+| `EricksonLopez.DomainPrimitives.Testing` | `net10.0` (.NET 10 LTS) | ❌ | ❌ | Test-only (`EX-AOT-PARTIAL`); AwesomeAssertions & Verify reflection helpers |
+| `EricksonLopez.DomainPrimitives.NewtonsoftJson` | `net10.0` (.NET 10 LTS) | ❌ | ❌ | Uses `Newtonsoft.Json`; `[RequiresDynamicCode]` (ADR-026) |
 
 ---
 
@@ -48,6 +48,6 @@ This document details the target framework support, NativeAOT capability, trimmi
 | ASP.NET Core Minimal APIs / MVC | `.AspNetCore` | ✅ | ✅ (`.AspNetCore.SourceGenerators`) | ✅ |
 | Entity Framework Core | `.EFCore` | ✅ | ✅ (`.EFCore.SourceGenerators`) | ✅ |
 | Dapper Micro-ORM | `.Dapper` | ✅ | ✅ (`.Dapper.SourceGenerators`) | ✅ |
-| OpenAPI / Swagger | `.OpenApi` | ✅ | ✅ (`.OpenApi.SourceGenerators`) | ✅ |
+| OpenAPI / Swagger | `.OpenApi` | ⚠️ (`Swashbuckle` upstream) | ✅ (`.OpenApi.SourceGenerators`) | ⚠️ Partial (`EX-AOT-PARTIAL`) |
 | Newtonsoft.Json Legacy Bridge | `.NewtonsoftJson` | ❌ | ❌ | ❌ (ADR-026) |
-| Testing Harness | `.Testing` | ✅ | ❌ | ✅ |
+| Testing Harness | `.Testing` | ❌ | ❌ | ❌ (`EX-AOT-PARTIAL`, Test-Only) |

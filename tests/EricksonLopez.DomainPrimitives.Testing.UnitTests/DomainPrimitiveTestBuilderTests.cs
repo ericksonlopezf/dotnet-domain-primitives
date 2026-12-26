@@ -12,7 +12,7 @@ public class DomainPrimitiveTestBuilderTests
     private readonly record struct ValidTestPrimitive : IDomainPrimitive<ValidTestPrimitive, int>
     {
         public int Value { get; }
-        
+
         // Private constructor for unvalidated path
         private ValidTestPrimitive(int value) => Value = value;
 
@@ -32,7 +32,7 @@ public class DomainPrimitiveTestBuilderTests
     private readonly record struct NoPrivateConstructorPrimitive : IDomainPrimitive<NoPrivateConstructorPrimitive, int>
     {
         public int Value { get; }
-        
+
         // Public constructor (should cause Unvalidated to fail)
         public NoPrivateConstructorPrimitive(int value) => Value = value;
 
@@ -79,6 +79,104 @@ public class DomainPrimitiveTestBuilderTests
     {
         Action act = () => DomainPrimitiveTestBuilder.CreateUnvalidated<NoPrivateConstructorPrimitive, int>(42);
         act.Should().Throw<InvalidOperationException>().WithMessage("*does not have a private constructor taking*Is it a valid domain primitive*");
+    }
+
+    [Fact]
+    public void FluentBuilder_WithValidValueAndPassingRule_ShouldReturnPrimitive()
+    {
+        var primitive = DomainPrimitiveTestBuilder.For<ValidTestPrimitive, int>()
+            .WithValue(40)
+            .Must(x => x % 5 == 0, "NOT_MULTIPLE", "Value must be divisible by 5.")
+            .BuildOrThrow();
+
+        primitive.Value.Should().Be(40);
+    }
+
+    [Fact]
+    public void FluentBuilder_WithFailingCustomRule_ShouldThrowAndExposeError()
+    {
+        var builder = DomainPrimitiveTestBuilder.For<ValidTestPrimitive, int>()
+            .WithValue(42)
+            .Must(x => x % 5 == 0, "NOT_MULTIPLE", "Value must be divisible by 5.");
+
+        Action act = () => builder.BuildOrThrow();
+
+        act.Should().Throw<DomainPrimitiveValidationException>()
+            .Where(e => e.ParamName == "value" && e.Error.Code == "NOT_MULTIPLE");
+
+        var ok = builder.Build(out var result, out var error);
+        ok.Should().BeFalse();
+        result.Should().Be(default(ValidTestPrimitive));
+        error.Code.Should().Be("NOT_MULTIPLE");
+    }
+
+    [Fact]
+    public void FluentBuilder_WithoutWithValueOnValueType_ShouldRejectDefaultValue()
+    {
+        var builder = DomainPrimitiveTestBuilder.For<ValidTestPrimitive, int>();
+
+        Action act = () => builder.BuildOrThrow();
+        act.Should().Throw<DomainPrimitiveValidationException>()
+            .Where(e => e.Error.Code == "NULL_INPUT");
+
+        builder.Build(out _, out var error).Should().BeFalse();
+        error.Code.Should().Be("NULL_INPUT");
+    }
+
+    [Fact]
+    public void FluentBuilder_WithNullPredicate_ShouldThrowArgumentNullException()
+    {
+        var builder = DomainPrimitiveTestBuilder.For<ValidTestPrimitive, int>().WithValue(10);
+
+        Action act = () => builder.Must(null!, "ERR", "Msg");
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    private readonly record struct SmartEnumLikePrimitive : IDomainPrimitive<SmartEnumLikePrimitive, int>
+    {
+        public int Value { get; }
+        public string Name { get; }
+        private SmartEnumLikePrimitive(int value, string name) { Value = value; Name = name; }
+        public static string PrimitiveName => "SmartEnumLikePrimitive";
+        public bool IsDefault => false;
+        public static SmartEnumLikePrimitive Create(int value) => new(value, value.ToString());
+        public static bool TryCreate(int value, out SmartEnumLikePrimitive result, out EricksonLopez.DomainPrimitives.Validation.PrimitiveError validationError) { result = Create(value); validationError = default; return true; }
+    }
+
+    private readonly record struct StringTestPrimitive : IDomainPrimitive<StringTestPrimitive, string>
+    {
+        public string Value { get; }
+        private StringTestPrimitive(string value) => Value = value;
+        public static string PrimitiveName => "StringTestPrimitive";
+        public bool IsDefault => string.IsNullOrEmpty(Value);
+        public static StringTestPrimitive Create(string value) => new(value);
+        public static bool TryCreate(string value, out StringTestPrimitive result, out EricksonLopez.DomainPrimitives.Validation.PrimitiveError validationError) { result = new(value); validationError = default; return true; }
+    }
+
+    [Fact]
+    public void CreateUnvalidated_SmartEnumTwoArgPrivateConstructor_ShouldCreateInstance()
+    {
+        var item = DomainPrimitiveTestBuilder.CreateUnvalidated<SmartEnumLikePrimitive, int>(7);
+        item.Value.Should().Be(7);
+        item.Name.Should().Be("7");
+    }
+
+    [Fact]
+    public void FluentBuilder_WithNullReferenceValue_ShouldClearHasValueAndReportExactMessage()
+    {
+        var builder = DomainPrimitiveTestBuilder.For<StringTestPrimitive, string>()
+            .WithValue("abc")
+            .WithValue(null!);
+
+        Action act = () => builder.BuildOrThrow();
+        act.Should().Throw<DomainPrimitiveValidationException>()
+            .Where(e => e.ParamName == "value"
+                && e.Error.Code == "NULL_INPUT"
+                && e.Error.Message == "Value was not provided to DomainPrimitiveTestBuilder.");
+
+        builder.Build(out _, out var error).Should().BeFalse();
+        error.Code.Should().Be("NULL_INPUT");
+        error.Message.Should().Be("Value was not provided to DomainPrimitiveTestBuilder.");
     }
 }
 

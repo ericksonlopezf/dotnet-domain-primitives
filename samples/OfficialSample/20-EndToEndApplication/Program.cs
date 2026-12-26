@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 20: UNIFIED END-TO-END APPLICATION (E-COMMERCE ORDER PROCESSING)
-// ============================================================================
 // This is the final chapter and the masterpiece of the examples suite.
 // It unifies absolutely ALL the capabilities of the ecosystem in a real
 // e-commerce order processing application.
@@ -14,7 +12,6 @@
 // 5. EF Core Persistence: Save & Query with ValueConverters.
 // 6. Specification Pattern: High value orders filter (`HighValueOrderSpecification`).
 // 7. System.Text.Json Serialization: Unwrapped JSON API response.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,18 +28,14 @@ Console.WriteLine("=============================================================
 Console.WriteLine(" 🏆 CHAPTER 20: END-TO-END APPLICATION (COMPLETE E-COMMERCE SYSTEM)");
 Console.WriteLine("============================================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. INFRASTRUCTURE INITIALIZATION (EF CORE IN-MEMORY)
-// ----------------------------------------------------------------------------
 var options = new DbContextOptionsBuilder<ECommerceDbContext>()
     .UseInMemoryDatabase(databaseName: "ECommerceEndToEndDb")
     .Options;
 
 using var dbContext = new ECommerceDbContext(options);
 
-// ----------------------------------------------------------------------------
 // 2. CREATION AND VALIDATION OF PRIMITIVES AND VALUE OBJECTS
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 1️⃣ CREATION OF CUSTOMER AND ADDRESS WITH DOMAIN PRIMITIVES ---");
 
 var customerId = CustomerId.Create();
@@ -59,9 +52,7 @@ Console.WriteLine($"Customer: {customerId}");
 Console.WriteLine($"Email:    {email}");
 Console.WriteLine($"Address:  {address}\n");
 
-// ----------------------------------------------------------------------------
 // 3. CREATION AND OPERATIONS ON THE AGGREGATE ROOT (ORDER)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 2️⃣ CREATION AND COMPOSITION OF THE AGGREGATE ROOT (ORDER) ---");
 
 var orderId = OrderId.Create();
@@ -80,9 +71,7 @@ if (orderResult.IsSuccess)
     Console.WriteLine($"  Total Amount:   {order.Total:C}");
     Console.WriteLine($"  Payment Status: {order.PaymentStatus.Name}");
 
-    // ----------------------------------------------------------------------------
     // 4. DATABASE PERSISTENCE (EF CORE)
-    // ----------------------------------------------------------------------------
     Console.WriteLine("\n--- 3️⃣ DATABASE PERSISTENCE VIA EF CORE ---");
 
     var entity = new OrderEntity
@@ -97,9 +86,7 @@ if (orderResult.IsSuccess)
     await dbContext.SaveChangesAsync();
     Console.WriteLine($"✅ Order successfully persisted in EF Core InMemory DB.");
 
-    // ----------------------------------------------------------------------------
     // 5. QUERY AND FILTERING WITH SPECIFICATION PATTERN
-    // ----------------------------------------------------------------------------
     Console.WriteLine("\n--- 4️⃣ LINQ QUERY WITH HIGH VALUE ORDERS SPECIFICATION ---");
 
     var highValueSpec = new HighValueOrderSpecification(Money.Create(1000.00m));
@@ -107,9 +94,7 @@ if (orderResult.IsSuccess)
 
     Console.WriteLine($"Orders found with amount > $1,000.00: {highValueOrders.Count}");
 
-    // ----------------------------------------------------------------------------
     // 6. JSON SERIALIZATION AND EVENT DISPATCH
-    // ----------------------------------------------------------------------------
     Console.WriteLine("\n--- 5️⃣ UNWRAPPED JSON RESPONSE SERIALIZATION & DOMAIN EVENTS ---");
 
     var jsonOptions = new JsonSerializerOptions
@@ -140,9 +125,7 @@ Console.WriteLine(" 🏆 CHAPTER 20 AND COMPLETE OFFICIAL SUITE FINISHED WITH AB
 Console.WriteLine("============================================================================\n");
 
 
-// ============================================================================
 // DEFINITION OF ENTITIES, SPECIFICATIONS AND DBCONTEXT
-// ============================================================================
 
 namespace Chapter20
 {

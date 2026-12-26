@@ -25,4 +25,7 @@ internal sealed record NumericPrimitiveTypeInfo(
     int? Scale = null,
     string? RangeStringMin = null,
     string? RangeStringMax = null,
-    string? CustomExceptionType = null) : IEquatable<NumericPrimitiveTypeInfo>;
+    string? CustomExceptionType = null,
+    EquatableArray<string> CustomValidators = default,
+    string? RangeErrorCode = null,
+    string? RangeErrorMessage = null) : IEquatable<NumericPrimitiveTypeInfo>;

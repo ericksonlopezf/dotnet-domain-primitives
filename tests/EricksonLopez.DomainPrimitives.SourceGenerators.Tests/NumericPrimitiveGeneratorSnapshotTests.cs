@@ -6,18 +6,18 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using EricksonLopez.DomainPrimitives.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using VerifyXunit;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests
 {
     public class NumericPrimitiveGeneratorSnapshotTests
     {
         [Fact]
-        public Task GeneratesNumericPrimitiveCorrectly()
+        public Task Execute_WhenGeneratingNumericPrimitive_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -82,11 +82,11 @@ namespace EricksonLopez.DomainPrimitives.Validation
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesNumericPrimitiveCorrectly");
         }
 
         [Fact]
-        public Task GeneratesDomainShortcutsCorrectly()
+        public Task Execute_WhenGeneratingDomainShortcuts_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -138,10 +138,10 @@ namespace EricksonLopez.DomainPrimitives
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesDomainShortcutsCorrectly");
         }
         [Fact]
-        public Task GeneratesNestedTypeCorrectly()
+        public Task Execute_WhenGeneratingNestedType_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -171,7 +171,7 @@ namespace EricksonLopez.DomainPrimitives
             var diagnostics = runResult.Diagnostics;
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
-            return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots");
+            return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesNestedTypeCorrectly");
         }
     }
 }

@@ -7,15 +7,15 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using AwesomeAssertions;
-using Xunit;
 using EricksonLopez.DomainPrimitives.Generators;
+using Xunit;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests
 {
     public class DiagnosticDescriptorsTests
     {
         [Fact]
-        public void Descriptors_AreNotNull()
+        public void DiagnosticDescriptors_Descriptors_AreNotNull()
         {
             DiagnosticDescriptors.TypeMustBePartial.Should().NotBeNull();
             DiagnosticDescriptors.TypeMustBeReadonlyRecordStruct.Should().NotBeNull();
@@ -30,7 +30,7 @@ namespace EricksonLopez.DomainPrimitives.Generators.Tests
         [InlineData("DP1003", "Unsupported backing type", "Backing type '{0}' is not supported for '{1}'", "https://github.com/ericksonlopezf/dotnet-domain-primitives/blob/main/docs/rules/dp1003.md")]
         [InlineData("DP1004", "Conflicting attributes", "Attributes '{0}' and '{1}' cannot be combined on type '{2}'", "https://github.com/ericksonlopezf/dotnet-domain-primitives/blob/main/docs/rules/dp1004.md")]
         [InlineData("DP1005", "Invalid attribute parameter", "{0}", "https://github.com/ericksonlopezf/dotnet-domain-primitives/blob/main/docs/rules/dp1005.md")]
-        public void Descriptors_HaveExactProperties(string id, string title, string messageFormat, string helpLink)
+        public void Descriptors_HaveExactProperties_BehavesAsExpected(string id, string title, string messageFormat, string helpLink)
         {
             var desc = id switch
             {

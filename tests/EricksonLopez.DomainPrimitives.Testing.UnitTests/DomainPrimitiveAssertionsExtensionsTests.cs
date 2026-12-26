@@ -91,6 +91,14 @@ public class DomainPrimitiveAssertionsExtensionsTests
         assertAct.Should().Throw<Exception>().WithMessage("*Expected a <EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException> to be thrown*");
     }
 
+    [Fact]
+    public void ThrowDomainPrimitiveExceptionWithPrimitiveErrorCode_WhenWrongCode_ShouldThrowWithExpectedReason()
+    {
+        Action act = () => TestPrimitive.Create(-1);
+        Action assertAct = () => act.Should().ThrowDomainPrimitiveExceptionWithPrimitiveErrorCode("OTHER");
+        assertAct.Should().Throw<Exception>().WithMessage("*the exception error code should equal 'OTHER'*");
+    }
+
 
 
 
@@ -98,13 +106,13 @@ public class DomainPrimitiveAssertionsExtensionsTests
     [Fact]
     public void ShouldFailCreationWith_WhenFailsWithCode_ShouldNotThrow()
     {
-        DomainPrimitiveAssertionsExtensions.ShouldFailCreationWith<TestPrimitive, int>(-1, "Must be positive");
+        DomainPrimitiveAssertionsExtensions.ShouldFailCreationWith<TestPrimitive, int>(-1, "RANGE");
     }
 
     [Fact]
     public void ShouldFailCreationWith_WhenSucceeds_ShouldThrow()
     {
-        Action act = () => DomainPrimitiveAssertionsExtensions.ShouldFailCreationWith<TestPrimitive, int>(42, "Must be positive");
+        Action act = () => DomainPrimitiveAssertionsExtensions.ShouldFailCreationWith<TestPrimitive, int>(42, "RANGE");
         act.Should().Throw<Exception>().WithMessage("*Expected a <EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException> to be thrown*");
     }
 

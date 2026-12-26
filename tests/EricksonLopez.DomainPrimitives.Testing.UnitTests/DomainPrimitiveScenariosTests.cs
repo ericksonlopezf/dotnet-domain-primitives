@@ -12,7 +12,7 @@ public class DomainPrimitiveScenariosTests
 {
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.ValidEmailInputs), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void ValidEmailInputs_ShouldSuccessfullyCreateEmail(string email)
+    public void DomainPrimitiveScenarios_ValidEmailInputs_ShouldSuccessfullyCreateEmail(string email)
     {
         var created = ScenarioEmail.Create(email);
         created.Value.Should().NotBeNullOrWhiteSpace();
@@ -20,7 +20,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.InvalidEmailInputs), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void InvalidEmailInputs_ShouldFailValidation(string email)
+    public void DomainPrimitiveScenarios_InvalidEmailInputs_ShouldFailValidation(string email)
     {
         Action act = () => ScenarioEmail.Create(email);
         act.Should().Throw<DomainPrimitiveValidationException>();
@@ -28,7 +28,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.ValidPhoneInputs), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void ValidPhoneInputs_ShouldSuccessfullyCreatePhone(string phone)
+    public void DomainPrimitiveScenarios_ValidPhoneInputs_ShouldSuccessfullyCreatePhone(string phone)
     {
         var created = ScenarioPhone.Create(phone);
         created.Value.Should().NotBeNullOrWhiteSpace();
@@ -36,7 +36,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.InvalidPhoneInputs), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void InvalidPhoneInputs_ShouldFailValidation(string phone)
+    public void DomainPrimitiveScenarios_InvalidPhoneInputs_ShouldFailValidation(string phone)
     {
         Action act = () => ScenarioPhone.Create(phone);
         act.Should().Throw<DomainPrimitiveValidationException>();
@@ -44,7 +44,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.ValidSlugInputs), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void ValidSlugInputs_ShouldSuccessfullyCreateSlug(string slug)
+    public void DomainPrimitiveScenarios_ValidSlugInputs_ShouldSuccessfullyCreateSlug(string slug)
     {
         var created = ScenarioSlug.Create(slug);
         created.Value.Should().NotBeNullOrWhiteSpace();
@@ -52,7 +52,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.InvalidSlugInputs), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void InvalidSlugInputs_ShouldFailValidation(string slug)
+    public void DomainPrimitiveScenarios_InvalidSlugInputs_ShouldFailValidation(string slug)
     {
         Action act = () => ScenarioStrictSlug.Create(slug);
         act.Should().Throw<DomainPrimitiveValidationException>();
@@ -60,7 +60,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.ValidGuidStrings), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void ValidGuidStrings_ShouldSuccessfullyParseGuidId(string guidStr)
+    public void DomainPrimitiveScenarios_ValidGuidStrings_ShouldSuccessfullyParseGuidId(string guidStr)
     {
         var created = ScenarioGuidId.Parse(guidStr);
         created.Value.Should().NotBeEmpty();
@@ -68,7 +68,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.InvalidGuidStrings), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void InvalidGuidStrings_ShouldFailValidation(string guidStr)
+    public void DomainPrimitiveScenarios_InvalidGuidStrings_ShouldFailValidation(string guidStr)
     {
         Action act = () => ScenarioGuidId.Parse(guidStr);
         act.Should().Throw<FormatException>();
@@ -76,7 +76,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.ValidAgeValues), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void ValidAgeValues_ShouldSuccessfullyCreateAge(int age)
+    public void DomainPrimitiveScenarios_ValidAgeValues_ShouldSuccessfullyCreateAge(int age)
     {
         var created = ScenarioAge.Create(age);
         created.Value.Should().Be(age);
@@ -84,7 +84,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.InvalidAgeValues), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void InvalidAgeValues_ShouldFailValidation(int age)
+    public void DomainPrimitiveScenarios_InvalidAgeValues_ShouldFailValidation(int age)
     {
         Action act = () => ScenarioAge.Create(age);
         act.Should().Throw<DomainPrimitiveValidationException>();
@@ -92,7 +92,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.ValidPercentageValues), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void ValidPercentageValues_ShouldSuccessfullyCreatePercentage(decimal percentage)
+    public void DomainPrimitiveScenarios_ValidPercentageValues_ShouldSuccessfullyCreatePercentage(decimal percentage)
     {
         var created = ScenarioPercentage.Create(percentage);
         created.Value.Should().Be(percentage);
@@ -100,7 +100,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.InvalidPercentageValues), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void InvalidPercentageValues_ShouldFailValidation(decimal percentage)
+    public void DomainPrimitiveScenarios_InvalidPercentageValues_ShouldFailValidation(decimal percentage)
     {
         Action act = () => ScenarioPercentage.Create(percentage);
         act.Should().Throw<DomainPrimitiveValidationException>();
@@ -108,7 +108,7 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.EmailNormalizationScenarios), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void EmailNormalizationScenarios_ShouldNormalizeEmailAsExpected(string rawInput, string expectedNormalized)
+    public void DomainPrimitiveScenarios_EmailNormalizationScenarios_ShouldNormalizeEmailAsExpected(string rawInput, string expectedNormalized)
     {
         var created = ScenarioEmail.Create(rawInput);
         created.Value.Should().Be(expectedNormalized);
@@ -116,10 +116,19 @@ public class DomainPrimitiveScenariosTests
 
     [Theory]
     [MemberData(nameof(DomainPrimitiveScenarios.CountryCodeNormalizationScenarios), MemberType = typeof(DomainPrimitiveScenarios))]
-    public void CountryCodeNormalizationScenarios_ShouldNormalizeCountryCodeAsExpected(string rawInput, string expectedNormalized)
+    public void DomainPrimitiveScenarios_CountryCodeNormalizationScenarios_ShouldNormalizeCountryCodeAsExpected(string rawInput, string expectedNormalized)
     {
         var created = ScenarioCountryCode.Create(rawInput);
         created.Value.Should().Be(expectedNormalized);
+    }
+
+    [Fact]
+    public void DomainPrimitiveScenarios_InvalidStringDatasets_ShouldIncludeEmptyString()
+    {
+        DomainPrimitiveScenarios.InvalidEmailInputs.Should().Contain(row => (string)row[0] == string.Empty);
+        DomainPrimitiveScenarios.InvalidPhoneInputs.Should().Contain(row => (string)row[0] == string.Empty);
+        DomainPrimitiveScenarios.InvalidSlugInputs.Should().Contain(row => (string)row[0] == string.Empty);
+        DomainPrimitiveScenarios.InvalidGuidStrings.Should().Contain(row => (string)row[0] == string.Empty);
     }
 }
 

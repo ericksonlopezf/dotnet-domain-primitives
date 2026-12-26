@@ -54,7 +54,7 @@ public class CreateOrderCommandHandler
             return Result.Failure(error.Message);
 
         // customerId is now guaranteed valid
-        var order = Order.Create(customerId, ...);
+        var order = Order.Create(customerId, totalAmount);
     }
 }
 ```

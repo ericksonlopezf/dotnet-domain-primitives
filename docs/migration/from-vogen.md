@@ -176,13 +176,14 @@ Generated: `All`, `FromValue()`, `TryFromValue()`, `FromName()`, `TryFromName()`
 
 ### Vogen EF Core (per-type annotation required):
 ```csharp
+// In DbContext:
+static void ConfigureVogenOrderId(ModelBuilder modelBuilder) =>
+    modelBuilder.Entity<Order>()
+        .Property(o => o.Id)
+        .HasConversion<OrderIdEfCoreValueConverter>();
+
 [ValueObject<Guid>(conversions: Conversions.EfCore)]
 public partial struct OrderId;
-
-// In DbContext:
-modelBuilder.Entity<Order>()
-    .Property(o => o.Id)
-    .HasConversion<OrderIdEfCoreValueConverter>();
 ```
 
 ### DomainPrimitives EF Core (auto-discovery, no annotation):
@@ -201,11 +202,11 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configBui
 
 ### Vogen Dapper (per-type annotation):
 ```csharp
-[ValueObject<Guid>(conversions: Conversions.Dapper)]
-public partial struct OrderId;
-
 // Registration:
 SqlMapper.AddTypeHandler(new OrderIdTypeHandler());
+
+[ValueObject<Guid>(conversions: Conversions.Dapper)]
+public partial struct OrderId;
 ```
 
 ### DomainPrimitives Dapper (auto-registration):

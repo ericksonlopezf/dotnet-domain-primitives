@@ -1,6 +1,6 @@
 # 🧪 DomainPrimitives Test Suite Architecture & Guide
 
-Welcome to the test suite for **EricksonLopez.DomainPrimitives**. This suite is engineered for extreme execution speed, multi-framework determinism (.NET 8, 9, 10), and strict verification of domain invariants and security gates.
+Test suite documentation for **EricksonLopez.DomainPrimitives** targeting `.NET 10 LTS` (`net10.0`) with verification of domain invariants and security gates.
 
 ---
 
@@ -34,7 +34,7 @@ tests/
 │   └── EricksonLopez.DomainPrimitives.Testing.UnitTests/        → AssertionsExtensions, TestBuilder, FakeFactory, Scenarios
 │
 └── 5. Architecture, Governance & End-to-End
-    ├── EricksonLopez.DomainPrimitives.ArchitectureTests/        → NetArchTest dependency rules & clean boundaries
+    ├── EricksonLopez.DomainPrimitives.ArchitectureTests/        → BCL System.Reflection dependency rules & clean boundaries
     ├── EricksonLopez.DomainPrimitives.IntegrationTests/         → Cross-package smoke tests
     ├── EricksonLopez.DomainPrimitives.EndToEndTests/            → Serialization & lifecycle roundtrip
     └── EricksonLopez.DomainPrimitives.AotSmokeTest/             → Native AOT compilation & trimming smoke test
@@ -45,7 +45,7 @@ tests/
 ## 🎯 Testing Principles & Conventions
 
 1. **FIRST Principles**:
-   - **Fast**: The entire multi-target test suite (>600 tests) executes in **< 3 seconds**.
+   - **Fast**: The entire `net10.0` test suite (>1,800 tests) executes in seconds.
    - **Independent**: No test depends on the execution order or shared state of other tests.
    - **Repeatable**: Deterministic dates and test fixtures provided by `DomainPrimitiveFakeFactory` and `DomainPrimitiveScenarios`.
    - **Self-validating**: Automated validation with binary exit codes.
@@ -60,13 +60,13 @@ tests/
    ```csharp
    // Canonical Anatomy:
    [Fact]
-   public void Create_WhenInputExceedsMaxLength_ThrowsRangeError() { ... }
+   public void Create_WhenInputExceedsMaxLength_ThrowsRangeError() { /* ... */ }
 
    [Fact]
-   public void TryCreate_WithValidEmail_ReturnsSuccessAndNormalizedPrimitive() { ... }
+   public void TryCreate_WithValidEmail_ReturnsSuccessAndNormalizedPrimitive() { /* ... */ }
 
    [Fact]
-   public void Parse_WhenInputIsInvalidGuid_ThrowsFormatException() { ... }
+   public void Parse_WhenInputIsInvalidGuid_ThrowsFormatException() { /* ... */ }
    ```
 
 3. **Fluent Assertions**:
@@ -85,15 +85,14 @@ tests/
 
 ## 🚀 Execution Commands
 
-### Run entire test suite (all frameworks):
+### Run entire test suite (`net10.0`):
 ```bash
 dotnet test EricksonLopez.DomainPrimitives.slnx --logger "console;verbosity=minimal"
 ```
 
-### Run specific target framework (e.g. .NET 10 or .NET 8):
+### Run explicitly for `.NET 10`:
 ```bash
 dotnet test EricksonLopez.DomainPrimitives.slnx -f net10.0
-dotnet test EricksonLopez.DomainPrimitives.slnx -f net8.0
 ```
 
 ### Run Mutation Testing (Stryker.NET):

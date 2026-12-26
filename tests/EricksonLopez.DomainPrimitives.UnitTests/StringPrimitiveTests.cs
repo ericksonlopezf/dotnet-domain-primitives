@@ -125,7 +125,7 @@ public class StringPrimitiveTests
     }
 
     [Fact]
-    public void CompareTo_WorksCorrectly()
+    public void StringPrimitive_CompareTo_WorksCorrectly()
     {
         var countryA = Country.Create("AT");
         var countryB = Country.Create("BE");
@@ -146,30 +146,30 @@ public class StringPrimitiveTests
     }
 
     [Fact]
-    public void Parse_WorksCorrectly()
+    public void StringPrimitive_Parse_WorksCorrectly()
     {
         var email = EmailAddress.Parse("user@example.com", CultureInfo.InvariantCulture);
         email.Value.Should().Be("user@example.com");
     }
 
     [Fact]
-    public void TypeConverter_ConvertsFromString()
+    public void StringPrimitive_TypeConverter_ConvertsFromString()
     {
         var converter = TypeDescriptor.GetConverter(typeof(EmailAddress));
         converter.CanConvertFrom(typeof(string)).Should().BeTrue();
-        
+
         var email = (EmailAddress)converter.ConvertFrom("user@example.com")!;
         email.Value.Should().Be("user@example.com");
     }
 
     [Fact]
-    public void TypeConverter_ConvertsToString()
+    public void StringPrimitive_TypeConverter_ConvertsToString()
     {
         var converter = TypeDescriptor.GetConverter(typeof(EmailAddress));
         var email = EmailAddress.Create("user@example.com");
-        
+
         converter.CanConvertTo(typeof(string)).Should().BeTrue();
-        
+
         var str = (string)converter.ConvertTo(email, typeof(string))!;
         str.Should().Be("user@example.com");
     }

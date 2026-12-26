@@ -1,22 +1,22 @@
 // Copyright © Erickson Lopez. MIT License.
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using AwesomeAssertions;
-using Xunit;
 using EricksonLopez.DomainPrimitives.Generators.Models;
-using System.Collections.Immutable;
+using Xunit;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests
 {
     public class ModelsTests
     {
         [Fact]
-        public void Models_PropertiesSetCorrectly()
+        public void Models_PropertiesSetCorrectly_BehavesAsExpected()
         {
             var stringInfo = new StringPrimitiveTypeInfo(
                 Namespace: "NS",
@@ -37,7 +37,7 @@ namespace EricksonLopez.DomainPrimitives.Generators.Tests
                 DomainShortcut: "Email",
                 HasCustomValidator: true);
 
-                
+
             stringInfo.Namespace.Should().Be("NS");
             stringInfo.TypeName.Should().Be("Name");
             stringInfo.Accessibility.Should().Be("public");
@@ -57,26 +57,31 @@ namespace EricksonLopez.DomainPrimitives.Generators.Tests
             stringInfo.HasCustomValidator.Should().BeTrue();
             stringInfo.AllowedSchemes.Length.Should().Be(0);
             stringInfo.CustomExceptionType.Should().BeNull();
-            
+            stringInfo.CustomValidators.Length.Should().Be(0);
+            stringInfo.Normalizers.Length.Should().Be(0);
+
             var numericInfo = new NumericPrimitiveTypeInfo(
                 "NS", "Name", "int", "public", new EquatableArray<string>([]),
                 true, true, true, true, true, 1, 10, false, false, "Money");
-                
+
             numericInfo.AllowAddition.Should().BeTrue();
-            
+            numericInfo.CustomValidators.Length.Should().Be(0);
+
             var dateInfo = new DatePrimitiveTypeInfo(
                 "NS", "Name", "DateOnly", "public", new EquatableArray<string>([]),
                 "DateOnly", true, false, 100, "BirthDate");
-                
+
             dateInfo.PastOnly.Should().BeTrue();
-            
+            dateInfo.AllowWeekends.Should().BeTrue();
+            dateInfo.CustomValidators.Length.Should().Be(0);
+
             var valProp = new ValueObjectPropertyInfo("Prop", "string", "prop");
             valProp.Name.Should().Be("Prop");
-            
+
             var valInfo = new ValueObjectTypeInfo(
                 "NS", "Name", "public", new EquatableArray<string>([]),
                 new EquatableArray<ValueObjectPropertyInfo>([valProp]));
-                
+
             valInfo.Properties.Length.Should().Be(1);
 
             var strongIdInfo = new StrongIdTypeInfo("NS", "Id", "Guid", "System.Guid", "public", new EquatableArray<string>([]), true);

@@ -10,6 +10,7 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class SlugAttribute : Attribute
 {
-    /// <summary>Gets the maximum length. Default: 200.</summary>
-    public int MaxLength { get; init; } = 200;
+    /// <summary>Gets or sets the maximum allowed slug length in characters.</summary>
+    /// <value>The inclusive maximum length in characters. The default value is <c>200</c>.</value>
+    public int MaxLength { get; set; } = 200;
 }

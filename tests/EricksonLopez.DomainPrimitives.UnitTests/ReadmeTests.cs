@@ -8,11 +8,11 @@ namespace EricksonLopez.DomainPrimitives.UnitTests;
 public class ReadmeTests
 {
     [Fact]
-    public void ReadmeSnippet_CompilesAndRunsCorrectly()
+    public void Readme_ReadmeSnippet_CompilesAndRunsCorrectly()
     {
         // 2. Use it! (Validates at compile time and runtime)
         var code = CountryIsoCode.Create("  us  "); // Value is "US"
-        
+
         Assert.Equal("US", code.Value);
 
         // 3. Use TryCreate to avoid exceptions on invalid input

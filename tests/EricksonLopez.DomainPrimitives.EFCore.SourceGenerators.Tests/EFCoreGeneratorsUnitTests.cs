@@ -79,7 +79,7 @@ namespace System
     public struct DateTimeOffset {}
 }
 ";
-        var syntaxTrees = new[] { 
+        var syntaxTrees = new[] {
             CSharpSyntaxTree.ParseText(source),
             CSharpSyntaxTree.ParseText(dummyAttributes)
         };
@@ -108,9 +108,9 @@ public readonly partial struct GlobalPrimitive { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class GlobalPrimitiveValueConverter : ValueConverter<GlobalPrimitive, string>");
+        generatedSource.Should().Contain("class GlobalPrimitiveValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::GlobalPrimitive, string>");
         generatedSource.Should().NotContain("using <global namespace>;");
-        generatedSource.Should().Contain("configurationBuilder.Properties<GlobalPrimitive>()");
+        generatedSource.Should().Contain("configurationBuilder.Properties<global::GlobalPrimitive>()");
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public readonly partial struct ExactDateOnly { }
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain("class ExactDateOnlyValueConverter : ValueConverter<ExactDateOnly, global::System.DateOnly>");
+        generatedSource.Should().Contain("class ExactDateOnlyValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.ExactDateOnly, global::System.DateOnly>");
     }
 
     [Fact]
@@ -182,11 +182,11 @@ public readonly partial struct ItemQty { }
     }
 
     [Fact]
-    public void PrimitiveInfo_ComprehensiveEqualityAndHashCode()
+    public void PrimitiveInfo_ComprehensiveEqualityAndHashCode_BehavesAsExpected()
     {
         var baseInfo = new PrimitiveInfo("NS", "MyType", "string", isSmartEnum: false, maxLength: 50, precision: 10, scale: 2);
         var sameInfo = new PrimitiveInfo("NS", "MyType", "string", isSmartEnum: false, maxLength: 50, precision: 10, scale: 2);
-        
+
         var diffNs = new PrimitiveInfo("OtherNS", "MyType", "string", isSmartEnum: false, maxLength: 50, precision: 10, scale: 2);
         var diffName = new PrimitiveInfo("NS", "OtherType", "string", isSmartEnum: false, maxLength: 50, precision: 10, scale: 2);
         var diffBacking = new PrimitiveInfo("NS", "MyType", "int", isSmartEnum: false, maxLength: 50, precision: 10, scale: 2);
@@ -259,8 +259,8 @@ public readonly partial struct MoneyVal { }
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
         generatedSource.Should().Contain("class Code1ValueConverter");
         generatedSource.Should().Contain("class MoneyValValueConverter");
-        generatedSource.Should().Contain("configurationBuilder.Properties<TestNamespace.Code1>()");
-        generatedSource.Should().Contain("configurationBuilder.Properties<TestNamespace.MoneyVal>()");
+        generatedSource.Should().Contain("configurationBuilder.Properties<global::TestNamespace.Code1>()");
+        generatedSource.Should().Contain("configurationBuilder.Properties<global::TestNamespace.MoneyVal>()");
     }
 
     [Theory]
@@ -274,16 +274,16 @@ public readonly partial struct MoneyVal { }
     [InlineData("DiscountAttribute", "decimal")]
     [InlineData("QuantityAttribute", "int")]
     [InlineData("AgeAttribute", "int")]
-    [InlineData("MonthAttribute", "int")]
-    [InlineData("QuarterAttribute", "int")]
-    [InlineData("WeekAttribute", "int")]
-    [InlineData("FiscalYearAttribute", "int")]
-    [InlineData("RatingAttribute", "double")]
-    [InlineData("ScoreAttribute", "double")]
-    [InlineData("TemperatureAttribute", "double")]
-    [InlineData("WeightAttribute", "double")]
-    [InlineData("HeightAttribute", "double")]
-    [InlineData("DistanceAttribute", "double")]
+    [InlineData("MonthAttribute", "global::System.DateOnly")]
+    [InlineData("QuarterAttribute", "global::System.DateOnly")]
+    [InlineData("WeekAttribute", "global::System.DateOnly")]
+    [InlineData("FiscalYearAttribute", "global::System.DateOnly")]
+    [InlineData("RatingAttribute", "decimal")]
+    [InlineData("ScoreAttribute", "int")]
+    [InlineData("TemperatureAttribute", "decimal")]
+    [InlineData("WeightAttribute", "decimal")]
+    [InlineData("HeightAttribute", "decimal")]
+    [InlineData("DistanceAttribute", "decimal")]
     [InlineData("LatitudeAttribute", "double")]
     [InlineData("LongitudeAttribute", "double")]
     public void Generator_WithShortcutAttribute_GeneratesExpectedBackingType(string attributeName, string expectedBackingType)
@@ -299,7 +299,7 @@ public readonly partial struct MyTestPrimitive {{ }}
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
-        generatedSource.Should().Contain($"class MyTestPrimitiveValueConverter : ValueConverter<MyTestPrimitive, {expectedBackingType}>");
+        generatedSource.Should().Contain($"class MyTestPrimitiveValueConverter : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::TestNamespace.MyTestPrimitive, {expectedBackingType}>");
     }
 }
 

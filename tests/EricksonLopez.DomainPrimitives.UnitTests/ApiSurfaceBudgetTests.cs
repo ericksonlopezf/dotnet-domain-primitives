@@ -29,11 +29,10 @@ namespace EricksonLopez.DomainPrimitives.UnitTests;
 ///   StrongId         &lt;= 40
 ///   DatePrimitive    &lt;= 37
 ///   ValueObject      &lt;= 33 + N (N = number of user-defined properties, per rfc-0006)
-///   SmartEnum        &lt;= 29 + M (M = number of static instances)
+///   SmartEnum        &lt;= 32 + M (M = number of static instances, including zero-closure TState overloads)
 /// </summary>
 public sealed class ApiSurfaceBudgetTests
 {
-    // ─── Counting helper ──────────────────────────────────────────────────────
 
     /// <summary>
     /// Returns the count of visible public members: methods + properties + operators.
@@ -46,7 +45,7 @@ public sealed class ApiSurfaceBudgetTests
     private static int CountPublicSurface(Type type)
     {
         const BindingFlags publicInstance = BindingFlags.Public | BindingFlags.Instance;
-        const BindingFlags publicStatic   = BindingFlags.Public | BindingFlags.Static;
+        const BindingFlags publicStatic = BindingFlags.Public | BindingFlags.Static;
 
         var allMembers = type
             .GetMembers(publicInstance | publicStatic)
@@ -64,7 +63,6 @@ public sealed class ApiSurfaceBudgetTests
         return allMembers.Count;
     }
 
-    // ─── StringPrimitive ≤ 25 ────────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "ApiSurfaceBudget")]
@@ -103,7 +101,6 @@ public sealed class ApiSurfaceBudgetTests
             $"StringPrimitive+Regex (ProductCode) has {count} visible public members. Budget: ≤ 35.");
     }
 
-    // ─── NumericPrimitive ≤ 27 ───────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "ApiSurfaceBudget")]
@@ -132,7 +129,6 @@ public sealed class ApiSurfaceBudgetTests
             $"NumericPrimitive+Operations (Distance) has {count} visible public members. Budget: ≤ 42.");
     }
 
-    // ─── StrongId ≤ 15 ───────────────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "ApiSurfaceBudget")]
@@ -165,7 +161,6 @@ public sealed class ApiSurfaceBudgetTests
             $"StrongId<int> (OrderNumber) has {count} visible public members. Budget: ≤ 40.");
     }
 
-    // ─── ValueObject ≤ 33 + N ────────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "ApiSurfaceBudget")]
@@ -187,29 +182,27 @@ public sealed class ApiSurfaceBudgetTests
             $"Budget: ≤ {budget} (33 + {userPropertyCount} user properties).");
     }
 
-    // ─── SmartEnum ≤ 12 + M ──────────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "ApiSurfaceBudget")]
     public void SmartEnum_ApiSurface_IsWithinBudget()
     {
-        // MEASURED SURFACE (net10.0): 32 members (TestOrderStatus, M=3 instances)
-        // Spec budget was 12 + M = 15 — updated to 29 + M to account for readonly record struct
-        // members and full BCL interface stack (Parse, TryParse, Equals, etc.)
+        // MEASURED SURFACE (net10.0): 35 members (TestOrderStatus, M=3 instances)
+        // Includes readonly record struct members, full BCL interface stack, and zero-closure
+        // Match<TState, TResult>, Map<TState, TResult>, and Switch<TState> overloads (AUD-DP-ENUM-003).
         // TestOrderStatus: [SmartEnum<int>] with 3 static instances (Pending, Processing, Completed)
-        // Budget = 29 + 3 = 32
+        // Budget = 32 + 3 = 35
         const int instanceCount = 3;
-        const int budget = 29 + instanceCount;
+        const int budget = 32 + instanceCount;
 
         var count = CountPublicSurface(typeof(TestOrderStatus));
 
         Assert.True(
             count <= budget,
             $"SmartEnum (TestOrderStatus, M={instanceCount}) has {count} visible public members. " +
-            $"Budget: ≤ {budget} (25 + {instanceCount} instances).");
+            $"Budget: ≤ {budget} (32 + {instanceCount} instances).");
     }
 
-    // ─── DatePrimitive ≤ 37 ──────────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "ApiSurfaceBudget")]
@@ -228,12 +221,10 @@ public sealed class ApiSurfaceBudgetTests
             $"If this fails, either the generator added new members or the budget needs an RFC.");
     }
 
-    // ─── Documentation output (non-failing, for tracking) ────────────────────
 
     /// <summary>
-    /// This test always passes but outputs the current API surface count for all categories.
-    /// Used for tracking budget consumption over time.
-    /// Run with: dotnet test --filter "ApiSurfaceCensus"
+    /// Outputs the current API surface count for all categories to track budget consumption over time.
+    /// Run with: dotnet test --filter "ApiSurfaceCensus".
     /// </summary>
     [Fact]
     [Trait("Category", "ApiSurfaceCensus")]
@@ -248,7 +239,7 @@ public sealed class ApiSurfaceBudgetTests
             ("StrongId<Guid> (CustomerId)",                  typeof(CustomerId),           40),
             ("StrongId<int> (OrderNumber)",                  typeof(OrderNumber),          40),
             ("ValueObject N=4 (Address)",                    typeof(Address),              37),
-            ("SmartEnum M=3 (TestOrderStatus)",              typeof(TestOrderStatus),      32),
+            ("SmartEnum M=3 (TestOrderStatus)",              typeof(TestOrderStatus),      35),
             ("DatePrimitive (RegistrationTimestamp)",        typeof(RegistrationTimestamp), 37),
         };
 
@@ -263,7 +254,7 @@ public sealed class ApiSurfaceBudgetTests
 
     [Fact]
     [Trait("Category", "ApiSurfaceBudget")]
-    public void GeneratedTypes_ImplementCoreDomainContracts()
+    public void GeneratedTypes_ImplementCoreDomainContracts_BehavesAsExpected()
     {
         typeof(FirstName).GetInterfaces().Should().Contain(typeof(IDomainPrimitive<FirstName, string>));
         typeof(Score).GetInterfaces().Should().Contain(typeof(IDomainPrimitive<Score, int>));

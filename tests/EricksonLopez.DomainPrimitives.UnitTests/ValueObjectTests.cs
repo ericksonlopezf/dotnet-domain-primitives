@@ -35,7 +35,7 @@ public class ValueObjectTests
             state: "WA",
             zipCode: "98101"
         );
-        
+
         act.Should().Throw<DomainPrimitiveValidationException>()
            .WithMessage("*Street cannot be empty*");
     }
@@ -49,7 +49,7 @@ public class ValueObjectTests
             state: "WA",
             zipCode: "98101"
         );
-        
+
         act.Should().Throw<DomainPrimitiveValidationException>()
            .WithMessage("*City cannot be empty*");
     }
@@ -63,7 +63,7 @@ public class ValueObjectTests
             state: "WA",
             zipCode: "98101"
         );
-        
+
         act.Should().Throw<DomainPrimitiveValidationException>()
            .WithMessage("*Street cannot be empty*");
     }
@@ -168,7 +168,6 @@ public class ValueObjectTests
         buffer.Slice(0, charsWritten).ToString().Should().Be(address.ToString());
     }
 
-#if NET8_0_OR_GREATER
     [Fact]
     public void Address_TryParse_Utf8Bytes_Works()
     {
@@ -193,5 +192,4 @@ public class ValueObjectTests
         bytesWritten.Should().BeGreaterThan(0);
         System.Text.Encoding.UTF8.GetString(buffer.Slice(0, bytesWritten)).Should().Be(address.ToString());
     }
-#endif
 }

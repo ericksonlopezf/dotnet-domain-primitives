@@ -26,8 +26,8 @@ public sealed class StructDeclarationCodeFixProvider : CodeFixProvider
 {
     /// <inheritdoc />
     public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(
-        DiagnosticDescriptors.DP0001_MustBePartial.Id, 
-        DiagnosticDescriptors.DP0002_MustBeReadonly.Id, 
+        DiagnosticDescriptors.DP0001_MustBePartial.Id,
+        DiagnosticDescriptors.DP0002_MustBeReadonly.Id,
         DiagnosticDescriptors.DP0003_MustBeRecordStruct.Id);
 
     /// <inheritdoc />
@@ -78,7 +78,7 @@ public sealed class StructDeclarationCodeFixProvider : CodeFixProvider
     private static async Task<Document> MakePartialAsync(Document document, TypeDeclarationSyntax node, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        
+
         var newModifiers = node.Modifiers.Add(SyntaxFactory.Token(SyntaxKind.PartialKeyword));
         var newNode = node.WithModifiers(newModifiers);
 
@@ -89,7 +89,7 @@ public sealed class StructDeclarationCodeFixProvider : CodeFixProvider
     private static async Task<Document> MakeReadonlyAsync(Document document, TypeDeclarationSyntax node, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        
+
         // Add readonly before partial if partial exists, otherwise at the end
         int partialIndex = node.Modifiers.IndexOf(SyntaxKind.PartialKeyword);
         int insertIndex = partialIndex >= 0 ? partialIndex : node.Modifiers.Count;
@@ -111,7 +111,18 @@ public sealed class StructDeclarationCodeFixProvider : CodeFixProvider
         var newModifiers = node.Modifiers;
         if (!newModifiers.Any(SyntaxKind.ReadOnlyKeyword))
         {
-            newModifiers = newModifiers.Insert(0, SyntaxFactory.Token(SyntaxKind.ReadOnlyKeyword));
+            if (newModifiers.Count > 0)
+            {
+                var first = newModifiers[0];
+                var leading = first.LeadingTrivia;
+                newModifiers = newModifiers
+                    .Replace(first, first.WithLeadingTrivia(SyntaxFactory.TriviaList()))
+                    .Insert(0, SyntaxFactory.Token(leading, SyntaxKind.ReadOnlyKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space)));
+            }
+            else
+            {
+                newModifiers = newModifiers.Insert(0, SyntaxFactory.Token(SyntaxKind.ReadOnlyKeyword));
+            }
         }
         if (!newModifiers.Any(SyntaxKind.PartialKeyword))
         {

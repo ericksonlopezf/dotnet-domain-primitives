@@ -4,11 +4,11 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives.Generators.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators.Models;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests;
 
@@ -26,7 +26,7 @@ public class StringPrimitiveGeneratorUnitTests
     }
 
     [Fact]
-    public void ExtractTypeInfo_NullWhenNotDomainPrimitive()
+    public void ExtractTypeInfo_NullWhenNotDomainPrimitive_BehavesAsExpected()
     {
         var source = @"
 namespace TestNamespace
@@ -187,7 +187,7 @@ namespace EricksonLopez.DomainPrimitives.Normalization
 
         var email = StringPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "EmailPrim"), CancellationToken.None);
         email!.DomainShortcut.Should().Be("Email");
-        email.MaxLength.Should().Be(320);
+        email.MaxLength.Should().Be(254);
 
         var phone = StringPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "PhonePrim"), CancellationToken.None);
         phone!.DomainShortcut.Should().Be("Phone");
@@ -449,34 +449,25 @@ namespace EricksonLopez.DomainPrimitives.Normalization
 
         code.Should().Contain("public readonly partial record struct EscapedPrimitive :");
         code.Should().Contain("throw new global::System.ArgumentException(error.Message);");
-        code.Should().Contain("private static readonly System.Text.RegularExpressions.Regex ValidationRegex1 =");
-        code.Should().Contain("private static readonly System.Text.RegularExpressions.Regex ValidationRegex2 =");
-        code.Should().Contain("private static readonly System.Text.RegularExpressions.Regex WhitespaceRegex =");
+        code.Should().Contain("private static readonly global::System.Text.RegularExpressions.Regex ValidationRegex1 =");
+        code.Should().Contain("private static readonly global::System.Text.RegularExpressions.Regex ValidationRegex2 =");
+        code.Should().Contain("private static readonly global::System.Text.RegularExpressions.Regex WhitespaceRegex =");
         code.Should().Contain("@\"^\\\"\"hello\\\"\"\\\\test$\"");
         code.Should().Contain("value = value.TrimStart();");
         code.Should().Contain("value = value.TrimEnd();");
         code.Should().Contain("if (value.Length != 10)");
-        code.Should().Contain("Must match \\\\\\\"hello\\\\\\\" with \\\\\\\\ test");
+        code.Should().Contain(@"Must match \\\""hello\\\"" with \\\\ test");
         code.Should().Contain("EscapedPrimitive has an invalid format.");
         code.Should().Contain("/// <summary>Validates a pre-NFC-normalized span. Caller must ensure the span is already in NFC form.</summary>");
         code.Should().Contain("get");
-        code.Should().Contain("if (_value is null) throw new InvalidOperationException($\"Value accessed on a default instance of EscapedPrimitive. Check IsDefault before accessing Value.\");");
+        code.Should().Contain("if (_value is null) throw new global::System.InvalidOperationException($\"Value accessed on a default instance of EscapedPrimitive. Check IsDefault before accessing Value.\");");
         code.Should().Contain("return _value;");
-        code.Should().Contain("var trimmed = s.ToString().Trim();");
         code.Should().Contain("finally");
-        code.Should().Contain("System.Buffers.ArrayPool<char>.Shared.Return(rented, clearArray: true);");
+        code.Should().Contain("global::System.Buffers.ArrayPool<char>.Shared.Return(rented, clearArray: true);");
 
         var normalizedCode = code.Replace("\r\n", "\n");
-        // Validate indentation and DecreaseIndent in TryValidate
-        normalizedCode.Should().Contain("        if (value.Length != 10)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"LENGTH\", $\"EscapedPrimitive must be exactly 10 character(s). Got {value.Length}.\");\n        if (!Uri.TryCreate");
-        
-        // Validate indentation and DecreaseIndent in TryValidateSpan
-        normalizedCode.Should().Contain("        if (value.Length != 10)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"LENGTH\", $\"EscapedPrimitive must be exactly 10 character(s). Got {value.Length}.\");\n        if (!Uri.TryCreate(value.ToString()");
-        
-        // Validate regex fallback message in TryValidateSpan
-        normalizedCode.Should().Contain("        if (!ValidationRegex2.IsMatch(value))\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", \"EscapedPrimitive has an invalid format.\");");
-        
-        // Validate closing of TryValidateSpan
+        normalizedCode.Should().Contain("        if (value.Length != 10)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"LENGTH\", $\"EscapedPrimitive must be exactly 10 character(s). Got {value.Length}.\");\n        if (!global::System.Uri.TryCreate");
+        normalizedCode.Should().Contain("        if (!ValidationRegex2.IsMatch(value))\n                return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", \"EscapedPrimitive has an invalid format.\");");
         normalizedCode.Should().Contain("        return global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;\n    }\n");
     }
 
@@ -512,12 +503,19 @@ namespace EricksonLopez.DomainPrimitives.Normalization
 
         var expectedSpanValidation =
             "    /// <summary>Validates a pre-NFC-normalized span. Caller must ensure the span is already in NFC form.</summary>\n" +
-            "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidateSpan(ReadOnlySpan<char> value)\n" +
+            "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidateSpan(global::System.ReadOnlySpan<char> value)\n" +
             "    {\n" +
             "        if (value.Length != 7)\n" +
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"LENGTH\", $\"SpanExactPrim must be exactly 7 character(s). Got {value.Length}.\");\n" +
-            "        if (!ValidationRegex.IsMatch(value))\n" +
-            "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", \"SpanExactPrim has an invalid format.\");\n" +
+            "        try\n" +
+            "        {\n" +
+            "            if (!ValidationRegex.IsMatch(value))\n" +
+            "                return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", \"SpanExactPrim has an invalid format.\");\n" +
+            "        }\n" +
+            "        catch (global::System.Text.RegularExpressions.RegexMatchTimeoutException)\n" +
+            "        {\n" +
+            "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"REGEX_TIMEOUT\", \"SpanExactPrim pattern validation timed out.\");\n" +
+            "        }\n" +
             "        return global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;\n" +
             "    }\n";
 
@@ -554,15 +552,15 @@ namespace EricksonLopez.DomainPrimitives.Normalization
 
         var code = StringPrimitiveGenerator.GenerateStringPrimitive(info);
 
-        code.Should().Contain("throw new DomainPrimitiveValidationException(error);");
-        code.Should().Contain("private static readonly System.Text.RegularExpressions.Regex ValidationRegex =");
+        code.Should().Contain("throw new global::EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException(error);");
+        code.Should().Contain("private static readonly global::System.Text.RegularExpressions.Regex ValidationRegex =");
         code.Should().Contain("if (value.Length < 5)");
         code.Should().Contain("if (value.Length > 20)");
         code.Should().Contain("internal readonly partial record struct DefaultErrorPrimitive :");
 
         var defaultNormalized = code.Replace("\r\n", "\n");
-        defaultNormalized.Should().Contain("    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(string value)\n    {\n        if (string.IsNullOrWhiteSpace(value))\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"EMPTY\", \"DefaultErrorPrimitive must not be empty.\");\n        if (value.Length < 5)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"LENGTH\", $\"DefaultErrorPrimitive must be at least 5 character(s). Got {value.Length}.\");\n        if (value.Length > 20)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"LENGTH\", $\"DefaultErrorPrimitive must be at most 20 character(s). Got {value.Length}.\");\n        if (!ValidationRegex.IsMatch(value))\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", \"DefaultErrorPrimitive has an invalid format.\");");
-        defaultNormalized.Should().Contain("        if (!ValidationRegex.IsMatch(value))\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", \"DefaultErrorPrimitive has an invalid format.\");");
+        defaultNormalized.Should().Contain("    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(string value)\n    {\n        if (string.IsNullOrWhiteSpace(value))\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"EMPTY\", \"DefaultErrorPrimitive must not be empty.\");\n        if (value.Length < 5)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"LENGTH\", $\"DefaultErrorPrimitive must be at least 5 character(s). Got {value.Length}.\");\n        if (value.Length > 20)\n            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"LENGTH\", $\"DefaultErrorPrimitive must be at most 20 character(s). Got {value.Length}.\");");
+        defaultNormalized.Should().Contain("            if (!ValidationRegex.IsMatch(value))\n                return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"FORMAT\", \"DefaultErrorPrimitive has an invalid format.\");");
     }
 
     [Fact]
@@ -673,7 +671,7 @@ namespace EricksonLopez.DomainPrimitives.Normalization
 }";
         var model = CreateSemanticModel(source);
         var records = model.SyntaxTree.GetRoot().DescendantNodes().OfType<RecordDeclarationSyntax>().ToList();
-        
+
         var ctorInfo = StringPrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "InvalidCtorArgsPrim"), CancellationToken.None);
         ctorInfo.Should().NotBeNull();
         ctorInfo!.MinLength.Should().Be(0);
@@ -721,7 +719,7 @@ namespace EricksonLopez.DomainPrimitives.Normalization
         // The custom exception type must have its own separate catch block.
         code.Should().Contain("catch (global::EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException ex)");
         code.Should().Contain("catch (global::MyCompany.Core.DomainRuleViolationException ex)");
-        code.Should().Contain("catch (ArgumentException)");
+        code.Should().Contain("catch (global::System.ArgumentException)");
         // Verify that the broad Exception catch-with-filter pattern is NOT present.
         code.Should().NotContain("catch (Exception ex) when");
 

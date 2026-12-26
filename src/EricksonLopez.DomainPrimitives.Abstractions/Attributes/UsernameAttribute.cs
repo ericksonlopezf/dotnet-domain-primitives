@@ -10,9 +10,11 @@ namespace EricksonLopez.DomainPrimitives;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class UsernameAttribute : Attribute
 {
-    /// <summary>Gets the minimum length. Default: 3.</summary>
-    public int MinLength { get; init; } = 3;
+    /// <summary>Gets or sets the minimum allowed username length in characters.</summary>
+    /// <value>The inclusive minimum length in characters. The default value is <c>3</c>.</value>
+    public int MinLength { get; set; } = 3;
 
-    /// <summary>Gets the maximum length. Default: 50.</summary>
-    public int MaxLength { get; init; } = 50;
+    /// <summary>Gets or sets the maximum allowed username length in characters.</summary>
+    /// <value>The inclusive maximum length in characters. The default value is <c>50</c>.</value>
+    public int MaxLength { get; set; } = 50;
 }
