@@ -26,6 +26,12 @@ public static class DomainPrimitiveEventSource
 
     internal static void NotifyValidationFailed(string primitiveName, string errorType, string errorMessage)
     {
-        OnValidationFailed?.Invoke(null, new ValidationFailureEventArgs(primitiveName, errorType, errorMessage));
+        var handler = OnValidationFailed;
+        handler?.Invoke(null, new ValidationFailureEventArgs(primitiveName, errorType, errorMessage));
     }
+
+    /// <summary>
+    /// Detaches all registered <see cref="OnValidationFailed"/> subscribers to prevent static retention leaks in long-lived hosts.
+    /// </summary>
+    public static void ClearSubscribers() => OnValidationFailed = null;
 }

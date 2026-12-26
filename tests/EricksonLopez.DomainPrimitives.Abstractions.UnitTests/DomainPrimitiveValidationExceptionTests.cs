@@ -9,7 +9,7 @@ namespace EricksonLopez.DomainPrimitives.Abstractions.UnitTests;
 public class DomainPrimitiveValidationExceptionTests
 {
     [Fact]
-    public void Constructor_ShouldSetErrorProperty()
+    public void DomainPrimitiveValidationException_Constructor_ShouldSetErrorProperty()
     {
         // Arrange
         var error = new PrimitiveError("TEST_CODE", "Test message");

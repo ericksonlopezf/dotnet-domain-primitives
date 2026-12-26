@@ -32,12 +32,12 @@ namespace EricksonLopez.DomainPrimitives.Validation;
 /// <typeparam name="T">The type of value being validated.</typeparam>
 public interface ICustomValidator<in T>
 {
-#if NET7_0_OR_GREATER
     /// <summary>
-    /// Validates the specified value and returns any validation errors.
+    /// Validates the specified value and returns a <see cref="PrimitiveError"/> describing any failure.
     /// </summary>
     /// <param name="value">The value to validate (already normalized).</param>
-    /// <returns>The validation errors produced during validation, or an empty collection if validation passes.</returns>
+    /// <returns>
+    /// <see cref="PrimitiveError.None"/> if validation passes; otherwise, a structured <see cref="PrimitiveError"/> describing the failure.
+    /// </returns>
     static abstract PrimitiveError Validate(T value);
-#endif
 }

@@ -11,12 +11,12 @@ Because this declaration combines three essential technical characteristics:
 ---
 
 ### 2. How does the library validate business rules without reflection?
-The Roslyn Source Generator inspects declarations and validation attributes (`[NotEmpty]`, `[MaxLength]`, `[Email]`, `[Range]`, etc.) at design/build time and emits pure, imperative C# code directly into the static `TryCreate` method and private constructors. At runtime, only direct scalar checks execute, with zero calls to `Type.GetCustomAttributes()` or runtime reflection.
+The Roslyn Source Generator inspects declarations and validation attributes (`[NotEmpty]`, `[MaxLength]`, `[Email]`, `[PrimitiveRange]`, etc.) at design/build time and emits pure, imperative C# code directly into the static `TryCreate` method and private constructors. At runtime, only direct scalar checks execute, with zero calls to `Type.GetCustomAttributes()` or runtime reflection.
 
 ---
 
-### 3. Is it compatible with NativeAOT in .NET 8, .NET 9, and .NET 10?
-**Yes, 100%.** All generated domain primitives, inline `System.Text.Json` converters, `EFCore` value converters, `Dapper` type handlers, and `OpenApi` schema filters are engineered specifically to comply with IL trimming and Ahead-Of-Time (AOT) compilation rules without emitting dynamic code warnings (`IL2026`, `IL2087`).
+### 3. Is it compatible with NativeAOT in .NET 10 LTS?
+**Yes across core and first-party runtime packages.** All generated domain primitives, inline `System.Text.Json` converters, `EFCore` value converters, and `Dapper` type handlers are verified under `AotSmokeTest` (`PublishAot=true`) without emitting dynamic code warnings (`IL2026`, `IL2087`). The generated `OpenApi` schema filters are likewise reflection-free, though `EricksonLopez.DomainPrimitives.OpenApi` depends on `Swashbuckle.AspNetCore.SwaggerGen 6.6.2` (which uses runtime reflection and is not included in `AotSmokeTest`; prefer `Microsoft.AspNetCore.OpenApi` with the generated `IOpenApiSchemaTransformer` for Native AOT hosts).
 *(Note: The optional `NewtonsoftJson` package relies on Newtonsoft's internal reflection by design, so `System.Text.Json` must be chosen for NativeAOT targets per ADR-026).*
 
 ---
@@ -57,8 +57,12 @@ If you need to construct unvalidated instances specifically in unit test fixture
 ### 8. How does `TryCreate` integrate with the Result pattern and Railway-Oriented Programming?
 `TryCreate` integrates cleanly without allocations:
 ```csharp
-Result<CustomerEmail> result = CustomerEmail.TryCreate(raw, out var email, out var error)
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Validation;
+using EricksonLopez.Result;
+
+Result<CustomerEmail> result = CustomerEmail.TryCreate(raw, out CustomerEmail email, out PrimitiveError error)
     ? Result<CustomerEmail>.Success(email)
-    : Result<CustomerEmail>.Failure(Error.Validation(error.Code, error.Message));
+    : Result<CustomerEmail>.Failure(Error.Validation(error.Code ?? "VALIDATION_ERROR", error.Message ?? "Invalid email."));
 ```
 The stack-allocated `PrimitiveError` struct provides `Code` and `Message` properties to populate your custom `Result` error payload with zero heap overhead.

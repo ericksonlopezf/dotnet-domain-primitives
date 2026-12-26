@@ -18,9 +18,8 @@ namespace EricksonLopez.DomainPrimitives;
 /// </remarks>
 /// <typeparam name="TSelf">The concrete domain primitive type (CRTP pattern).</typeparam>
 public interface IDomainPrimitive<TSelf>
-    where TSelf : IDomainPrimitive<TSelf>
+    where TSelf : struct, IDomainPrimitive<TSelf>
 {
-#if NET7_0_OR_GREATER
     /// <summary>Gets the name of this domain primitive type, used in diagnostics, error messages, and observability.</summary>
     /// <example>
     /// <code>
@@ -29,7 +28,7 @@ public interface IDomainPrimitive<TSelf>
     /// </code>
     /// </example>
     static abstract string PrimitiveName { get; }
-#endif
+
     /// <summary>Gets a value indicating whether this instance was created via <see langword="default"/> rather than a factory method.</summary>
     /// <remarks>
     /// A default instance carries no validated value. Callers should check this property

@@ -1,10 +1,10 @@
-# DomainPrimitives Showcase (Reference Implementation) — v3.0.0
+# DomainPrimitives Showcase (Reference Implementation) — v4.0.0
 
 This project (`OfficialSample.slnx`) is the **official reference implementation and executable documentation** of the `EricksonLopez.DomainPrimitives` public API.
 
 Every example in this Showcase:
 - Uses **only** verified public APIs from the library inventory
-- Is fully compilable and runnable (net8.0 / net9.0 / net10.0)
+- Is fully compilable and runnable (`net10.0`)
 - Represents a single authoritative implementation per scenario
 - Serves as executable documentation, learning guide, integration reference, cookbook, and API demonstration simultaneously
 

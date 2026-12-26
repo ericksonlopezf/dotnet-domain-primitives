@@ -11,7 +11,8 @@ namespace EricksonLopez.DomainPrimitives;
 public sealed class UrlAttribute : Attribute
 {
     /// <summary>
-    /// Gets the allowed URI schemes. Default: <c>["https", "http"]</c>.
+    /// Gets or sets the allowed URI schemes.
     /// </summary>
-    public string[] AllowedSchemes { get; init; } = ["https", "http"];
+    /// <value>An array of case-insensitive URI scheme names. The default value is <c>["https", "http"]</c>.</value>
+    public string[] AllowedSchemes { get; set; } = ["https", "http"];
 }

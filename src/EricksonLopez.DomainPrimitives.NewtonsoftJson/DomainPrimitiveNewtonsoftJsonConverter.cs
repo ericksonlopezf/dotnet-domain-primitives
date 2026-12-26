@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 namespace EricksonLopez.DomainPrimitives.NewtonsoftJson;
 
 /// <summary>
-/// A strongly typed Newtonsoft.Json <see cref="JsonConverter{T}"/> for domain primitives.
+/// Provides a strongly typed Newtonsoft.Json <see cref="JsonConverter{T}"/> for domain primitives.
 /// </summary>
 /// <typeparam name="TPrimitive">The domain primitive type.</typeparam>
 /// <typeparam name="TValue">The underlying value type.</typeparam>
@@ -38,7 +38,12 @@ public class DomainPrimitiveNewtonsoftJsonConverter<TPrimitive, TValue> : JsonCo
         "Value",
         BindingFlags.Public | BindingFlags.Instance);
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Writes the JSON representation of <paramref name="value"/> using its underlying <c>Value</c> property, or writes JSON <c>null</c> when <c>IsDefault</c> is <see langword="true"/>.
+    /// </summary>
+    /// <param name="writer">The <see cref="JsonWriter"/> to write to.</param>
+    /// <param name="value">The domain primitive value to serialize.</param>
+    /// <param name="serializer">The calling <see cref="JsonSerializer"/>.</param>
     public override void WriteJson(JsonWriter writer, TPrimitive value, JsonSerializer serializer)
     {
         if (IsDefaultProperty is not null)
@@ -77,7 +82,18 @@ public class DomainPrimitiveNewtonsoftJsonConverter<TPrimitive, TValue> : JsonCo
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Reads a JSON token and constructs a validated <typeparamref name="TPrimitive"/> instance.
+    /// </summary>
+    /// <param name="reader">The <see cref="JsonReader"/> to read from.</param>
+    /// <param name="objectType">The target CLR type being deserialized.</param>
+    /// <param name="existingValue">The existing value of the object being read.</param>
+    /// <param name="hasExistingValue"><see langword="true"/> if <paramref name="existingValue"/> has a value; otherwise, <see langword="false"/>.</param>
+    /// <param name="serializer">The calling <see cref="JsonSerializer"/>.</param>
+    /// <returns>A validated <typeparamref name="TPrimitive"/> instance.</returns>
+    /// <exception cref="JsonSerializationException">
+    /// The JSON token is <c>null</c>, the underlying value fails validation, or <typeparamref name="TPrimitive"/> does not expose a compatible <c>TryCreate</c> or <c>Create</c> factory method.
+    /// </exception>
     public override TPrimitive ReadJson(
         JsonReader reader,
         Type objectType,

@@ -1,1 +1,87 @@
 #nullable enable
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitiveEventSource
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.Deconstruct(out string! PrimitiveName, out string! ErrorType, out string! ErrorMessage) -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.Equals(EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload other) -> bool
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.ErrorMessage.get -> string!
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.ErrorMessage.init -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.ErrorType.get -> string!
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.ErrorType.init -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.PrimitiveName.get -> string!
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.PrimitiveName.init -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.ValidationFailurePayload() -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.ValidationFailurePayload(string! PrimitiveName, string! ErrorType, string! ErrorMessage) -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.Deconstruct(out string! PrimitiveName) -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.Equals(EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload other) -> bool
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.PrimitiveName.get -> string!
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.PrimitiveName.init -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.ValidationSuccessPayload() -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.ValidationSuccessPayload(string! PrimitiveName) -> void
+EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.Deconstruct(out string! PrimitiveName, out string! ErrorType, out string! ErrorMessage) -> void
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.Equals(EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs other) -> bool
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.ErrorMessage.get -> string!
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.ErrorMessage.init -> void
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.ErrorType.get -> string!
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.ErrorType.init -> void
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.PrimitiveName.get -> string!
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.PrimitiveName.init -> void
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.ValidationFailureEventArgs() -> void
+EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.ValidationFailureEventArgs(string! PrimitiveName, string! ErrorType, string! ErrorMessage) -> void
+EricksonLopez.DomainPrimitives.Financial.AmortizationMode
+EricksonLopez.DomainPrimitives.Financial.AmortizationMode.Linear = 0 -> EricksonLopez.DomainPrimitives.Financial.AmortizationMode
+EricksonLopez.DomainPrimitives.Financial.AmortizationMode.Proportional = 1 -> EricksonLopez.DomainPrimitives.Financial.AmortizationMode
+EricksonLopez.DomainPrimitives.Financial.AmortizationScheduleCalculator
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.AccumulatedAmount.get -> decimal
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.AmortizationSlice() -> void
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.Amount.get -> decimal
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.DaysInPeriod.get -> int
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.Equals(EricksonLopez.DomainPrimitives.Financial.AmortizationSlice other) -> bool
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.PeriodEnd.get -> System.DateOnly
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.PeriodMonth.get -> int
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.PeriodNumber.get -> int
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.PeriodStart.get -> System.DateOnly
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.PeriodYear.get -> int
+EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.RemainingAmount.get -> decimal
+override EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.GetHashCode() -> int
+override EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.GetHashCode() -> int
+override EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.GetHashCode() -> int
+override EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.GetHashCode() -> int
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitiveEventSource.ClearSubscribers() -> void
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitiveEventSource.OnValidationFailed -> System.EventHandler<EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs>?
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.operator !=(EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload left, EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload right) -> bool
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.operator ==(EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload left, EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload right) -> bool
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.operator !=(EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload left, EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload right) -> bool
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.operator ==(EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload left, EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload right) -> bool
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.WriteValidationFailure(string! primitiveName, string! errorType, string! errorMessage) -> void
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.WriteValidationSuccess(string! primitiveName) -> void
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics.CreateWithTelemetry<TPrimitive, TValue>(TValue value) -> TPrimitive
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics.IsEnabled.get -> bool
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics.IsEnabled.set -> void
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics.RecordCreation(string! primitiveName) -> void
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics.RecordValidationFailure(string! primitiveName, string! errorType, string! errorMessage) -> void
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics.RecordValidationSuccess(string! primitiveName) -> void
+static EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics.TryCreateWithTelemetry<TPrimitive, TValue>(TValue value, out TPrimitive result, out EricksonLopez.DomainPrimitives.Validation.PrimitiveError validationError) -> bool
+static EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.operator !=(EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs left, EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs right) -> bool
+static EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.operator ==(EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs left, EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs right) -> bool
+static EricksonLopez.DomainPrimitives.Financial.AmortizationScheduleCalculator.TryCalculate(decimal principal, System.DateOnly startDate, System.DateOnly endDate, EricksonLopez.DomainPrimitives.Financial.AmortizationMode mode, out System.Collections.Generic.IReadOnlyList<EricksonLopez.DomainPrimitives.Financial.AmortizationSlice>! schedule, out EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, int decimals = 2) -> bool
+static EricksonLopez.DomainPrimitives.Financial.AmortizationScheduleCalculator.TryCalculateLinear(decimal principal, int months, System.DateOnly startDate, out System.Collections.Generic.IReadOnlyList<EricksonLopez.DomainPrimitives.Financial.AmortizationSlice>! schedule, out EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, int decimals = 2) -> bool
+static EricksonLopez.DomainPrimitives.Financial.AmortizationScheduleCalculator.TryCalculateProportional(decimal principal, System.DateOnly startDate, System.DateOnly endDate, out System.Collections.Generic.IReadOnlyList<EricksonLopez.DomainPrimitives.Financial.AmortizationSlice>! schedule, out EricksonLopez.DomainPrimitives.Validation.PrimitiveError error, int decimals = 2) -> bool
+static EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.operator !=(EricksonLopez.DomainPrimitives.Financial.AmortizationSlice left, EricksonLopez.DomainPrimitives.Financial.AmortizationSlice right) -> bool
+static EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.operator ==(EricksonLopez.DomainPrimitives.Financial.AmortizationSlice left, EricksonLopez.DomainPrimitives.Financial.AmortizationSlice right) -> bool
+static readonly EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ListenerName -> string!
+static readonly EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.Meter -> System.Diagnostics.Metrics.Meter!
+static readonly EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.Source -> System.Diagnostics.DiagnosticListener!
+static readonly EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics.MeterName -> string!
+~override EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.Equals(object obj) -> bool
+~override EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationFailurePayload.ToString() -> string
+~override EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.Equals(object obj) -> bool
+~override EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesDiagnostics.ValidationSuccessPayload.ToString() -> string
+~override EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.Equals(object obj) -> bool
+~override EricksonLopez.DomainPrimitives.Diagnostics.ValidationFailureEventArgs.ToString() -> string
+~override EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.Equals(object obj) -> bool
+~override EricksonLopez.DomainPrimitives.Financial.AmortizationSlice.ToString() -> string

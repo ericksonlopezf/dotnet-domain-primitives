@@ -32,7 +32,7 @@ To achieve BCL compliance, we will **add** the standard BCL overload:
 Both factory methods will be generated for all domain primitives.
 
 ## Consequences
-- **Positive:** Developers expecting standard BCL behavior can use the `out` parameter overload seamlessly.
+- **Positive:** Developers expecting standard BCL behavior can use the `out` parameter overload directly.
 - **Positive:** Advanced developers building composable pipelines can continue using the `Result<T>` overload.
 - **Negative:** Slightly increases the API surface area of generated types (1 additional visible member). However, this is within the Simplicity Budget.
 - **No breaking changes:** Adding the overload is an additive, binary-compatible change.

@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 14: PERFORMANCE OPTIMIZATIONS (ZERO ALLOCATION AND NATIVEAOT)
-// ============================================================================
 // In this chapter you will learn how the Domain Primitives architecture
 // maximizes performance and minimizes pressure on the Garbage Collector (GC).
 //
@@ -9,7 +7,6 @@
 // 1. Zero Boxing: Use of `readonly record struct` and `IEquatable<T>` to avoid boxing in the Heap.
 // 2. Allocation-free formatting: Implementation of `ISpanFormattable` and `IUtf8SpanFormattable`.
 // 3. NativeAOT Ready: Zero hot reflection, optimized for AOT compilation.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -23,9 +20,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 14: PERFORMANCE AND ZERO ALLOCATIONS (.NET 10)");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. FORMATTING IN SPAN<CHAR> (ZERO HEAP ALLOCATION)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- ⚡ DIRECT FORMATTING IN SPAN<CHAR> (ZERO ALLOCATION) ---");
 
 var customerId = CustomerId.Create();
@@ -39,9 +34,7 @@ if (customerId.TryFormat(buffer, out int charsWritten, default, default))
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 2. PERFORMANCE COMPARISON: CLASS VS RECORD STRUCT PRIMITIVE
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🚀 SPEED TEST: STRUCT EQUALITY IN HOT PATH ---");
 
 var id1 = CustomerId.Create();
@@ -64,9 +57,7 @@ Console.WriteLine($"Comparison result: {areEqual}");
 Console.WriteLine("\nCHAPTER 14 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DEFINITION OF PRIMITIVES AND TYPES
-// ============================================================================
 
 namespace Chapter14
 {

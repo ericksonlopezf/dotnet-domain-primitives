@@ -21,9 +21,9 @@ A clear and concise description of what you expected to happen.
 
 ## Environment:
  - .NET SDK Version: [e.g. 10.0.100]
- - Domain Primitives Version: [e.g. 1.1.1]
+ - Domain Primitives Version: [e.g. 3.0.0 / 4.0.0]
  - Package(s) Affected: [e.g. EricksonLopez.DomainPrimitives.EFCore]
- - IDE/Editor: [e.g. Visual Studio 2022, Rider, VS Code]
+ - IDE/Editor: [e.g. Visual Studio 2022/2026, Rider, VS Code]
 
 ## Additional context
 Add any other context about the problem here (e.g., stack traces, code snippets).

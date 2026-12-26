@@ -1,375 +1,798 @@
-# API Reference — EricksonLopez.DomainPrimitives
+# API Reference — `EricksonLopez.DomainPrimitives`
 
-Comprehensive technical documentation adhering to **Microsoft Learn** standards for the core types, methods, and extensibility points of the `EricksonLopez.DomainPrimitives` ecosystem.
-
----
-
-## 1. `IDomainPrimitive<TSelf, TValue>.Create`
-
-### Signature
-```csharp
-public static abstract TSelf Create(TValue value);
-```
-
-### Parameters
-- `value` (`TValue`): The raw underlying scalar value to be evaluated, normalized, and encapsulated within the domain primitive.
-
-### Returns
-- `TSelf`: An immutable domain primitive instance with all invariants validated.
-
-### Exceptions
-- `DomainPrimitiveValidationException`: Thrown when `value` violates any declared constraint or invariant (e.g. `[NotEmpty]`, `[MaxLength]`, `[PrimitiveRange]`, or custom `ICustomValidator<T>` implementations).
-- `ArgumentNullException`: Thrown when `value` is null in primitives backed by non-nullable reference types.
-
-### Remarks
-`Create` is the fail-fast factory method. It sequentially executes declared normalizers (`INormalizer<T>`, `[Trim]`, `[LowerCase]`), followed by built-in validation attributes, and finally custom validators (`ICustomValidator<T>`).
-
-### Basic Example
-```csharp
-// Direct creation from a valid string
-var email = CustomerEmail.Create("user@example.com");
-Console.WriteLine(email.Value); // "user@example.com"
-```
-
-### Advanced Example
-```csharp
-// Fail-fast construction with structured error capture
-try
-{
-    var price = OrderPrice.Create(-10.5m);
-}
-catch (DomainPrimitiveValidationException ex)
-{
-    Console.WriteLine($"Business rule violation [{ex.Error.Code}]: {ex.Error.Message}");
-}
-```
-
-### Best Practices
-- Use inside domain entity constructors, aggregates, and internal factories where data originates from trusted sources or persistence layers.
-
-### Performance
-Stack allocated (0 bytes on heap). Execution overhead is limited to invariant regex evaluation or scalar range comparisons.
-
-### Common Pitfalls
-- Using `Create` to ingest untrusted user input without a `try/catch` block, causing unhandled 500 errors instead of clean 400 Bad Request responses.
-
-### When to Use
-- Within the domain core, entities, or aggregates where inputs have already passed boundary validation.
-
-### When Not to Use
-- In HTTP controllers, Minimal APIs, or message queue consumers; use `TryCreate` instead.
+Authoritative Microsoft Learn-style specification for the public contracts in [`docs/showcase/api-inventory.md`](showcase/api-inventory.md). All members compile under **.NET 10 LTS** (`net10.0`, C# 14) with `<ImplicitUsings>disable</ImplicitUsings>`.
 
 ---
 
-## 2. `IDomainPrimitive<TSelf, TValue>.TryCreate`
+## `EricksonLopez.DomainPrimitives.IDomainPrimitive<TSelf, TValue>.Create`
 
-### Signature
+### 1. Signature
 ```csharp
-public static abstract bool TryCreate(TValue value, out TSelf result, out PrimitiveError error);
+static abstract TSelf Create(TValue value);
 ```
 
-### Parameters
-- `value` (`TValue`): The unprocessed raw scalar value.
-- `result` (`out TSelf`): Output parameter containing the instantiated primitive on success, or `default(TSelf)` on failure.
-- `error` (`out PrimitiveError`): Output parameter containing failure details (`Code`, `Message`), or `PrimitiveError.None` on success.
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `value` | `TValue` | Raw scalar backing value to normalize and validate. | For string-backed primitives, `null` raises `ArgumentNullException`. | Required |
 
-### Returns
-- `bool`: `true` if the value satisfies all invariants; otherwise, `false`.
+### 3. Returns
+`TSelf` — An immutable `readonly partial record struct` instance guaranteed to satisfy all configured normalization, range, regex, and custom validation rules (`IsDefault == false`).
 
-### Exceptions
-- **None**. Guarantees a zero-exception execution path.
+### 4. Exceptions & Failure Contracts
+- `ArgumentNullException` when `value` is `null` on reference-backed primitives.
+- `DomainPrimitiveValidationException` (a `System.ArgumentException` subclass carrying `.Error` of type `PrimitiveError`), or the custom exception configured via `[assembly: DomainPrimitivesDefaults(ExceptionType = ...)]`, when any domain invariant fails.
+- No `PrimitiveError` return path; use `TryCreate` for non-throwing validation.
 
-### Remarks
-Forms the foundation of Railway-Oriented Programming within the ecosystem. Executes the complete normalization and validation pipeline without incurring CLR exception-throwing overhead.
+### 5. Remarks
+- Generated at compile time by `Generators` (`StringPrimitiveGenerator`, `NumericPrimitiveGenerator`, `DatePrimitiveGenerator`, `StrongIdGenerator`).
+- Thread-safe, stateless, and 100% Native AOT compatible with zero runtime reflection.
+- For `[DatePrimitive]` types with relative clock constraints (`PastOnly`, `FutureOnly`, `[BirthDate]`, `[ExpirationDate]`), an additional overload `Create(TValue value, TimeProvider? timeProvider)` is emitted.
 
-### Basic Example
+### 6. Basic Example
 ```csharp
-if (CustomerEmail.TryCreate("invalid-email", out var email, out var error))
-{
-    Console.WriteLine($"Valid email: {email.Value}");
-}
-else
-{
-    Console.WriteLine($"Rejected [{error.Code}]: {error.Message}");
-}
+using EricksonLopez.DomainPrimitives;
+
+CustomerEmail email = CustomerEmail.Create("  Alice@Example.com ");
+// email.Value == "alice@example.com", email.IsDefault == false
+
+[Email(MaxLength = 254)]
+public readonly partial record struct CustomerEmail;
 ```
 
-### Advanced Example
+### 7. Advanced Example
 ```csharp
-// Seamless integration with the Result pattern
-public Result<OrderId> ResolveOrder(string input)
+using System;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Validation;
+
+var clock = new FixedClock(new DateTimeOffset(2026, 6, 15, 0, 0, 0, TimeSpan.Zero));
+AuditDate auditDate = AuditDate.Create(new DateOnly(2026, 6, 10), clock);
+
+public sealed class FixedClock(DateTimeOffset now) : TimeProvider
 {
-    return Guid.TryParse(input, out var guid) && OrderId.TryCreate(guid, out var orderId, out var error)
-        ? Result<OrderId>.Success(orderId)
-        : Result<OrderId>.Failure(Error.Validation(error.Code ?? "INVALID_ID", error.Message ?? "Invalid Order ID"));
+    public override DateTimeOffset GetUtcNow() => now;
 }
+
+[DatePrimitive(Kind = DatePrimitiveKind.DateOnly, PastOnly = true)]
+public readonly partial record struct AuditDate;
 ```
 
-### Best Practices
-- Always verify the boolean return value before accessing `result.Value`.
-- Avoid re-throwing exceptions when handling boundary input; map `PrimitiveError` directly into `Result.Failure` or `ProblemDetails`.
+### 8. Best Practices
+- Call `Create` inside domain factories, aggregate constructors, and internal service boundaries where invalid values represent programmer or contract breaches.
+- Pair with `[assembly: DomainPrimitivesDefaults(...)]` when customizing organization-wide validation exceptions.
 
-### Performance
-**Zero heap allocations** on both success and failure paths (`PrimitiveError` is a stack-allocated struct).
+### 9. Performance Profile
+- Stack-allocated return struct (`O(1)` time for numeric/GUID primitives; `O(n)` bounded by `4096` chars for strings using `stackalloc char[256]` or `ArrayPool<char>.Shared` with `clearArray: true`).
 
-### Common Pitfalls
-- Discarding the `out error` parameter and returning generic error messages to consumers.
+### 10. Common Errors
+- Passing `null` to `Create(string)` expecting `DomainPrimitiveValidationException` — `null` raises `ArgumentNullException` immediately.
+- Failing to catch `DomainPrimitiveValidationException` on untrusted HTTP boundaries; use `TryCreate` at external perimeters.
 
-### When to Use
-- At application ingestion perimeters (JSON deserialization, ASP.NET Core model binders, async queue consumers).
+### 11. When to Use
+- Trusted domain core constructors, aggregate state transitions, and unit test setup where invalid values must fail immediately.
 
-### When Not to Use
-- Static initialization code where throwing an exception on contract violation is mandatory.
+### 12. When NOT to Use
+- Untrusted HTTP API payloads, bulk CSV ingestion, or high-volume message validation where malformed inputs are expected; use `TryCreate` instead.
 
 ---
 
-## 3. `IStrongId<TSelf, TValue>.New` / `Create`
+## `EricksonLopez.DomainPrimitives.IDomainPrimitive<TSelf, TValue>.TryCreate`
 
-### Signature
+### 1. Signature
 ```csharp
-public static abstract TSelf New();
-public static abstract TSelf Create();
+static abstract bool TryCreate(TValue? value, out TSelf result, out PrimitiveError error);
 ```
 
-### Parameters
-- None.
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `value` | `TValue?` | Raw input value to validate. | Null inputs are accepted gracefully without throwing exceptions. | Required |
+| `result` | `out TSelf` | Validated primitive on `true`, or `default(TSelf)` (`IsDefault == true`) on `false`. | Reading `.Value` when `IsDefault == true` throws `InvalidOperationException`. | Output (`out`) |
+| `error` | `out PrimitiveError` | `PrimitiveError.None` on `true`, or a non-empty `(Code, Message)` failure descriptor on `false`. | Stack-allocated `readonly record struct`; zero heap allocation. | Output (`out`) |
 
-### Returns
-- `TSelf`: A new strongly-typed identifier instance backed by a newly generated `Guid` (`Guid.NewGuid()`).
+### 3. Returns
+`bool` — `true` if normalization and all validation rules passed; otherwise `false`.
 
-### Exceptions
-- None.
+### 4. Exceptions & Failure Contracts
+- Never throws exceptions for `null` inputs, range violations, regex mismatches, or `ICustomValidator<T>` rejections.
+- Outputs structured stack-allocated `PrimitiveError` (`NULL_INPUT`, rule-specific `ErrorCode`, and `ErrorMessage`).
 
-### Remarks
-Available exclusively on strongly-typed identifiers declared with `[StrongId<Guid>]` or `[StrongId]`.
+### 5. Remarks
+- Primary perimeter parsing contract for railway-oriented error handling and `EricksonLopez.Result` integration.
+- When `TryCreate` returns `false`, callers must not access `result.Value` (reading `.Value` on `IsDefault == true` throws `InvalidOperationException`).
 
-### Basic Example
+### 6. Basic Example
 ```csharp
-CustomerId newCustomerId = CustomerId.New();
-Console.WriteLine($"New customer: {newCustomerId.Value}");
-```
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Validation;
 
-### Advanced Example
-```csharp
-public class Order
+if (ContactEmail.TryCreate("user@example.com", out var email, out PrimitiveError error))
 {
-    public OrderId Id { get; }
+    var accepted = email.Value;
+}
 
-    public Order()
+[Email]
+public readonly partial record struct ContactEmail;
+```
+
+### 7. Advanced Example
+```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Validation;
+
+[Money("USD", 0, 10000)]
+public readonly partial record struct PaymentAmount;
+
+public static class PaymentBinder
+{
+    public static (bool Ok, string Code, decimal Value) TryBindAmount(decimal raw)
     {
-        Id = OrderId.New();
+        if (!PaymentAmount.TryCreate(raw, out var amount, out PrimitiveError err))
+        {
+            var (code, _) = err;
+            return (false, code ?? "ERR", 0m);
+        }
+
+        return (true, string.Empty, amount.Value);
     }
 }
 ```
 
-### Best Practices
-- Use `New()` or parameterless `Create()` when instantiating new entities or aggregates in the domain.
+### 8. Best Practices
+- Always prefer `TryCreate` at REST endpoints, gRPC interceptors, and batch file parsers to avoid exception overhead.
+- Deconstruct `PrimitiveError` (`var (code, message) = error;`) when mapping to `ProblemDetails` or `Result.Failure`.
 
-### Performance
-Zero heap allocations. Direct invocation of `Guid.NewGuid()`.
+### 9. Performance Profile
+- Zero exception allocations on the failure path (`0 B` error overhead because `PrimitiveError` is a `readonly record struct`).
 
-### Common Pitfalls
-- Using `default(CustomerId)` instead of `CustomerId.New()`, producing an uninitialized `Guid.Empty`.
+### 10. Common Errors
+- Ignoring the boolean return value and reading `result.Value` when `TryCreate` returned `false`, triggering `InvalidOperationException`.
 
-### When to Use
-- When generating new entity instances prior to persisting them in a data store.
+### 11. When to Use
+- Application boundaries, API request validators, and loops validating untrusted batches.
 
-### When Not to Use
-- When reconstructing existing entities from database records; use `CustomerId.Create(dbGuid)`.
-
----
-
-## 4. `ISpanParsable<TSelf>.Parse` and `TryParse`
-
-### Signature
-```csharp
-public static abstract TSelf Parse(ReadOnlySpan<char> s, IFormatProvider? provider);
-public static abstract bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out TSelf result);
-```
-
-### Parameters
-- `s` (`ReadOnlySpan<char>`): The character span to parse.
-- `provider` (`IFormatProvider?`): Optional culture-specific format provider.
-- `result` (`out TSelf`): Output parsed instance.
-
-### Returns
-- `TSelf` (for `Parse`) or `bool` (for `TryParse`).
-
-### Exceptions
-- `FormatException`: Thrown by `Parse` if the span fails format or invariant validation (per RFC-0003).
-
-### Remarks
-Enables high-throughput parsing of memory buffers and streams without intermediate string allocations.
-
-### Basic Example
-```csharp
-ReadOnlySpan<char> slice = "user@domain.com".AsSpan();
-if (CustomerEmail.TryParse(slice, null, out var email))
-{
-    Console.WriteLine(email.Value);
-}
-```
-
-### Advanced Example
-```csharp
-// Parsing a comma-delimited network buffer
-void ProcessBuffer(ReadOnlySpan<char> buffer)
-{
-    int separatorIndex = buffer.IndexOf(',');
-    var emailSpan = buffer.Slice(0, separatorIndex);
-    var email = CustomerEmail.Parse(emailSpan, null);
-}
-```
-
-### Best Practices
-- Use in high-throughput, low-latency ingestion pipelines.
-
-### Performance
-Zero heap allocations throughout the parsing pipeline.
-
-### Common Pitfalls
-- Calling `.ToString()` on a `ReadOnlySpan<char>` before calling `TryParse`, eliminating zero-allocation benefits.
-
-### When to Use
-- In custom deserializers, binary protocols, or delimited text processing.
-
-### When Not to Use
-- When an existing `string` instance is already available and no slicing is needed.
+### 12. When NOT to Use
+- When reading trusted historical rows from a database whose wall-clock rules may have expired; use `Reconstitute` instead.
 
 ---
 
-## 5. `PrimitiveCollectionExtensions.ToDomainPrimitiveList`
+## `EricksonLopez.DomainPrimitives.IGuidStrongId<TSelf>.Create`
 
-### Signature
+### 1. Signature
 ```csharp
-public static IReadOnlyList<TPrimitive> ToDomainPrimitiveList<TPrimitive, TValue>(
-    this IEnumerable<TValue> source)
-    where TPrimitive : struct, IDomainPrimitive<TPrimitive, TValue>
-    where TValue : notnull;
+static abstract TSelf Create();
 ```
 
-### Parameters
-- `source` (`IEnumerable<TValue>`): Raw scalar input collection.
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `None` | — | Parameterless factory generating a fresh RFC 9562 identifier. | Emitted exclusively on `[StrongId<Guid>]` types. | N/A |
 
-### Returns
-- `IReadOnlyList<TPrimitive>`: Read-only list of validated domain primitives.
+### 3. Returns
+`TSelf` — A newly generated `Guid`-backed strongly-typed identifier (`UuidVersion.V4` random by default, or `UuidVersion.V7` monotonic Unix-epoch ordered when configured).
 
-### Exceptions
-- `DomainPrimitiveValidationException`: If any element in the collection violates its invariants.
-- `ArgumentNullException`: If `source` is null.
+### 4. Exceptions & Failure Contracts
+- Never throws on normal generation.
+- For `[StrongId<Guid>(UuidVersion = UuidVersion.V7)]`, an additional overload `Create(DateTimeOffset timestamp)` validates/generates a V7 UUID for the specified timestamp (`ArgumentOutOfRangeException` if `timestamp` is invalid for `Guid.CreateVersion7`).
 
-### Remarks
-Pre-allocates list capacity when `source` implements `ICollection<T>` to avoid dynamic resizing.
+### 5. Remarks
+- Generated strictly on `[StrongId<Guid>]` types (separate from `IStrongId<TSelf, TValue>` per Interface Segregation Principle, so `int`/`long`/`string` IDs do not expose invalid parameterless auto-generation).
+- Note that `Create()` replaces any legacy `New()` naming pattern.
 
-### Basic Example
+### 6. Basic Example
 ```csharp
-var rawCodes = new[] { "US", "ES", "FR" };
-IReadOnlyList<CountryCode> countryCodes = rawCodes.ToDomainPrimitiveList<CountryCode, string>();
+using System;
+using EricksonLopez.DomainPrimitives;
+
+CustomerId id = CustomerId.Create();
+
+[StrongId<Guid>]
+public readonly partial record struct CustomerId;
 ```
 
-### Advanced Example
+### 7. Advanced Example
 ```csharp
-// Safe transformation from bulk DTO payloads
-public void ImportCustomers(List<string> incomingEmails)
-{
-    var validatedList = incomingEmails.ToDomainPrimitiveList<CustomerEmail, string>();
-    _repository.BulkInsert(validatedList);
-}
+using System;
+using EricksonLopez.DomainPrimitives;
+
+var t1 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+var t2 = t1.AddMilliseconds(50);
+EventStreamId first = EventStreamId.Create(t1);
+EventStreamId second = EventStreamId.Create(t2);
+bool monotonic = first.Value.CompareTo(second.Value) < 0;
+
+[StrongId<Guid>(UuidVersion = UuidVersion.V7)]
+public readonly partial record struct EventStreamId;
 ```
 
-### Best Practices
-- Ensure source data is pre-validated or comes from trusted storage to avoid abrupt exceptions.
+### 8. Best Practices
+- Use `UuidVersion = UuidVersion.V7` for database primary keys inserted into clustered B-Tree indexes.
+- Reference `TId.Empty` rather than `default(TId)` when representing an explicitly empty identifier (`DP0007`).
 
-### Performance
-Single list allocation with pre-computed capacity.
+### 9. Performance Profile
+- `O(1)` lock-free execution delegating directly to `Guid.NewGuid()` (`V4`) or `Guid.CreateVersion7()` (`V7`).
 
-### Common Pitfalls
-- Manually writing `.Select(x => T.Create(x)).ToList()` instead of using this optimized extension.
+### 10. Common Errors
+- Attempting to call `CustomerId.New()` — the generated factory method is named `Create()`.
+- Expecting `Create()` on `[StrongId<int>]` or `[StrongId<long>]` (numeric IDs require an explicit sequence/DB value via `Create(int)`).
 
-### When to Use
-- Batch imports, batch mapping from DTO collections to domain models.
+### 11. When to Use
+- Generating new aggregate root, entity, or event stream IDs in application commands and handlers.
 
-### When Not to Use
-- Unbounded streaming sequences or reactive async streams.
+### 12. When NOT to Use
+- Identifiers backed by database auto-increment `int`/`long` sequences or external deterministic codes (`[StrongId<string>]`).
 
 ---
 
-## 6. `PrimitiveBuilder<TPrimitive, TValue>`
+## `EricksonLopez.DomainPrimitives.ISpanParsable & IUtf8SpanParsable`
 
-### Signature
+### 1. Signature
 ```csharp
-public sealed class PrimitiveBuilder<TPrimitive, TValue>
-{
-    public static PrimitiveBuilder<TPrimitive, TValue> For();
-    public PrimitiveBuilder<TPrimitive, TValue> WithValue(TValue value);
-    public PrimitiveBuilder<TPrimitive, TValue> Must(Func<TValue, bool> predicate, string errorCode, string errorMessage);
-    public bool Build(out TPrimitive result);
-    public TPrimitive BuildOrThrow();
-}
+static TSelf Parse(ReadOnlySpan<char> s, IFormatProvider? provider);
+static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out TSelf result);
+static TSelf Parse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider);
+static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, out TSelf result);
 ```
 
-### Parameters
-- `predicate`: Delegate evaluating a domain condition.
-- `errorCode`: Machine-readable error code.
-- `errorMessage`: Human-readable error description.
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `s` / `utf8Text` | `ReadOnlySpan<char>` / `ReadOnlySpan<byte>` | Contiguous UTF-16 character span or UTF-8 byte sequence to parse. | Must satisfy all normalization and validation invariants of `TSelf`. | Required |
+| `provider` | `IFormatProvider?` | Culture formatting provider. | Pass `CultureInfo.InvariantCulture` for deterministic parsing. | `null` |
+| `result` | `out TSelf` | Validated primitive on `true`, or `default(TSelf)` on `false`. | Only populated with a valid instance when `TryParse` returns `true`. | Output (`out`) |
 
-### Returns
-- Builder instance for fluent chaining, or the constructed primitive.
+### 3. Returns
+`TSelf` (for `Parse`) or `bool` (for `TryParse`).
 
-### Exceptions
-- `DomainPrimitiveValidationException`: Thrown by `BuildOrThrow` if any predicate fails.
+### 4. Exceptions & Failure Contracts
+- `Parse(...)` throws `System.FormatException` (per RFC-0003) on invalid syntax or domain rule failure, never echoing raw input values (`SEC-005`).
+- `TryParse(...)` never throws and returns `false` on malformed or out-of-range spans.
 
-### Remarks
-Allows injecting runtime ad-hoc validation rules that supplement compile-time declared attributes.
+### 5. Remarks
+- Emitted on generated primitives alongside `IFormattable`, `ISpanFormattable`, and `IUtf8SpanFormattable` for direct interop with .NET 10 Minimal APIs, `System.Text.Json`, and span-based parsers.
 
-### Basic Example
+### 6. Basic Example
 ```csharp
-var email = PrimitiveBuilder<CustomerEmail, string>.For()
-    .WithValue("admin@corp.com")
-    .Must(e => !e.StartsWith("test"), "TEST_REJECTED", "Test emails are not allowed")
-    .BuildOrThrow();
+using System;
+using System.Globalization;
+using EricksonLopez.DomainPrimitives;
+
+ReadOnlySpan<char> span = "usd".AsSpan();
+bool parsed = CurrencyCode.TryParse(span, CultureInfo.InvariantCulture, out var code);
+
+[CurrencyCode]
+public readonly partial record struct CurrencyCode;
 ```
 
-### Best Practices
-- Use primarily in unit testing fixtures and dynamic data migration utilities.
+### 7. Advanced Example
+```csharp
+using System;
+using System.Globalization;
+using EricksonLopez.DomainPrimitives;
 
-### Performance
-Allocates a lightweight builder instance on the heap. Avoid inside high-frequency tight loops.
+ReadOnlySpan<byte> utf8 = "11111111-1111-1111-1111-111111111111"u8;
+OrderId id = OrderId.Parse(utf8, CultureInfo.InvariantCulture);
 
-### Common Pitfalls
-- Forgetting to invoke `WithValue()` before calling `Build()`.
+Span<byte> outUtf8 = stackalloc byte[36];
+bool formatted = id.TryFormat(outUtf8, out int bytesWritten, ReadOnlySpan<char>.Empty, CultureInfo.InvariantCulture);
 
-### When to Use
-- Dynamic validation with rules configured at runtime.
+[StrongId<Guid>]
+public readonly partial record struct OrderId;
+```
 
-### When Not to Use
-- Core business logic where invariants are static and belong directly on the type definition.
+### 8. Best Practices
+- Pass `CultureInfo.InvariantCulture` consistently across numeric, decimal, and date primitives to prevent server locale drift.
+
+### 9. Performance Profile
+- `0 B` managed heap allocations for UTF-8 and span operations on `Guid`, numeric, and date primitives; stack/pooled char buffers (`ArrayPool<char>.Shared`) for UTF-8 string decoding.
+
+### 10. Common Errors
+- Relying on `Parse` catching `DomainPrimitiveValidationException` — BCL `IParsable.Parse` strictly throws `FormatException`.
+
+### 11. When to Use
+- Zero-allocation network protocols, `PipeReader` streams, Minimal APIs, and `Span<T>` transformation pipelines.
+
+### 12. When NOT to Use
+- When callers require the structured `PrimitiveError` `(Code, Message)` payload on failure; use `TryCreate` instead.
 
 ---
 
-## 7. `DomainPrimitivesEFCoreExtensions.ConfigureDomainPrimitives`
+## `EricksonLopez.DomainPrimitives.PrimitiveCollectionExtensions`
 
-### Signature
+### 1. Signature
 ```csharp
-public static void ConfigureDomainPrimitives(this ModelConfigurationBuilder configurationBuilder);
+public static List<TPrimitive> ToDomainPrimitiveList<TPrimitive, TValue>(
+    this IEnumerable<TValue> values)
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
+
+public static List<TPrimitive> ToDomainPrimitiveList<TPrimitive, TValue>(
+    this IEnumerable<TValue> values,
+    Func<TValue, TPrimitive> factory);
+
+public static TPrimitive[] ToDomainPrimitiveArray<TPrimitive, TValue>(
+    this IEnumerable<TValue> values)
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
+
+public static TPrimitive[] ToDomainPrimitiveArray<TPrimitive, TValue>(
+    this IEnumerable<TValue> values,
+    Func<TValue, TPrimitive> factory);
+
+public static TPrimitive[] ToDomainPrimitiveArray<TPrimitive, TValue>(
+    this ReadOnlySpan<TValue> values)
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
 ```
 
-### Parameters
-- `configurationBuilder` (`ModelConfigurationBuilder`): EF Core model configuration builder.
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `values` | `IEnumerable<TValue>` / `ReadOnlySpan<TValue>` | Sequence or span of raw backing values. | Must be non-null (`ArgumentNullException`); every item must pass validation. | Required |
+| `factory` | `Func<TValue, TPrimitive>` | Custom projection delegate used to convert each item. | Must be non-null (`ArgumentNullException`) on custom-factory overloads. | Required (`factory` overloads) |
 
-### Returns
-- `void`.
+### 3. Returns
+`List<TPrimitive>` or `TPrimitive[]` — Pre-sized validated domain primitive collections.
 
-### Exceptions
-- `ArgumentNullException`: If `configurationBuilder` is null.
+### 4. Exceptions & Failure Contracts
+- `ArgumentNullException` when `values` or `factory` is `null`.
+- `ArgumentException` wrapping the underlying validation error when any element fails validation.
 
-### Remarks
-Call inside the `ConfigureConventions` method of your `DbContext`. Automatically registers compile-time `ValueConverter` instances, column max lengths, and precision settings for all domain primitives in the model.
+### 5. Remarks
+- `ToDomainPrimitiveList` returns `List<TPrimitive>` (implementing `IReadOnlyList<TPrimitive>`).
+- Uses `TryGetNonEnumeratedCount` to pre-allocate list/array capacity when the underlying collection count is known.
 
-### Basic Example
+### 6. Basic Example
 ```csharp
-public class MyDbContext : DbContext
+using System.Collections.Generic;
+using EricksonLopez.DomainPrimitives;
+
+string[] raw = ["a@example.com", "b@example.com"];
+List<MemberEmail> emails = raw.ToDomainPrimitiveList<MemberEmail, string>();
+
+[Email]
+public readonly partial record struct MemberEmail;
+```
+
+### 7. Advanced Example
+```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+
+ReadOnlySpan<string> span = ["usd", "eur"];
+CurrencyCode[] arrayFromSpan = span.ToDomainPrimitiveArray<CurrencyCode, string>();
+CurrencyCode[] arrayWithFactory = new[] { "usd" }.ToDomainPrimitiveArray(static c => CurrencyCode.Create(c));
+
+[CurrencyCode]
+public readonly partial record struct CurrencyCode;
+```
+
+### 8. Best Practices
+- Prefer the `ReadOnlySpan<TValue>` overload when materializing contiguous arrays to skip `IEnumerator<T>` allocation.
+
+### 9. Performance Profile
+- `O(n)` single-pass validation with upfront capacity sizing (`List<T>(count)` / `new T[count]`).
+
+### 10. Common Errors
+- Catching only `DomainPrimitiveValidationException` around `ToDomainPrimitiveList` — the method throws `ArgumentException` containing item index context.
+
+### 11. When to Use
+- Bulk DTO mapping, seeders, and array/span conversion pipelines where every element must be valid.
+
+### 12. When NOT to Use
+- Partial-success batch ingestion where valid items must be kept alongside per-row error reports; iterate and invoke `TryCreate` instead.
+
+---
+
+## `EricksonLopez.DomainPrimitives.ValueObject.SequenceEqual & SequenceHashCode`
+
+### 1. Signature
+```csharp
+protected static bool SequenceEqual<T>(IEnumerable<T>? left, IEnumerable<T>? right);
+protected static int SequenceHashCode<T>(IEnumerable<T>? items);
+```
+
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `left` / `right` | `IEnumerable<T>?` | Sequences to compare in exact element order. | `null == null` evaluates to `true`; never throws on null items. | Required |
+| `items` | `IEnumerable<T>?` | Sequence whose ordered elements contribute to the deterministic hash code. | Returns `0` when `items` is `null`. | Required |
+
+### 3. Returns
+`bool` for `SequenceEqual`; `int` deterministic hash code for `SequenceHashCode`.
+
+### 4. Exceptions & Failure Contracts
+- Never throws on `null` collections or `null` elements inside collections.
+
+### 5. Remarks
+- Provided on the `abstract record ValueObject` base class in `EricksonLopez.DomainPrimitives.Abstractions` for reference-type composite value objects containing collections (where C#'s synthesized record `Equals` would perform reference equality on `IReadOnlyList<T>`).
+
+### 6. Basic Example
+```csharp
+using System.Collections.Generic;
+using EricksonLopez.DomainPrimitives;
+
+public sealed record class TagBundle(IReadOnlyList<string> Tags) : ValueObject
 {
+    public bool Equals(TagBundle? other)
+        => other is not null && SequenceEqual(Tags, other.Tags);
+
+    public override int GetHashCode()
+        => SequenceHashCode(Tags);
+}
+```
+
+### 7. Advanced Example
+```csharp
+using System.Collections.Generic;
+using EricksonLopez.DomainPrimitives;
+
+[CurrencyCode]
+public readonly partial record struct IsoCurrency;
+
+public sealed record class MultiCurrencyBasket : ValueObject
+{
+    public string Owner { get; }
+    public IReadOnlyList<IsoCurrency> Currencies { get; }
+
+    public MultiCurrencyBasket(string owner, IReadOnlyList<IsoCurrency> currencies)
+        => (Owner, Currencies) = (owner, currencies);
+
+    public bool Equals(MultiCurrencyBasket? other)
+        => other is not null && Owner == other.Owner && SequenceEqual(Currencies, other.Currencies);
+
+    public override int GetHashCode()
+        => System.HashCode.Combine(Owner, SequenceHashCode(Currencies));
+}
+```
+
+### 8. Best Practices
+- Always override both `Equals(DerivedRecord?)` and `GetHashCode()` together to preserve hash-collection invariants.
+
+### 9. Performance Profile
+- `O(n)` single pass using `Enumerable.SequenceEqual` and `HashCode.Add` accumulation.
+
+### 10. Common Errors
+- Deriving from `ValueObject` without overriding `Equals` and `GetHashCode` — C# synthesized `record` equality still compares collection properties by reference unless delegated explicitly.
+
+### 11. When to Use
+- Reference-type `record class` composite domain models containing ordered lists or arrays.
+
+### 12. When NOT to Use
+- Fixed-field value objects without collections; prefer `[ValueObject] public readonly partial record struct` for stack allocation and generated validation.
+
+---
+
+## `EricksonLopez.DomainPrimitives.Financial.AmortizationScheduleCalculator`
+
+### 1. Signature
+```csharp
+public static bool TryCalculate(
+    decimal principal,
+    DateOnly startDate,
+    DateOnly endDate,
+    AmortizationMode mode,
+    out IReadOnlyList<AmortizationSlice> slices,
+    out PrimitiveError error,
+    int decimals = 2);
+
+public static bool TryCalculateLinear(
+    decimal principal,
+    int months,
+    DateOnly startDate,
+    out IReadOnlyList<AmortizationSlice> slices,
+    out PrimitiveError error,
+    int decimals = 2);
+
+public static bool TryCalculateProportional(
+    decimal principal,
+    DateOnly startDate,
+    DateOnly endDate,
+    out IReadOnlyList<AmortizationSlice> slices,
+    out PrimitiveError error,
+    int decimals = 2);
+```
+
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `principal` | `decimal` | Total amount to amortize across periods. | Must be strictly positive (`> 0`). | Required |
+| `startDate` / `endDate` | `DateOnly` | Inclusive accrual window bounds. | `endDate > startDate`. | Required |
+| `months` | `int` | Fixed month count (`TryCalculateLinear` overload). | Must lie in `[1, 1200]`. | Required (`TryCalculateLinear`) |
+| `mode` | `AmortizationMode` | Schedule weighting strategy (`Linear` or `Proportional`). | Must be a defined `AmortizationMode` value. | Required (`TryCalculate`) |
+| `decimals` | `int` | Decimal rounding precision. | Must lie in `[0, 6]`. | `2` |
+| `slices` | `out IReadOnlyList<AmortizationSlice>` | Ordered schedule slices with final-period penny reconciliation. | Empty array `[]` when returning `false`. | Output (`out`) |
+| `error` | `out PrimitiveError` | `PrimitiveError.None` on `true`, or descriptive validation error on `false`. | Non-empty `(Code, Message)` on failure. | Output (`out`) |
+
+### 3. Returns
+`bool` — `true` if schedule parameters are valid and `slices` was computed; otherwise `false`.
+
+### 4. Exceptions & Failure Contracts
+- Pure non-throwing `Try*` contract; invalid principals, dates, month counts, precision bounds, or undefined `AmortizationMode` return `false` with `PrimitiveError`.
+
+### 5. Remarks
+- Guarantees exact financial conservation: `Sum(slice.Amount) == Math.Round(principal, decimals, MidpointRounding.AwayFromZero)` by assigning rounding residuals to the final `AmortizationSlice` (`RemainingAmount == 0m`).
+
+### 6. Basic Example
+```csharp
+using System;
+using EricksonLopez.DomainPrimitives.Financial;
+
+var start = new DateOnly(2026, 1, 1);
+if (AmortizationScheduleCalculator.TryCalculateLinear(1000.00m, 3, start, out var slices, out _))
+{
+    var finalRemaining = slices[^1].RemainingAmount; // 0.00m
+}
+```
+
+### 7. Advanced Example
+```csharp
+using System;
+using System.Linq;
+using EricksonLopez.DomainPrimitives.Financial;
+using EricksonLopez.DomainPrimitives.Validation;
+
+var start = new DateOnly(2026, 1, 15);
+var end = new DateOnly(2026, 4, 14);
+if (AmortizationScheduleCalculator.TryCalculate(
+        1000.00m,
+        start,
+        end,
+        AmortizationMode.Proportional,
+        out var slices,
+        out PrimitiveError err,
+        decimals: 2))
+{
+    decimal total = slices.Sum(static s => s.Amount); // 1000.00m exactly
+}
+```
+
+### 8. Best Practices
+- Use `AmortizationMode.Proportional` for mid-month SaaS subscriptions and accrual accounting under IFRS/GAAP.
+
+### 9. Performance Profile
+- `O(months)` single allocation for the result array (`<= 1200` slices) with stack arithmetic and zero intermediate heap objects.
+
+### 10. Common Errors
+- Passing `endDate <= startDate` or `months > 1200` and ignoring the `false` return / `PrimitiveError`.
+
+### 11. When to Use
+- Subscription deferred revenue, prepaid expense amortization, and fixed-term installment breakdowns.
+
+### 12. When NOT to Use
+- Compound interest schedules with variable rates or balloon fees; those require specialized loan-pricing engines.
+
+---
+
+## `EricksonLopez.DomainPrimitives.Diagnostics.DomainPrimitivesMetrics & EventSource`
+
+### 1. Signature
+```csharp
+public static bool IsEnabled { get; set; }
+public static void RecordCreation(string primitiveName);
+public static void RecordValidationSuccess(string primitiveName);
+public static void RecordValidationFailure(string primitiveName, string errorType, string errorMessage);
+
+public static bool TryCreateWithTelemetry<TPrimitive, TValue>(
+    TValue? value,
+    out TPrimitive result,
+    out PrimitiveError error)
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
+
+public static TPrimitive CreateWithTelemetry<TPrimitive, TValue>(TValue value)
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
+
+// DomainPrimitiveEventSource:
+public static event EventHandler<ValidationFailureEventArgs>? OnValidationFailed;
+public static void ClearSubscribers();
+```
+
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `primitiveName` | `string` | Primitive type identifier (`TPrimitive.PrimitiveName`). | Must be non-null (`ArgumentNullException`). | Required |
+| `errorType` / `errorMessage` | `string` | Structured error code and diagnostic message. | Must be non-null (`ArgumentNullException`) and PII-free (`SEC-005`). | Required |
+| `value` | `TValue?` / `TValue` | Raw value forwarded to `TPrimitive.TryCreate` or `TPrimitive.Create`. | Must satisfy `TValue : notnull` constraint on generic wrappers. | Required |
+
+### 3. Returns
+`bool` / `TPrimitive` for the `WithTelemetry` wrappers; `void` for explicit metric recorders and `ClearSubscribers()`.
+
+### 4. Exceptions & Failure Contracts
+- `Record*` helpers validate non-null strings with `ArgumentNullException.ThrowIfNull`.
+- `CreateWithTelemetry` propagates `DomainPrimitiveValidationException` (after recording failure telemetry) when validation fails.
+- `TryCreateWithTelemetry` catches/records failure without throwing.
+
+### 5. Remarks
+- Emits OpenTelemetry `Counter<long>` instruments on `DomainPrimitivesDiagnostics.Meter` (`domain_primitive.creation`, `domain_primitive.validation.success`, `domain_primitive.validation.failure`) and forwards events to `DomainPrimitivesDiagnostics.Source` (`DiagnosticListener`).
+- `DomainPrimitiveEventSource.ClearSubscribers()` clears static event delegates deterministically to prevent memory leaks in test suites and long-lived hosts.
+
+### 6. Basic Example
+```csharp
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Diagnostics;
+
+bool ok = DomainPrimitivesMetrics.TryCreateWithTelemetry<CustomerEmail, string>(
+    "alice@example.com",
+    out var email,
+    out var error);
+
+[Email]
+public readonly partial record struct CustomerEmail;
+```
+
+### 7. Advanced Example
+```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Diagnostics;
+
+EventHandler<ValidationFailureEventArgs> subscriber = (_, e) =>
+    Console.WriteLine($"[{e.PrimitiveName}] {e.ErrorType}: {e.ErrorMessage}");
+
+DomainPrimitiveEventSource.OnValidationFailed += subscriber;
+try
+{
+    DomainPrimitivesMetrics.IsEnabled = true;
+    var created = DomainPrimitivesMetrics.CreateWithTelemetry<BillingEmail, string>("ok@example.com");
+    DomainPrimitivesMetrics.RecordValidationFailure(BillingEmail.PrimitiveName, "CUSTOM_WARN", "Simulated failure");
+}
+finally
+{
+    DomainPrimitiveEventSource.ClearSubscribers();
+}
+
+[Email]
+public readonly partial record struct BillingEmail;
+```
+
+### 8. Best Practices
+- Always invoke `DomainPrimitiveEventSource.ClearSubscribers()` inside test teardown or `finally` blocks.
+
+### 9. Performance Profile
+- `0 B` diagnostic allocation when `DomainPrimitivesMetrics.IsEnabled` is `false` and no `DiagnosticListener` is subscribed.
+
+### 10. Common Errors
+- Attaching lambdas to `DomainPrimitiveEventSource.OnValidationFailed` across repeated test runs without clearing subscribers.
+
+### 11. When to Use
+- Perimeter ingestion monitoring, SLA failure dashboards, and OpenTelemetry metric collection.
+
+### 12. When NOT to Use
+- Inside ultra-hot tight inner loops parsing millions of internal primitives where meter recording overhead is unnecessary.
+
+---
+
+## `EricksonLopez.DomainPrimitives.AspNetCore.DomainPrimitivesMvcBuilderExtensions & Components`
+
+### 1. Signature
+```csharp
+public static IServiceCollection AddDomainPrimitivesModelBinding(this IServiceCollection services);
+public static IMvcBuilder AddDomainPrimitivesModelBinding(this IMvcBuilder builder);
+public static MvcOptions AddDomainPrimitivesModelBinding(this MvcOptions options);
+public static MvcOptions RemoveGuidRouteConstraints(this MvcOptions options);
+```
+
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `services` / `builder` / `options` | `IServiceCollection` / `IMvcBuilder` / `MvcOptions` | Target ASP.NET Core service collection, MVC builder, or MVC options instance. | Must be non-null (`ArgumentNullException`). | Required |
+
+### 3. Returns
+The chained `IServiceCollection`, `IMvcBuilder`, or `MvcOptions` instance for fluent configuration.
+
+### 4. Exceptions & Failure Contracts
+- `ArgumentNullException` if `services`, `builder`, or `options` is `null`.
+- Runtime `DefaultDomainPrimitiveActionFilter` (`Order = -2100`) short-circuits requests with `400 Bad Request` (`ValidationProblemDetails`) when a non-nullable primitive argument has `IsDefault == true`.
+
+### 5. Remarks
+- `AddDomainPrimitivesModelBinding(this MvcOptions)` idempotently installs `DomainPrimitiveFallbackModelBinderProvider` (`DomainPrimitiveModelBinder<T>`), `DefaultDomainPrimitiveActionFilter` (`IActionFilter` + `IEndpointFilter`), and `RemoveGuidRouteConstraintConvention` (preventing `404` on invalid `:guid` route inputs unless ambiguous with an adjacent route).
+- Also pairs with `DomainPrimitiveValidator` (`Validate` / `ValidateSingle`) and `[DomainPrimitiveValidation<TPrimitive, TValue>]` for DataAnnotations validation.
+
+### 6. Basic Example
+```csharp
+using EricksonLopez.DomainPrimitives.AspNetCore;
+using Microsoft.Extensions.DependencyInjection;
+
+var services = new ServiceCollection();
+services.AddControllers().AddDomainPrimitivesModelBinding();
+```
+
+### 7. Advanced Example
+```csharp
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.AspNetCore;
+using EricksonLopez.DomainPrimitives.AspNetCore.Generated;
+using Microsoft.Extensions.DependencyInjection;
+
+var services = new ServiceCollection();
+services.AddGeneratedDomainPrimitivesModelBinding();
+services.AddControllers(options =>
+{
+    options.AddDomainPrimitivesModelBinding();
+    options.RemoveGuidRouteConstraints();
+});
+
+[Email]
+public readonly partial record struct ContactEmail;
+
+public sealed record CreateLeadRequest(
+    [property: DomainPrimitiveValidation<ContactEmail, string>] string RawEmail);
+```
+
+### 8. Best Practices
+- Pair `AspNetCore` with `AspNetCore.SourceGenerators` (`AddGeneratedDomainPrimitivesModelBinding`) for reflection-free dictionary binder lookup under Native AOT.
+
+### 9. Performance Profile
+- Source-generated dictionary lookup is `O(1)`; `DefaultDomainPrimitiveActionFilter` inspects action arguments without reflection when types implement `IDomainPrimitive<TSelf>`.
+
+### 10. Common Errors
+- Omitting `DefaultDomainPrimitiveActionFilter` on Minimal API endpoints — attach `.AddEndpointFilter<DefaultDomainPrimitiveActionFilter>()` explicitly for non-MVC routes.
+
+### 11. When to Use
+- Every ASP.NET Core MVC controller or Minimal API application accepting domain primitives in routes, queries, forms, or JSON request bodies.
+
+### 12. When NOT to Use
+- Non-HTTP console/worker services that do not reference `Microsoft.AspNetCore.App`.
+
+---
+
+## `EricksonLopez.DomainPrimitives.EFCore.Generated.DomainPrimitivesEFCoreExtensions.ConfigureDomainPrimitives`
+
+### 1. Signature
+```csharp
+public static ModelConfigurationBuilder ConfigureDomainPrimitives(
+    this ModelConfigurationBuilder configurationBuilder);
+```
+
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `configurationBuilder` | `ModelConfigurationBuilder` | EF Core model configuration builder passed to `DbContext.ConfigureConventions`. | Must be non-null (`ArgumentNullException`). | Required |
+
+### 3. Returns
+`ModelConfigurationBuilder` — The configured builder for fluent chaining.
+
+### 4. Exceptions & Failure Contracts
+- `ArgumentNullException` if `configurationBuilder` is `null`.
+
+### 5. Remarks
+- Generated at compile time by `EricksonLopez.DomainPrimitives.EFCore.SourceGenerators` (bundled via `EricksonLopez.DomainPrimitives.EFCore`).
+- Emits sealed `{Type}ValueConverter` and `{Type}ValueComparer` types per discovered primitive and automatically applies `HaveMaxLength(...)` and `HavePrecision(...)` metadata from attributes.
+
+### 6. Basic Example
+```csharp
+using EricksonLopez.DomainPrimitives.EFCore.Generated;
+using Microsoft.EntityFrameworkCore;
+
+public sealed class AppDbContext : DbContext
+{
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        => configurationBuilder.ConfigureDomainPrimitives();
+}
+```
+
+### 7. Advanced Example
+```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.EFCore.Generated;
+using Microsoft.EntityFrameworkCore;
+
+[StrongId<Guid>]
+public readonly partial record struct OrderId;
+
+[Money("USD", 0, 100000)]
+public readonly partial record struct OrderTotal;
+
+public sealed class OrderEntity
+{
+    public OrderId Id { get; set; }
+    public OrderTotal Total { get; set; }
+}
+
+public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : DbContext(options)
+{
+    public DbSet<OrderEntity> Orders => Set<OrderEntity>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.ConfigureDomainPrimitives();
@@ -377,101 +800,409 @@ public class MyDbContext : DbContext
 }
 ```
 
-### Best Practices
-- Avoid redundant manual `HasConversion` calls in `OnModelCreating` for types handled by this extension.
+### 8. Best Practices
+- Place `configurationBuilder.ConfigureDomainPrimitives()` in every `DbContext.ConfigureConventions` override so new primitives require zero manual EF Core configuration.
 
-### Performance
-Zero runtime overhead; converters and configurations are resolved at model build time.
+### 9. Performance Profile
+- `O(1)` static `ValueConverter` delegate setup at EF Core model build time with zero runtime reflection scanning.
 
-### Common Pitfalls
-- Invoking this method inside `OnModelCreating` instead of `ConfigureConventions`.
+### 10. Common Errors
+- Using `[Weight]`, `[Height]`, `[Distance]`, or `[Temperature]` with `EFCore.SourceGenerators` in the same compilation (`GeneratorSharedCatalog` currently maps those 4 shortcut names to `decimal` rather than `double`); use `[NumericPrimitive<double>]` instead.
 
-### When to Use
-- In any relational persistence project utilizing EF Core.
+### 11. When to Use
+- Any EF Core persistence layer storing domain primitives directly on entity models.
 
-### When Not to Use
-- Projects utilizing micro-ORMs (e.g. Dapper) without Entity Framework Core.
+### 12. When NOT to Use
+- Dapper or raw ADO.NET persistence layers without EF Core; use `DapperDomainPrimitivesRegistration.RegisterAll()` instead.
 
 ---
 
-## 8. `DapperDomainPrimitivesRegistration.RegisterAll`
+## `EricksonLopez.DomainPrimitives.Dapper.Generated.DapperDomainPrimitivesRegistration.RegisterAll`
 
-### Signature
+### 1. Signature
 ```csharp
 public static void RegisterAll();
 ```
 
-### Parameters
-- None.
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `None` | — | Parameterless idempotent registration entrypoint. | Thread-safe; safe to call repeatedly at startup. | N/A |
 
-### Returns
-- `void`.
+### 3. Returns
+`void`.
 
-### Exceptions
-- None.
+### 4. Exceptions & Failure Contracts
+- Generated `SqlMapper.TypeHandler<T>` instances throw `DataException` if a non-nullable primitive column reads `DBNull` from `IDataReader`.
+- Manual base class `DomainPrimitiveTypeHandler<TPrimitive, TValue>` throws `DomainPrimitiveValidationException` on `DBNull`.
 
-### Remarks
-Idempotent and thread-safe. Registers all compile-time generated `SqlMapper.TypeHandler<T>` instances with Dapper.
+### 5. Remarks
+- Generated at compile time by `EricksonLopez.DomainPrimitives.Dapper.SourceGenerators`.
+- Safe to call repeatedly across threads or module initializers; skips duplicate registration using an idempotent guard.
+- Also generates `{Type}DapperExtensions.AddParameters`, `Parse{Type}(IDataRecord)`, and `DomainPrimitivesJsonRegistration.RegisterAll(JsonSerializerOptions)`.
 
-### Basic Example
+### 6. Basic Example
 ```csharp
-// In Program.cs
+using EricksonLopez.DomainPrimitives.Dapper.Generated;
+
 DapperDomainPrimitivesRegistration.RegisterAll();
 ```
 
-### Best Practices
-- Call once during application bootstrapping before opening SQL connections.
+### 7. Advanced Example
+```csharp
+using Dapper;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Dapper.Generated;
+using EricksonLopez.DomainPrimitives.Validation;
 
-### Performance
-One-time in-memory registration; zero per-query overhead.
+DapperDomainPrimitivesRegistration.RegisterAll();
+var parameters = new DynamicParameters();
+MoneyLine.Create("Settlement", "USD").AddParameters(parameters, prefix: "Line");
 
-### Common Pitfalls
-- Forgetting registration prior to executing the first Dapper query containing domain primitives.
+[ValueObject]
+[GenerateValueObjectHandler]
+public readonly partial record struct MoneyLine
+{
+    public required string Label { get; init; }
+    public required string Currency { get; init; }
 
-### When to Use
-- Applications and services persisting domain primitives via Dapper.
+    static partial void Validate(ref MoneyLine value, ref PrimitiveError error)
+    {
+        if (string.IsNullOrWhiteSpace(value.Label))
+        {
+            error = PrimitiveError.Create("LABEL", "Label required.");
+        }
+    }
+}
+```
 
-### When Not to Use
-- Applications exclusively utilizing EF Core.
+### 8. Best Practices
+- Invoke `DapperDomainPrimitivesRegistration.RegisterAll()` once during startup before executing Dapper queries.
+
+### 9. Performance Profile
+- Direct ADO.NET value assignment with zero runtime reflection; uses `IDataRecord.GetValue` / typed casts inside generated handlers.
+
+### 10. Common Errors
+- Reading nullable SQL columns into non-nullable primitive properties without handling `null` (`TPrimitive?`).
+
+### 11. When to Use
+- High-throughput PostgreSQL/SQLite/SQL Server queries using Dapper and `DynamicParameters`.
+
+### 12. When NOT to Use
+- Entity Framework Core repositories configured via `ConfigureDomainPrimitives()`.
 
 ---
 
-## 9. `DomainPrimitivesMvcBuilderExtensions.AddDomainPrimitivesModelBinding`
+## `EricksonLopez.DomainPrimitives.OpenApi.Generated.DomainPrimitivesSchemaFilter`
 
-### Signature
+### 1. Signature
 ```csharp
-public static IServiceCollection AddDomainPrimitivesModelBinding(this IServiceCollection services);
-public static MvcOptions AddDomainPrimitivesModelBinding(this MvcOptions options);
+public sealed class DomainPrimitivesSchemaFilter : ISchemaFilter
+{
+    public void Apply(OpenApiSchema schema, SchemaFilterContext context);
+}
 ```
 
-### Parameters
-- `services` or `options`: Service collection or MVC options configuration.
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `schema` | `OpenApiSchema` | Swashbuckle schema object mutated to match the primitive's scalar backing schema. | Must be non-null. | Required |
+| `context` | `SchemaFilterContext` | Swashbuckle filter context exposing `Type`. | Must be non-null. | Required |
 
-### Returns
-- The same instance for fluent chaining.
+### 3. Returns
+`void`.
 
-### Exceptions
-- `ArgumentNullException`: If the extension target is null.
+### 4. Exceptions & Failure Contracts
+- Standard `ISchemaFilter` behavior; does not throw on unrecognized types.
 
-### Remarks
-Registers the compile-time generated `IModelBinderProvider` that binds route parameters, query strings, and form values directly to domain primitives without reflection.
+### 5. Remarks
+- Generated by `EricksonLopez.DomainPrimitives.OpenApi.SourceGenerators` (bundled via `EricksonLopez.DomainPrimitives.OpenApi`).
+- Maps `[Email]` to `string` (`format: "email"`), `[StrongId<Guid>]` to `string` (`format: "uuid"`), `[Money]` to `number` (`format: "decimal"`), and `[SmartEnum<T>]` to enumerated OpenAPI values. When `Microsoft.AspNetCore.OpenApi` is referenced, `DomainPrimitivesOpenApiSchemaTransformer` is also generated.
 
-### Basic Example
+### 6. Basic Example
 ```csharp
-builder.Services.AddDomainPrimitivesModelBinding();
+using EricksonLopez.DomainPrimitives.OpenApi.Generated;
+using Microsoft.Extensions.DependencyInjection;
+
+var services = new ServiceCollection();
+services.AddSwaggerGen(options => options.SchemaFilter<DomainPrimitivesSchemaFilter>());
 ```
 
-### Best Practices
-- Use in combination with both Minimal APIs and MVC Controllers.
+### 7. Advanced Example
+```csharp
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.OpenApi.Generated;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi.Models;
+using Swashbuckle.AspNetCore.SwaggerGen;
 
-### Performance
-Direct, reflection-free model binding on HTTP requests.
+// Programmatic verification outside HTTP host:
+var filter = new DomainPrimitivesSchemaFilter();
+// SwaggerGen invokes filter.Apply(schema, context) during OpenAPI document generation.
 
-### Common Pitfalls
-- Writing manual custom model binders for domain primitive types.
+[Email(MaxLength = 254)]
+public readonly partial record struct ClientEmail;
+```
 
-### When to Use
-- In all ASP.NET Core Web API and Minimal API projects consuming domain primitives.
+### 8. Best Practices
+- Combine `DomainPrimitivesSchemaFilter` with `JsonSerializerContext` so OpenAPI schemas and wire JSON formats agree 100%.
 
-### When Not to Use
-- Console applications, class libraries, or background worker services without web endpoints.
+### 9. Performance Profile
+- `O(1)` switch dispatch on compiled primitive types at Swagger schema generation time (startup / doc request only).
+
+### 10. Common Errors
+- Forgetting to register `DomainPrimitivesSchemaFilter`, causing Swagger UI to render `"email": {}` instead of `"email": { "type": "string", "format": "email" }`.
+
+### 11. When to Use
+- Swashbuckle (`ISchemaFilter`) or native .NET 10 OpenAPI (`IOpenApiSchemaTransformer`) services exposing domain primitives in HTTP contracts.
+
+### 12. When NOT to Use
+- Internal workers or gRPC services that do not emit OpenAPI documents.
+
+---
+
+## `EricksonLopez.DomainPrimitives.NewtonsoftJson.NewtonsoftJsonExtensions`
+
+### 1. Signature
+```csharp
+[RequiresDynamicCode("Uses reflection and MakeGenericType. Prefer System.Text.Json for Native AOT.")]
+public static JsonSerializerSettings AddDomainPrimitives(this JsonSerializerSettings settings);
+
+[RequiresDynamicCode("Uses reflection and MakeGenericType. Prefer System.Text.Json for Native AOT.")]
+public static JsonSerializer AddDomainPrimitives(this JsonSerializer serializer);
+```
+
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `settings` / `serializer` | `JsonSerializerSettings` / `JsonSerializer` | Target Newtonsoft.Json settings or serializer instance. | Must be non-null (`ArgumentNullException`); marked `[RequiresDynamicCode]`. | Required |
+
+### 3. Returns
+The updated `JsonSerializerSettings` or `JsonSerializer` instance with `DomainPrimitiveUniversalNewtonsoftJsonConverter` installed.
+
+### 4. Exceptions & Failure Contracts
+- `ArgumentNullException` if `settings` or `serializer` is `null`.
+- Deserialization throws `JsonSerializationException` when JSON `null` is supplied for a non-nullable value-type domain primitive.
+
+### 5. Remarks
+- Legacy migration adapter marked `[RequiresDynamicCode]` (non-AOT). Also provides `DomainPrimitivesContractResolver` and typed `DomainPrimitiveNewtonsoftJsonConverter<TPrimitive, TValue>`.
+
+### 6. Basic Example
+```csharp
+using System;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.NewtonsoftJson;
+using Newtonsoft.Json;
+
+var settings = new JsonSerializerSettings().AddDomainPrimitives();
+string json = JsonConvert.SerializeObject(CustomerId.Create(), settings);
+
+[StrongId<Guid>]
+public readonly partial record struct CustomerId;
+```
+
+### 7. Advanced Example
+```csharp
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.NewtonsoftJson;
+using Newtonsoft.Json;
+
+var settings = new JsonSerializerSettings().AddDomainPrimitives();
+settings.ContractResolver = new DomainPrimitivesContractResolver();
+
+string json = JsonConvert.SerializeObject(AccountEmail.Create("ops@example.com"), settings);
+AccountEmail parsed = JsonConvert.DeserializeObject<AccountEmail>(json, settings);
+
+[Email]
+public readonly partial record struct AccountEmail;
+```
+
+### 8. Best Practices
+- Use solely as a transitional bridge in existing Newtonsoft.Json services while migrating toward `System.Text.Json` `JsonSerializerContext`.
+
+### 9. Performance Profile
+- Caches converter instances per primitive type after initial reflection lookup (`MakeGenericType`).
+
+### 10. Common Errors
+- Attempting to compile with `<PublishAot>true</PublishAot>` while calling `AddDomainPrimitives()` from `NewtonsoftJson` (`IL3050`).
+
+### 11. When to Use
+- Legacy .NET hosts that depend on `Newtonsoft.Json` contracts.
+
+### 12. When NOT to Use
+- New services or Native AOT binaries; use the generated inline `System.Text.Json` converters + `JsonSerializerContext`.
+
+---
+
+## `EricksonLopez.DomainPrimitives.Testing.DomainPrimitiveTestBuilder<TPrimitive, TValue>`
+
+### 1. Signature
+```csharp
+public static DomainPrimitiveTestBuilder<TPrimitive, TValue> For<TPrimitive, TValue>()
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
+
+public static TPrimitive Create<TPrimitive, TValue>(TValue value)
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
+
+public static DomainPrimitiveValidationException AssertCreationFails<TPrimitive, TValue>(TValue value)
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
+
+public static TPrimitive CreateUnvalidated<TPrimitive, TValue>(TValue value)
+    where TPrimitive : IDomainPrimitive<TPrimitive, TValue>;
+
+public DomainPrimitiveTestBuilder<TPrimitive, TValue> WithValue(TValue value);
+public DomainPrimitiveTestBuilder<TPrimitive, TValue> Must(Func<TValue, bool> predicate, string errorCode, string errorMessage);
+public TPrimitive BuildOrThrow();
+public bool Build(out TPrimitive result);
+public bool Build(out TPrimitive result, out PrimitiveError error);
+```
+
+### 2. Parameters
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `value` | `TValue` | Candidate backing value for fixture construction. | Tested against primitive rules in `Build*` / `Create*`. | Required |
+| `predicate` | `Func<TValue, bool>` | Pre-validation test assertion predicate over the raw backing value. | Must be non-null (`ArgumentNullException`) when calling `Must(...)`. | Required (`Must`) |
+| `errorCode` / `errorMessage` | `string` | Structured error code and message emitted when `predicate` returns `false`. | Non-empty strings recommended for diagnostic clarity. | Required (`Must`) |
+
+### 3. Returns
+Builder instance for fluent chaining, `TPrimitive` from `BuildOrThrow` / `CreateUnvalidated` / `Create`, `DomainPrimitiveValidationException` from `AssertCreationFails`, or `bool` from `Build`.
+
+### 4. Exceptions & Failure Contracts
+- `BuildOrThrow()` throws `DomainPrimitiveValidationException` when built-in rules or custom `Must(...)` predicates fail.
+- `Build(...)` returns `false` with `PrimitiveError` instead of throwing.
+
+### 5. Remarks
+- Part of `EricksonLopez.DomainPrimitives.Testing` alongside `DomainPrimitiveAssertionsExtensions` (`AwesomeAssertions`), `DomainPrimitiveFakeFactory`, `DomainPrimitiveScenarios`, and `DomainPrimitiveVerifyExtensions.Initialize()`.
+- `CreateUnvalidated` uses private constructor / boxing helper logic intended strictly for simulating corrupt legacy rows inside unit tests.
+
+### 6. Basic Example
+```csharp
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Testing;
+
+TestEmail built = DomainPrimitiveTestBuilder
+    .For<TestEmail, string>()
+    .WithValue("alice@example.com")
+    .BuildOrThrow();
+
+[Email]
+public readonly partial record struct TestEmail;
+```
+
+### 7. Advanced Example
+```csharp
+using System;
+using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives;
+using EricksonLopez.DomainPrimitives.Testing;
+
+DomainPrimitiveVerifyExtensions.Initialize();
+
+OrderBudget budget = DomainPrimitiveTestBuilder
+    .For<OrderBudget, decimal>()
+    .WithValue(499.95m)
+    .Must(static v => v < 1000m, "EXPRESS_CAP", "Must fit express tier")
+    .BuildOrThrow();
+
+((object)budget).Should().HavePrimitiveValue<OrderBudget, decimal>(499.95m);
+DomainPrimitiveAssertionsExtensions.ShouldFailCreationWith<OrderBudget, decimal>(-10m, "RANGE");
+
+[Money("USD", 0, 5000)]
+public readonly partial record struct OrderBudget;
+```
+
+### 8. Best Practices
+- Combine `DomainPrimitiveFakeFactory` datasets with xUnit `[Theory]` for deterministic edge-case coverage.
+
+### 9. Performance Profile
+- Test-time helper; `CreateUnvalidated` uses reflection (`RuntimeHelpers` / private field mutation) and is intentionally restricted to test projects.
+
+### 10. Common Errors
+- Shipping `EricksonLopez.DomainPrimitives.Testing` as a dependency of production domain or API packages.
+
+### 11. When to Use
+- Unit, integration, snapshot (`Verify`), and property-style domain invariant test suites.
+
+### 12. When NOT to Use
+- Production code paths — use `TryCreate`, `Create`, or `Reconstitute` directly.
+
+---
+
+## Additional Public Contracts & Satellite Types
+
+### Core Abstractions (`EricksonLopez.DomainPrimitives.Abstractions`)
+
+#### `IDomainPrimitive<TSelf>` & `IDomainPrimitive<TSelf, TValue>`
+```csharp
+public interface IDomainPrimitive<TSelf> where TSelf : struct, IDomainPrimitive<TSelf>
+{
+    static abstract string PrimitiveName { get; }
+    bool IsDefault { get; }
+}
+
+public interface IDomainPrimitive<TSelf, TValue> : IDomainPrimitive<TSelf>
+    where TSelf : struct, IDomainPrimitive<TSelf, TValue>
+    where TValue : notnull
+{
+    TValue Value { get; }
+    static abstract TSelf Create(TValue value);
+    static abstract bool TryCreate(TValue value, out TSelf result, out PrimitiveError validationError);
+}
+```
+- `IStrongId<TSelf, TValue>` extends `IDomainPrimitive<TSelf, TValue>` with `static abstract TSelf Empty { get; }`.
+- `IGuidStrongId<TSelf>` extends `IStrongId<TSelf, Guid>` with `static abstract TSelf Create();`.
+- `ValueObject` (`public abstract record class ValueObject`) provides `protected static bool SequenceEqual<T>(IEnumerable<T>? left, IEnumerable<T>? right)` and `protected static int SequenceHashCode<T>(IEnumerable<T>? items)`.
+
+#### `PrimitiveError` & `DomainPrimitiveValidationException`
+```csharp
+public readonly record struct PrimitiveError
+{
+    public string? Code { get; init; }
+    public string? Message { get; init; }
+    public bool IsError { get; }
+    public static PrimitiveError None { get; }
+    public PrimitiveError(string? Code, string? Message);
+    public void Deconstruct(out string? Code, out string? Message);
+    public static PrimitiveError Create(string code, string message);
+}
+
+public sealed class DomainPrimitiveValidationException : ArgumentException
+{
+    public PrimitiveError Error { get; }
+    public DomainPrimitiveValidationException(PrimitiveError error);
+    public DomainPrimitiveValidationException(PrimitiveError error, string paramName);
+    public DomainPrimitiveValidationException(PrimitiveError error, Exception? innerException);
+    public DomainPrimitiveValidationException(PrimitiveError error, Exception? innerException, string paramName);
+}
+```
+
+| Parameter | Type | Description | Invariants / Constraints | Default |
+|---|---|---|---|---|
+| `Code` / `code` | `string?` / `string` | Machine-readable error code. | `Create` rejects `null` (`ArgumentNullException`); constructor defaults whitespace to `"VALIDATION_ERROR"` when `Message` is non-whitespace. | Required |
+| `Message` / `message` | `string?` / `string` | Human-readable error message. | `Create` rejects `null` (`ArgumentNullException`); PII-free (`SEC-005`). | Required |
+| `error` | `PrimitiveError` | Structured error carried by `DomainPrimitiveValidationException.Error`. | Populated on exception construction. | Required |
+| `paramName` | `string` | Parameter name forwarded to `ArgumentException`. | Passed to base `ArgumentException` constructor. | `"value"` |
+| `innerException` | `Exception?` | Optional inner exception cause. | Forwarded to base `ArgumentException`. | `null` |
+
+#### Generator Configuration, Normalization & Validation Contracts
+- `DomainPrimitivesDefaultsAttribute` (`[assembly: DomainPrimitivesDefaults]`): properties `bool Trim`, `bool NotEmpty`, `int MaxLength = 4096`, `Type? ExceptionType`.
+- `GenerateValueObjectHandlerAttribute`: marks a `[ValueObject]` for Dapper `SqlMapper.TypeHandler<T>` generation.
+- `UuidVersion` (`V4`, `V7`), `DatePrimitiveKind` (`DateOnly`, `DateTime`, `DateTimeOffset`, `TimeOnly`), `NumericOperations` (`None`, `Addition`, `Subtraction`, `ScalarMultiplication`, `ScalarDivision`, `Negation`, `Additive`, `Multiplicative`, `All`).
+- `INormalizer<T>` (`static abstract T Normalize(T value)`) & `NormalizeAttribute<TNormalizer>`.
+- Built-in normalization attributes: `TrimAttribute`, `TrimStartAttribute`, `TrimEndAttribute`, `LowerCaseAttribute`, `UpperCaseAttribute`, `NormalizeWhitespaceAttribute`.
+- `ICustomValidator<in T>` (`static abstract PrimitiveError Validate(T value)`) & `CustomValidatorAttribute<TValidator>`.
+- Core primitive & constraint attributes: `StringPrimitiveAttribute`, `NumericPrimitiveAttribute<TValue>`, `DatePrimitiveAttribute`, `StrongIdAttribute<TValue>`, `SmartEnumAttribute<TValue>`, `ValueObjectAttribute`, `NotEmptyAttribute`, `LengthAttribute(int min, int max)`, `MinLengthAttribute(int length)`, `MaxLengthAttribute(int length)`, `ExactLengthAttribute(int length)`, `RegexAttribute(string pattern)`, `PrimitiveRangeAttribute(double min, double max)` / `(string stringMin, string stringMax)`.
+
+#### 39 Pre-Configured Semantic Shortcut Attributes
+- **15 String Shortcuts**: `EmailAttribute`, `PhoneAttribute`, `UrlAttribute`, `SlugAttribute`, `CountryCodeAttribute`, `CurrencyCodeAttribute`, `LanguageCodeAttribute`, `IBANAttribute`, `IPAddressAttribute`, `ISBNAttribute`, `MacAddressAttribute`, `HexColorAttribute`, `UsernameAttribute`, `PasswordHashAttribute`, `VINAttribute`.
+- **15 Numeric Shortcuts**: `MoneyAttribute`, `PriceAttribute`, `TaxRateAttribute`, `PercentageAttribute`, `DiscountAttribute`, `QuantityAttribute`, `AgeAttribute`, `ScoreAttribute`, `RatingAttribute`, `LatitudeAttribute`, `LongitudeAttribute`, `WeightAttribute`, `HeightAttribute`, `DistanceAttribute`, `TemperatureAttribute`.
+- **9 Date / Time Shortcuts**: `BirthDateAttribute`, `ExpirationDateAttribute`, `BusinessDateAttribute`, `DateRangeAttribute`, `TimeRangeAttribute`, `FiscalYearAttribute`, `QuarterAttribute`, `MonthAttribute`, `WeekAttribute`.
+
+### Financial, Diagnostics & Satellite Adapter Types
+- **Financial (`EricksonLopez.DomainPrimitives.Financial`)**: `AmortizationMode` (`Linear`, `Proportional`), `AmortizationSlice` (`PeriodNumber`, `PeriodYear`, `PeriodMonth`, `PeriodStart`, `PeriodEnd`, `DaysInPeriod`, `Amount`, `AccumulatedAmount`, `RemainingAmount`).
+- **Diagnostics (`EricksonLopez.DomainPrimitives.Diagnostics`)**: `DomainPrimitivesDiagnostics` (`ListenerName`, `Source`, `Meter`, `ValidationFailurePayload`, `ValidationSuccessPayload`, `WriteValidationSuccess`, `WriteValidationFailure`), `DomainPrimitiveEventSource`, `ValidationFailureEventArgs`.
+- **ASP.NET Core (`EricksonLopez.DomainPrimitives.AspNetCore`)**: `DefaultDomainPrimitiveActionFilter` (`Order = -2100`), `DomainPrimitiveFallbackModelBinderProvider`, `DomainPrimitiveModelBinder<T>`, `DomainPrimitiveValidationAttribute<TPrimitive, TValue>`, `DomainPrimitiveValidator` (`Validate`, `ValidateSingle`), `RemoveGuidRouteConstraintConvention`.
+- **Dapper (`EricksonLopez.DomainPrimitives.Dapper`)**: `DomainPrimitiveTypeHandler<TPrimitive, TValue>`.
+- **Newtonsoft.Json (`EricksonLopez.DomainPrimitives.NewtonsoftJson`)**: `DomainPrimitiveNewtonsoftJsonConverter<TPrimitive, TValue>`, `DomainPrimitiveUniversalNewtonsoftJsonConverter`, `DomainPrimitivesContractResolver`.
+- **Testing (`EricksonLopez.DomainPrimitives.Testing`)**: `DomainPrimitiveAssertionsExtensions`, `DomainPrimitiveFakeFactory` (`Strings`, `Numerics`, `Dates`, `Guids`), `DomainPrimitiveScenarios`, `DomainPrimitiveTestBuilder`, `DomainPrimitiveVerifyExtensions`.
+- **Roslyn Analyzers (`EricksonLopez.DomainPrimitives.Analyzers`)**: `ApiReviewAnalyzer`, `ApiReviewCodeFixProvider`, `AttributeValidationAnalyzer`, `DuplicatePrimitiveLogicAnalyzer`, `MissingValidationAnalyzer`, `MissingValidationCodeFixProvider`, `PrimitiveUsageAnalyzer`, `PrimitiveUsageCodeFixProvider`, `PublicConstructorBypassAnalyzer`, `StringComparisonAnalyzer`, `StringComparisonCodeFixProvider`, `StructDeclarationAnalyzer`, `StructDeclarationCodeFixProvider`, `ValueObjectAnalyzer`.

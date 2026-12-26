@@ -145,7 +145,7 @@ public class CodeFixProvidersUnitTests
     }
 
     [Fact]
-    public async Task StructDeclarationCodeFixProvider_RegistersExpectedCodeActions()
+    public async Task CodeFixProviders_StructDeclarationCodeFixProvider_RegistersExpectedCodeActions()
     {
         var workspace = new AdhocWorkspace();
         var project = workspace.AddProject("TestProject", LanguageNames.CSharp);
@@ -240,7 +240,7 @@ public readonly record struct NonPartialId {}
     }
 
     [Fact]
-    public async Task MissingValidationCodeFixProvider_RegistersExpectedCodeActions()
+    public async Task CodeFixProviders_MissingValidationCodeFixProvider_RegistersExpectedCodeActions()
     {
         var workspace = new AdhocWorkspace();
         var project = workspace.AddProject("TestProject", LanguageNames.CSharp);
@@ -261,7 +261,7 @@ public readonly record struct NonPartialId {}
     }
 
     [Fact]
-    public async Task StringComparisonCodeFixProvider_RegistersExpectedCodeActions()
+    public async Task CodeFixProviders_StringComparisonCodeFixProvider_RegistersExpectedCodeActions()
     {
         var workspace = new AdhocWorkspace();
         var project = workspace.AddProject("TestProject", LanguageNames.CSharp);
@@ -315,7 +315,7 @@ public class TestClass
     }
 
     [Fact]
-    public async Task ApiReviewCodeFixProvider_RegistersExpectedCodeActions()
+    public async Task CodeFixProviders_ApiReviewCodeFixProvider_RegistersExpectedCodeActions()
     {
         var workspace = new AdhocWorkspace();
         var project = workspace.AddProject("TestProject", LanguageNames.CSharp);
@@ -398,6 +398,131 @@ public class MyEventClass
         opsField.Should().NotBeEmpty();
         var newFieldText = await ((ApplyChangesOperation)opsField[0]).ChangedSolution.GetDocument(doc2.Id)!.GetTextAsync();
         newFieldText.ToString().Should().Contain("/// Gets or sets the myField.");
+    }
+
+    [Fact]
+    public void PrimitiveUsageCodeFixProvider_MetadataAndFixAll_AreCorrect()
+    {
+        var provider = new PrimitiveUsageCodeFixProvider();
+        provider.FixableDiagnosticIds.Should().Equal(
+            DiagnosticDescriptors.DP0007_AvoidDefaultConstructor.Id);
+
+        provider.GetFixAllProvider().Should().Be(WellKnownFixAllProviders.BatchFixer);
+    }
+
+    [Fact]
+    public async Task PrimitiveUsageCodeFixProvider_RegisterCodeFixesAsync_IrrelevantDiagnostic_DoesNotRegister()
+    {
+        var workspace = new AdhocWorkspace();
+        var project = workspace.AddProject("TestProject", LanguageNames.CSharp);
+        var document = project.AddDocument("Test.cs", "class EmptyClass {}");
+        var descriptor = new DiagnosticDescriptor("OTHER001", "Title", "Message", "Category", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+        var diag = Diagnostic.Create(descriptor, Location.None);
+
+        var provider = new PrimitiveUsageCodeFixProvider();
+        var actions = new List<CodeAction>();
+        var context = new CodeFixContext(
+            document,
+            new TextSpan(0, 0),
+            ImmutableArray.Create(diag),
+            (action, d) => actions.Add(action),
+            CancellationToken.None);
+
+        await provider.RegisterCodeFixesAsync(context);
+        actions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task CodeFixProviders_PrimitiveUsageCodeFixProvider_RegistersExpectedCodeActions()
+    {
+        var workspace = new AdhocWorkspace();
+        var project = workspace.AddProject("TestProject", LanguageNames.CSharp);
+        var code = @"
+using System;
+using EricksonLopez.DomainPrimitives;
+
+public interface IDomainPrimitive {}
+
+public readonly partial record struct OrderId : IDomainPrimitive
+{
+    public static OrderId Create() => default;
+    public static readonly OrderId Empty = default;
+}
+
+public readonly partial record struct EmailAddress : IDomainPrimitive
+{
+    public static EmailAddress Create(string value) => default;
+}
+
+public class Consumer
+{
+    public void Test()
+    {
+        var o1 = default(OrderId);
+        var e1 = default(EmailAddress);
+    }
+}
+";
+        var document = project.AddDocument("Test.cs", code);
+        var tree = await document.GetSyntaxTreeAsync();
+        var root = await tree!.GetRootAsync();
+        var defaultNodes = root.DescendantNodes().OfType<DefaultExpressionSyntax>().ToList();
+
+        var provider = new PrimitiveUsageCodeFixProvider();
+
+        // 1. OrderId has Create() and Empty -> registers UseCreate and UseEmpty
+        var actionsOrderId = new List<CodeAction>();
+        var diagOrderId = Diagnostic.Create(DiagnosticDescriptors.DP0007_AvoidDefaultConstructor, defaultNodes[0].GetLocation(), "OrderId");
+        await provider.RegisterCodeFixesAsync(new CodeFixContext(document, diagOrderId, (a, d) => actionsOrderId.Add(a), CancellationToken.None));
+        actionsOrderId.Should().HaveCount(2);
+        actionsOrderId.Should().Contain(a => a.EquivalenceKey == "DP0007_UseCreate" && a.Title == "Use 'OrderId.Create()' factory method");
+        actionsOrderId.Should().Contain(a => a.EquivalenceKey == "DP0007_UseEmpty" && a.Title == "Use 'OrderId.Empty' sentinel");
+
+        var opsCreate = await actionsOrderId.First(a => a.EquivalenceKey == "DP0007_UseCreate").GetOperationsAsync(CancellationToken.None);
+        opsCreate.Should().NotBeEmpty();
+        var docCreate = ((ApplyChangesOperation)opsCreate.First()).ChangedSolution.GetDocument(document.Id);
+        var textCreate = (await docCreate!.GetTextAsync()).ToString();
+        textCreate.Should().Contain("OrderId.Create()");
+
+        var opsEmpty = await actionsOrderId.First(a => a.EquivalenceKey == "DP0007_UseEmpty").GetOperationsAsync(CancellationToken.None);
+        opsEmpty.Should().NotBeEmpty();
+        var docEmpty = ((ApplyChangesOperation)opsEmpty.First()).ChangedSolution.GetDocument(document.Id);
+        var textEmpty = (await docEmpty!.GetTextAsync()).ToString();
+        textEmpty.Should().Contain("OrderId.Empty");
+
+        // 2. EmailAddress has only Create(string) -> registers UseCreateWithArg
+        var actionsEmail = new List<CodeAction>();
+        var diagEmail = Diagnostic.Create(DiagnosticDescriptors.DP0007_AvoidDefaultConstructor, defaultNodes[1].GetLocation(), "EmailAddress");
+        await provider.RegisterCodeFixesAsync(new CodeFixContext(document, diagEmail, (a, d) => actionsEmail.Add(a), CancellationToken.None));
+        actionsEmail.Should().ContainSingle();
+        actionsEmail[0].EquivalenceKey.Should().Be("DP0007_UseCreateWithArg");
+        actionsEmail[0].Title.Should().Be("Use 'EmailAddress.Create(...)' factory method");
+
+        var opsEmail = await actionsEmail[0].GetOperationsAsync(CancellationToken.None);
+        opsEmail.Should().NotBeEmpty();
+        var docEmail = ((ApplyChangesOperation)opsEmail.First()).ChangedSolution.GetDocument(document.Id);
+        var textEmail = (await docEmail!.GetTextAsync()).ToString();
+        textEmail.Should().Contain("EmailAddress.Create(default!)");
+    }
+
+    [Fact]
+    public async Task PrimitiveUsageCodeFixProvider_WithNullSyntaxRoot_ReturnsSafely()
+    {
+        var workspace = new AdhocWorkspace();
+        var project = workspace.AddProject("TestProject", LanguageNames.CSharp);
+        var doc = project.AddDocument("Test.cs", "public struct Test {}");
+        var provider = new PrimitiveUsageCodeFixProvider();
+        var diag = Diagnostic.Create(DiagnosticDescriptors.DP0007_AvoidDefaultConstructor, Location.None, "Test");
+        var actions = new List<CodeAction>();
+        var cts = new CancellationTokenSource();
+        cts.Cancel();
+        try
+        {
+            await provider.RegisterCodeFixesAsync(new CodeFixContext(doc, diag, (a, d) => actions.Add(a), cts.Token));
+        }
+        catch (System.OperationCanceledException)
+        {
+        }
     }
 }
 

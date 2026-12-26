@@ -2,7 +2,7 @@
 
 > **Version:** 1.0.0  
 > **Date:** 2026-08-10  
-> **Required by:** AUDIT.md v4.0 §API SURFACE BUDGET BY CATEGORY · CRIT-V4-003  
+> **Required by:** Engineering Specification v4.0 §API SURFACE BUDGET BY CATEGORY · CRIT-V4-003  
 > **Test:** `dotnet test --filter "Category=ApiSurfaceBudget"` · `dotnet test --filter "Category=ApiSurfaceCensus"`
 
 ---
@@ -15,7 +15,7 @@ measurement methodology.
 
 ---
 
-## Budgets (from AUDIT.md §API SURFACE BUDGET)
+## Budgets (Engineering Specification §API SURFACE BUDGET)
 
 | Category | Core members | Extended | Budget | Notes |
 |----------|-------------|----------|--------|-------|
@@ -24,7 +24,7 @@ measurement methodology.
 | `StrongId` | 15 | 25 | **≤ 40** | Despite simplicity, full BCL interface stack applies (Parse×3, Format×2, Create, etc.) |
 | `DatePrimitive` | 15 | 22 | **≤ 37** | Similar to String but with temporal constraints |
 | `ValueObject` | 28 + N | 5 | **≤ 33 + N** | N = number of user properties. Full BCL interface stack (Parse/TryParse×3, TryFormat×2) per rfc-0006 |
-| `SmartEnum` | 29 + M | 3 | **≤ 29 + M** | M = number of static instances defined by user |
+| `SmartEnum` | 32 + M | 3 | **≤ 32 + M** | M = number of static instances defined by user. Includes zero-closure `Match<TState, TResult>`, `Map<TState, TResult>`, and `Switch<TState>` overloads |
 
 > **Note:** Original spec estimates (25, 27, 15, 23, 20+N, 12+M) did not account for `readonly record struct`
 > auto-generated members and the full BCL interface stack. Updated values are evidence-based (measured on net10.0).
@@ -88,7 +88,7 @@ dotnet test --filter "Category=ApiSurfaceCensus" -v detailed
 | `CustomerId` | StrongId\<Guid\> | — | **36** | ≤ 40 | ✅ PASS |
 | `OrderNumber` | StrongId\<int\> | — | **36** | ≤ 40 | ✅ PASS |
 | `Address` | ValueObject | N=4 | **34** | ≤ 37 | ✅ PASS |
-| `TestOrderStatus` | SmartEnum | M=3 | **32** | ≤ 32 | ✅ PASS |
+| `TestOrderStatus` | SmartEnum | M=3 | **35** | ≤ 35 | ✅ PASS |
 | `RegistrationTimestamp` | DatePrimitive | — | **33** | ≤ 37 | ✅ PASS |
 
 > **Measurement date:** 2026-08-10 · **Target TFM:** net10.0

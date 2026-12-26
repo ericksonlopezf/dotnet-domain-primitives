@@ -1,33 +1,22 @@
 // Copyright © Erickson Lopez. MIT License.
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
+using System.Globalization;
 using System.Linq;
-using System.Net.Http;
 using System.Text.RegularExpressions;
-using System.Threading;
+using EricksonLopez.DomainPrimitives.Internal;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using System.Threading.Tasks;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers;
 
 /// <summary>
-/// Validates attribute configurations on domain primitive types, detecting invalid regex
-/// patterns, conflicting normalization attributes, and illegal constraint bounds.
+/// Validates attribute configurations on domain primitive types and assembly defaults, detecting invalid
+/// or unsafe regex patterns (<c>DP0004</c>), conflicting normalization attributes (<c>DP0005</c>),
+/// illegal constraint bounds (<c>DP0006</c>), and invalid custom exception types (<c>DP0017</c>).
 /// </summary>
-/// <remarks>
-/// <para>Reports the following diagnostics:</para>
-/// <list type="bullet">
-///   <item><term>DP0004</term><description>Regex pattern is syntactically invalid.</description></item>
-///   <item><term>DP0005</term><description><c>[LowerCase]</c> and <c>[UpperCase]</c> used simultaneously.</description></item>
-///   <item><term>DP0006</term><description>Minimum constraint value exceeds maximum.</description></item>
-///   <item><term>DP0017</term><description>Custom exception type specified in <c>[DomainPrimitivesDefaults]</c> is invalid.</description></item>
-/// </list>
-/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AttributeValidationAnalyzer : DiagnosticAnalyzer
 {
@@ -44,20 +33,21 @@ public sealed class AttributeValidationAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        
+
         context.RegisterSyntaxNodeAction(AnalyzeAttributes, SyntaxKind.StructDeclaration, SyntaxKind.RecordStructDeclaration);
         context.RegisterCompilationAction(AnalyzeCompilation);
     }
 
-    private void AnalyzeAttributes(SyntaxNodeAnalysisContext context)
+    private static void AnalyzeAttributes(SyntaxNodeAnalysisContext context)
     {
         var typeDecl = (TypeDeclarationSyntax)context.Node;
-        var symbol = (INamedTypeSymbol)context.SemanticModel.GetDeclaredSymbol(typeDecl, context.CancellationToken)!;
+        if (context.SemanticModel.GetDeclaredSymbol(typeDecl, context.CancellationToken) is not INamedTypeSymbol symbol)
+            return;
 
         var attributes = symbol.GetAttributes();
         bool hasLowerCase = false;
         bool hasUpperCase = false;
-        
+
         int? minLength = null;
         int? maxLength = null;
         AttributeData? lengthAttrToReport = null;
@@ -66,20 +56,29 @@ public sealed class AttributeValidationAnalyzer : DiagnosticAnalyzer
         {
             var name = attr.AttributeClass?.Name;
 
-            // DP0005: Conflicting Normalizations
+            // DP0005: Conflicting Normalizations (including implicit casing from shortcuts)
             if (name == "LowerCaseAttribute") hasLowerCase = true;
             if (name == "UpperCaseAttribute") hasUpperCase = true;
+            if (GeneratorSharedCatalog.TryGetShortcutMetadata(name, out var shortcutMeta))
+            {
+                if (shortcutMeta.ForcesLowerCase) hasLowerCase = true;
+                if (shortcutMeta.ForcesUpperCase) hasUpperCase = true;
+            }
 
-            // DP0004: Invalid Regex
+            // DP0004: Invalid or NonBacktracking-incompatible Regex
             if (name == "RegexAttribute" &&
                 attr.ConstructorArguments.Length > 0 &&
                 attr.ConstructorArguments[0].Value is string pattern)
             {
                 try
                 {
-                    _ = new Regex(pattern);
+                    const RegexOptions nonBacktrackingFlag = (RegexOptions)1024;
+                    var options = Enum.IsDefined(typeof(RegexOptions), nonBacktrackingFlag)
+                        ? RegexOptions.CultureInvariant | nonBacktrackingFlag
+                        : RegexOptions.CultureInvariant;
+                    _ = new Regex(pattern, options);
                 }
-                catch (System.ArgumentException ex)
+                catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
                 {
                     var syntax = attr.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken);
                     if (syntax != null)
@@ -98,45 +97,81 @@ public sealed class AttributeValidationAnalyzer : DiagnosticAnalyzer
                 attr.ConstructorArguments.Length > 0 &&
                 attr.ConstructorArguments[0].Value is int minVal)
             {
-                minLength = minVal;
-                lengthAttrToReport ??= attr;
+                if (minVal < 0)
+                {
+                    ReportBoundsError(context, attr, minVal.ToString(CultureInfo.InvariantCulture), "0");
+                }
+                else
+                {
+                    minLength = minVal;
+                    lengthAttrToReport ??= attr;
+                }
             }
             else if (name == "MaxLengthAttribute" &&
                      attr.ConstructorArguments.Length > 0 &&
                      attr.ConstructorArguments[0].Value is int maxVal)
             {
-                maxLength = maxVal;
-                lengthAttrToReport ??= attr;
+                if (maxVal < 0)
+                {
+                    ReportBoundsError(context, attr, "0", maxVal.ToString(CultureInfo.InvariantCulture));
+                }
+                else
+                {
+                    maxLength = maxVal;
+                    lengthAttrToReport ??= attr;
+                }
+            }
+            else if (name == "ExactLengthAttribute" &&
+                     attr.ConstructorArguments.Length > 0 &&
+                     attr.ConstructorArguments[0].Value is int exactVal &&
+                     exactVal < 0)
+            {
+                ReportBoundsError(context, attr, "0", exactVal.ToString(CultureInfo.InvariantCulture));
             }
             else if (name == "LengthAttribute")
             {
-                if (attr.ConstructorArguments.Length >= 2 && 
+                if (attr.ConstructorArguments.Length >= 2 &&
                     attr.ConstructorArguments[0].Value is int lenMin &&
                     attr.ConstructorArguments[1].Value is int lenMax &&
-                    lenMin > lenMax)
+                    (lenMin > lenMax || lenMin < 0))
                 {
-                    ReportBoundsError(context, attr, lenMin.ToString(System.Globalization.CultureInfo.InvariantCulture), lenMax.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    ReportBoundsError(context, attr, lenMin.ToString(CultureInfo.InvariantCulture), lenMax.ToString(CultureInfo.InvariantCulture));
                 }
             }
-            else if (name == "RangeAttribute")
+            else if (name is "RangeAttribute" or "PrimitiveRangeAttribute")
             {
                 if (attr.ConstructorArguments.Length >= 2)
                 {
                     var minArg = attr.ConstructorArguments[0].Value;
                     var maxArg = attr.ConstructorArguments[1].Value;
+                    bool minExclusive = attr.NamedArguments.Any(n => n.Key == "MinExclusive" && n.Value.Value is true);
+                    bool maxExclusive = attr.NamedArguments.Any(n => n.Key == "MaxExclusive" && n.Value.Value is true);
 
-                    if (minArg is double minD && maxArg is double maxD && minD > maxD)
+                    if (minArg is double minD && maxArg is double maxD)
                     {
-                        ReportBoundsError(context, attr, minD.ToString(System.Globalization.CultureInfo.InvariantCulture), maxD.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        if (double.IsNaN(minD) || double.IsNaN(maxD) || minD > maxD || (minD == maxD && (minExclusive || maxExclusive)))
+                        {
+                            ReportBoundsError(context, attr, minD.ToString(CultureInfo.InvariantCulture), maxD.ToString(CultureInfo.InvariantCulture));
+                        }
                     }
-                    else if (minArg is int minI && maxArg is int maxI && minI > maxI)
+                    else if (minArg is int minI && maxArg is int maxI)
                     {
-                        ReportBoundsError(context, attr, minI.ToString(System.Globalization.CultureInfo.InvariantCulture), maxI.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        if (minI > maxI || (minI == maxI && (minExclusive || maxExclusive)))
+                        {
+                            ReportBoundsError(context, attr, minI.ToString(CultureInfo.InvariantCulture), maxI.ToString(CultureInfo.InvariantCulture));
+                        }
+                    }
+                    else if (minArg is long minL && maxArg is long maxL)
+                    {
+                        if (minL > maxL || (minL == maxL && (minExclusive || maxExclusive)))
+                        {
+                            ReportBoundsError(context, attr, minL.ToString(CultureInfo.InvariantCulture), maxL.ToString(CultureInfo.InvariantCulture));
+                        }
                     }
                     else if (minArg is string minS && maxArg is string maxS &&
-                             decimal.TryParse(minS, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var minDec) &&
-                             decimal.TryParse(maxS, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var maxDec) &&
-                             minDec > maxDec)
+                             decimal.TryParse(minS, NumberStyles.Any, CultureInfo.InvariantCulture, out var minDec) &&
+                             decimal.TryParse(maxS, NumberStyles.Any, CultureInfo.InvariantCulture, out var maxDec) &&
+                             (minDec > maxDec || (minDec == maxDec && (minExclusive || maxExclusive))))
                     {
                         ReportBoundsError(context, attr, minS, maxS);
                     }
@@ -146,7 +181,7 @@ public sealed class AttributeValidationAnalyzer : DiagnosticAnalyzer
 
         if (minLength.HasValue && maxLength.HasValue && minLength.Value > maxLength.Value && lengthAttrToReport != null)
         {
-            ReportBoundsError(context, lengthAttrToReport, minLength.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), maxLength.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ReportBoundsError(context, lengthAttrToReport, minLength.Value.ToString(CultureInfo.InvariantCulture), maxLength.Value.ToString(CultureInfo.InvariantCulture));
         }
 
         if (hasLowerCase && hasUpperCase)
@@ -175,7 +210,7 @@ public sealed class AttributeValidationAnalyzer : DiagnosticAnalyzer
         foreach (var attr in context.Compilation.Assembly.GetAttributes())
         {
             if (attr.AttributeClass is { Name: "DomainPrimitivesDefaultsAttribute" } attrClass &&
-                attrClass.ContainingNamespace?.ToDisplayString() == "EricksonLopez.DomainPrimitives")
+                GeneratorSharedCatalog.IsEricksonLopezDomainPrimitiveNamespace(attrClass.ContainingNamespace))
             {
                 foreach (var named in attr.NamedArguments)
                 {
@@ -191,7 +226,7 @@ public sealed class AttributeValidationAnalyzer : DiagnosticAnalyzer
                             }
                         }
 
-                        bool hasStringConstructor = excType.Constructors.Any(ctor =>
+                        bool hasStringConstructor = !excType.IsAbstract && excType.Constructors.Any(ctor =>
                             ctor.DeclaredAccessibility == Accessibility.Public &&
                             ctor.Parameters.Length == 1 &&
                             ctor.Parameters[0].Type.SpecialType == SpecialType.System_String);
@@ -210,5 +245,3 @@ public sealed class AttributeValidationAnalyzer : DiagnosticAnalyzer
         }
     }
 }
-
-

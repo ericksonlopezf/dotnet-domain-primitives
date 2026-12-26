@@ -30,7 +30,7 @@ namespace System
     public struct DateTime {}
 }
 ";
-        var syntaxTrees = new[] { 
+        var syntaxTrees = new[] {
             CSharpSyntaxTree.ParseText(source),
             CSharpSyntaxTree.ParseText(dummyAttributes)
         };
@@ -72,12 +72,12 @@ public readonly partial record struct Money
         generatedSource.Should().Contain("parameters.Add($\"{prefix}Currency\", value.Currency);");
         generatedSource.Should().Contain("var idx_Amount = record.GetOrdinal($\"{prefix}Amount\");");
         generatedSource.Should().Contain("var val_Amount = record.IsDBNull(idx_Amount) ? default : (decimal)record.GetValue(idx_Amount);");
-        generatedSource.Should().Contain("return Money.Create(val_Amount!, val_Currency!);");
-        
+        generatedSource.Should().Contain("return global::TestNamespace.Money.Create(val_Amount!, val_Currency!);");
+
         generatedSource.Should().NotContain("InternalState");
         generatedSource.Should().NotContain("IgnoreStatic");
     }
-    
+
     [Fact]
     public void Generator_WithEmptyValueObject_ShouldGenerateEmptyCreate()
     {
@@ -94,7 +94,7 @@ public readonly partial record struct EmptyObject { }
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
         generatedSource.Should().Contain("class EmptyObjectDapperExtensions");
-        generatedSource.Should().Contain("return EmptyObject.Create();");
+        generatedSource.Should().Contain("return global::TestNamespace.EmptyObject.Create();");
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public readonly partial record struct OrderInfo
         obj1.Equals(obj3).Should().BeFalse();
         obj1.Equals(obj4).Should().BeFalse();
         obj1.Equals(null).Should().BeFalse();
-        
+
         obj1.GetHashCode().Should().Be(obj2.GetHashCode());
         obj1.GetHashCode().Should().NotBe(obj3.GetHashCode());
     }
@@ -154,27 +154,27 @@ public readonly partial record struct OrderInfo
         var p1 = Activator.CreateInstance(propType, "Prop", "string")!;
         var propsArray = Array.CreateInstance(propType, 1);
         propsArray.SetValue(p1, 0);
-        
+
         var equatableArrayType = typeof(DapperValueObjectGenerator).Assembly.GetType("EricksonLopez.DomainPrimitives.Dapper.SourceGenerators.EquatableArray`1")!.MakeGenericType(propType);
-        
+
         var methodToImmutable = typeof(System.Collections.Immutable.ImmutableArray).GetMethods().First(m => m.Name == "ToImmutableArray" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.Name == "IEnumerable`1").MakeGenericMethod(propType);
         var immutableArray = methodToImmutable.Invoke(null, new object[] { propsArray });
-        
+
         var equatableArray = Activator.CreateInstance(equatableArrayType, immutableArray)!;
 
         var infoType = typeof(DapperValueObjectGenerator).Assembly.GetType("EricksonLopez.DomainPrimitives.Dapper.SourceGenerators.ValueObjectInfo")!;
         var info1 = Activator.CreateInstance(infoType, "Namespace", "Name", equatableArray)!;
         var info2 = Activator.CreateInstance(infoType, "Namespace", "Name", equatableArray)!;
         var info3 = Activator.CreateInstance(infoType, "Namespace2", "Name", equatableArray)!;
-        
+
         info1.Equals(info2).Should().BeTrue();
         info1.Equals(info3).Should().BeFalse();
         info1.Equals(null).Should().BeFalse();
-        
+
         info1.GetHashCode().Should().Be(info2.GetHashCode());
         info1.GetHashCode().Should().NotBe(info3.GetHashCode());
     }
-    
+
     [Fact]
     public void Generator_WithClass_OrDifferentNamespace_ShouldNotGenerateValueObjectExtensions()
     {
@@ -240,8 +240,8 @@ public readonly partial record struct SinglePropVo
 
         var generatedSource = string.Join(Environment.NewLine, outputCompilation.SyntaxTrees.Skip(2).Select(t => t.ToString()));
         generatedSource.Should().Contain("class SinglePropVoDapperExtensions");
-        generatedSource.Should().Contain("return SinglePropVo.Create(val_Name!);");
-        generatedSource.Should().NotContain("return SinglePropVo.Create();");
+        generatedSource.Should().Contain("return global::TestNamespace.SinglePropVo.Create(val_Name!);");
+        generatedSource.Should().NotContain("return global::TestNamespace.SinglePropVo.Create();");
     }
 }
 

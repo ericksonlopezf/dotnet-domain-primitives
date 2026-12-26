@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 15: ASP.NET CORE INTEGRATION (.NET 10 MINIMAL APIS & PROBLEM DETAILS)
-// ============================================================================
 // In this chapter you will learn to integrate the Domain Primitives
 // and `dotnet-result` ecosystem into ASP.NET Core web applications.
 //
@@ -10,7 +8,6 @@
 // 2. MvcOptions.AddDomainPrimitivesModelBinding() — MVC model binder registration.
 // 3. IServiceCollection.AddDomainPrimitivesModelBinding() — DI registration.
 // 4. Result<T> → IResult HTTP mapping with RFC 7807 ProblemDetails.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,9 +25,7 @@ using System.Threading.Tasks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ─────────────────────────────────────────────────────────────────────────
 // SECTION 0: DomainPrimitivesMvcBuilderExtensions — Service Registration
-// ─────────────────────────────────────────────────────────────────────────
 
 // Option A — MvcOptions overload (fine-grained, per MVC setup)
 // builder.Services.AddControllers(options => options.AddDomainPrimitivesModelBinding());
@@ -57,9 +52,7 @@ Console.WriteLine("=========================================================\n")
 var singleValidationResult = DomainPrimitiveValidator.ValidateSingle<CustomerId, Guid>(Guid.NewGuid(), "CustomerId");
 Console.WriteLine($"[Validation] DomainPrimitiveValidator.ValidateSingle: {singleValidationResult == null || singleValidationResult == System.ComponentModel.DataAnnotations.ValidationResult.Success}");
 
-// ----------------------------------------------------------------------------
 // 1. MINIMAL APIS ENDPOINTS WITH STRONGLY TYPED ID ROUTE BINDING
-// ----------------------------------------------------------------------------
 
 // GET /api/customers/{id} (The CustomerId is automatically bound from the URL thanks to IParsable)
 app.MapGet("/api/customers/{id}", (CustomerId id) =>
@@ -100,9 +93,7 @@ Console.WriteLine($"GET /api/customers/{emptyId} -> HTTP Response Type: {httpNot
 
 Console.WriteLine("\nCHAPTER 15 COMPLETED SUCCESSFULLY.\n");
 
-// ============================================================================
 // FUNCTIONAL MAPPING OF RESULT TO HTTP IRESULT (RFC 7807 PROBLEM DETAILS)
-// ============================================================================
 
 static HttpResult ToHttpResult<T>(Result<T> result)
 {
@@ -137,9 +128,7 @@ static Result<CustomerResponseDto> GetCustomerById(CustomerId id)
     return new CustomerResponseDto(id, "Carlos Slim", EmailAddress.Create("carlos@company.com"));
 }
 
-// ============================================================================
 // DEFINITION OF DTOS AND DOMAIN TYPES
-// ============================================================================
 
 namespace Chapter15
 {

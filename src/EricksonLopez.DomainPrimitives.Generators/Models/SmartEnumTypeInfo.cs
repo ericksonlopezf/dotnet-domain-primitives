@@ -12,7 +12,20 @@ internal sealed record SmartEnumTypeInfo(
     string BackingTypeName,
     EquatableArray<string> MemberNames,
     bool IsReferenceType,
-    string? CustomExceptionType = null) : IEquatable<SmartEnumTypeInfo>
+    EquatableArray<string> ContainingTypes = default,
+    string? CustomExceptionType = null,
+    string Accessibility = "public") : IEquatable<SmartEnumTypeInfo>
 {
+    public SmartEnumTypeInfo(
+        string @namespace,
+        string typeName,
+        string backingTypeName,
+        EquatableArray<string> memberNames,
+        bool isReferenceType,
+        string? customExceptionType)
+        : this(@namespace, typeName, backingTypeName, memberNames, isReferenceType, default, customExceptionType)
+    {
+    }
+
     public string FullName => string.IsNullOrEmpty(Namespace) ? TypeName : $"{Namespace}.{TypeName}";
 }

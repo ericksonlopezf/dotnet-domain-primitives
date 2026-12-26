@@ -19,10 +19,8 @@ namespace EricksonLopez.DomainPrimitives.Testing;
 /// <c>[InlineData]</c>) to ensure comprehensive coverage without duplicating test data.
 /// </para>
 /// </remarks>
-[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 public static class DomainPrimitiveScenarios
 {
-    // ─── Email Scenarios ──────────────────────────────────────────────────────
 
     /// <summary>
     /// Gets valid email inputs that should pass <c>[Email]</c> validation.
@@ -50,7 +48,6 @@ public static class DomainPrimitiveScenarios
         new object[] { "has space@domain.com" },
     };
 
-    // ─── Phone Scenarios ─────────────────────────────────────────────────────
 
     /// <summary>
     /// Gets valid E.164 phone number inputs.
@@ -73,7 +70,6 @@ public static class DomainPrimitiveScenarios
         new object[] { "+1 (555) 123-4567" },  // With formatting
     };
 
-    // ─── Slug Scenarios ───────────────────────────────────────────────────────
 
     /// <summary>
     /// Gets valid URL slug inputs.
@@ -93,11 +89,10 @@ public static class DomainPrimitiveScenarios
     {
         new object[] { "" },
         new object[] { "Has Spaces" },
-        new object[] { "UPPERCASE" },
+        new object[] { "UPPER_CASE" },
         new object[] { "special!@#" },
     };
 
-    // ─── StrongId<Guid> Scenarios ─────────────────────────────────────────────
 
     /// <summary>
     /// Gets valid GUID strings for <c>[StrongId&lt;Guid&gt;]</c> parsing.
@@ -119,7 +114,6 @@ public static class DomainPrimitiveScenarios
         new object[] { "00000000-0000-0000-0000-00000000000Z" },
     };
 
-    // ─── Numeric Range Scenarios ───────────────────────────────────────────────
 
     /// <summary>
     /// Gets valid age values (0–150).
@@ -165,7 +159,6 @@ public static class DomainPrimitiveScenarios
         new object[] { decimal.MinValue },
     };
 
-    // ─── Normalization Scenarios ───────────────────────────────────────────────
 
     /// <summary>
     /// Gets pairs of (rawInput, expectedNormalized) for email address normalization.

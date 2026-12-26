@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 06: ENTITIES AND AGGREGATE ROOTS IN DDD
-// ============================================================================
 // In this chapter you will learn the difference between Value Objects, Entities and Aggregate Roots.
 //
 // 1. ENTITY (Entity<TId>): Object with unique and immutable identity (Id). Two entities
@@ -10,7 +8,6 @@
 //    of transactional consistency and gateway to the aggregate.
 // 3. ENCAPSULATION: Aggregate Roots do not allow mutating their state directly.
 //    They only expose methods with business intent (e.g. `AddItem()`, `Cancel()`).
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,9 +21,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 06: ENTITIES AND AGGREGATE ROOTS");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. DEMONSTRATION OF EQUALITY BY IDENTITY IN ENTITIES
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🆔 ENTITIES: EQUALITY BY ID (NOT BY ATTRIBUTES) ---");
 
 var customerId = CustomerId.Create();
@@ -40,9 +35,7 @@ Console.WriteLine($"Previous structural equality: {originalCustomer.Name != modi
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 2. AGGREGATE ROOT AND CONSISTENCY BOUNDARY
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🛡️ AGGREGATE ROOT: ENCAPSULATION AND TRANSACTIONALITY ---");
 
 var orderId = OrderId.Create();
@@ -67,9 +60,7 @@ if (orderResult.IsSuccess)
 Console.WriteLine("\nCHAPTER 06 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DEFINITION OF DOMAIN ENTITIES AND AGGREGATES
-// ============================================================================
 
 namespace Chapter06
 {

@@ -1,19 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>EricksonLopez.DomainPrimitives</AssemblyName>
     <RootNamespace>EricksonLopez.DomainPrimitives</RootNamespace>
-    <!-- RS0016/RS0017: New public types added in v1.2.0 (Diagnostics move from Abstractions).
-         API evolution is tracked via ApiCompat (CRIT-003) in CI. PublicApiAnalyzers is
-         redundant for this meta-package since ApiCompat provides stronger binary compat gates. -->
     <!-- CA1711: ValidationFailureEventArgs uses 'EventArgs' suffix intentionally — it IS
          event arguments for OnValidationFailed. Suppressed to match pre-migration Abstractions behavior. -->
-    <NoWarn>$(NoWarn);RS0016;RS0017;CA1711</NoWarn>
-    <PackageTags>$(CommonPackageTags);value-object;strongly-typed-id;smart-enum;primitive-obsession;validation;source-generator;analyzers;clean-architecture;native-aot</PackageTags>
+    <!-- Intentional public EventHandler<ValidationFailureEventArgs> contract; CA1711 suppressed via [SuppressMessage] on ValidationFailureEventArgs. -->
+    <PackageTags>$(CommonPackageTags);value-objects;strongly-typed-id;smart-enum;primitive-obsession;validation;source-generator;analyzers;clean-architecture;native-aot</PackageTags>
   </PropertyGroup>
 
-  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
+  <PropertyGroup>
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
@@ -40,7 +37,11 @@
   </ItemGroup>
 
   <ItemGroup>
-      </ItemGroup>
+    <None Include="..\EricksonLopez.DomainPrimitives.Generators\bin\$(Configuration)\netstandard2.0\EricksonLopez.DomainPrimitives.Generators.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="..\EricksonLopez.DomainPrimitives.Analyzers\bin\$(Configuration)\netstandard2.0\EricksonLopez.DomainPrimitives.Analyzers.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
 
 </Project>
 

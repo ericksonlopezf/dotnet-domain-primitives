@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 08: SERIALIZATION AND MAPPING (JSON & MAPSTER)
-// ============================================================================
 // In this chapter you will learn how to integrate with System.Text.Json and Mapster
 // using `dotnet-primitive-json` and `dotnet-primitive-mapster`.
 //
@@ -12,7 +10,6 @@
 // SOLUTION WITH DOMAIN PRIMITIVES JSON:
 // Automatic converters serialize the primitive as a flat value (unwrap):
 // `{ "customerId": "a1b2c3d4-..." }` ✅
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,9 +27,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 08: SERIALIZATION AND MAPPING (JSON & MAPSTER)");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. JSON SERIALIZATION (SYSTEM.TEXT.JSON)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 📄 JSON SERIALIZATION (SYSTEM.TEXT.JSON TRANSPARENT / UNWRAPPED) ---");
 
 var customerDto = new CustomerResponseDto
@@ -58,9 +53,7 @@ Console.WriteLine($"Successfully deserialized: {deserializedDto?.Email} (Amount:
 
 Console.WriteLine();
 
-// ----------------------------------------------------------------------------
 // 2. NEWTONSOFT.JSON INTEGRATION (ERICKSONLOPEZ.DOMAINPRIMITIVES.NEWTONSOFTJSON)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 📦 NEWTONSOFT.JSON SERIALIZATION ---");
 
 // Overload A: AddDomainPrimitives(JsonSerializerSettings) — used with JsonConvert.SerializeObject
@@ -90,9 +83,7 @@ Console.WriteLine(newtonsoftJson2);
 Console.WriteLine();
 
 
-// ----------------------------------------------------------------------------
 // 3. MAPPING DTOS TO DOMAIN MODELS WITH MAPSTER
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🔄 MAPPING WITH MAPSTER (CONVERTING PRIMITIVES TO DTOS) ---");
 
 // Register Mapster configurations
@@ -123,9 +114,7 @@ Console.WriteLine($"  Amount: {mappedDto.CreditAmount}");
 Console.WriteLine("\nCHAPTER 08 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DEFINITION OF DTOS AND DOMAIN TYPES
-// ============================================================================
 
 namespace Chapter08
 {

@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 16: ENTITY FRAMEWORK CORE INTEGRATION (VALUE CONVERTERS & LINQ)
-// ============================================================================
 // In this chapter you will learn to map Domain Primitives and Strongly Typed IDs
 // in Entity Framework Core (EF Core) using `ValueConverter<TPrimitive, TValue>`.
 //
@@ -9,7 +7,6 @@
 // In the database, the column is stored as `UNIQUEIDENTIFIER` (Guid) or `NVARCHAR` (string).
 // In the C# model, the property is a strongly typed `CustomerId` or `EmailAddress`.
 // LINQ queries (`.Where(c => c.Id == id)`) are natively translated to SQL.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,18 +20,14 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 16: ENTITY FRAMEWORK CORE INTEGRATION");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. IN-MEMORY DBCONTEXT CONFIGURATION
-// ----------------------------------------------------------------------------
 var options = new DbContextOptionsBuilder<AppSampleDbContext>()
     .UseInMemoryDatabase(databaseName: "SampleOfficialDb")
     .Options;
 
 using var dbContext = new AppSampleDbContext(options);
 
-// ----------------------------------------------------------------------------
 // 2. INSERTING DATA USING DOMAIN PRIMITIVES
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 💾 PERSISTENCE IN EF CORE WITH STRONGLY TYPED IDS ---");
 
 var customerId1 = CustomerId.Create();
@@ -48,9 +41,7 @@ await dbContext.SaveChangesAsync();
 
 Console.WriteLine($"[EF Core] 2 Customers successfully saved to the database.");
 
-// ----------------------------------------------------------------------------
 // 3. LINQ QUERIES WITH DOMAIN TYPE FILTERING
-// ----------------------------------------------------------------------------
 Console.WriteLine("\n--- 🔍 TRANSPARENT LINQ QUERIES BY STRONGLY TYPED ID ---");
 
 var searchedCustomer = await dbContext.Customers.FirstOrDefaultAsync(c => c.Id == customerId1);
@@ -66,9 +57,7 @@ if (searchedCustomer is not null)
 Console.WriteLine("\nCHAPTER 16 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DEFINITION OF EF CORE ENTITY AND DBCONTEXT
-// ============================================================================
 
 namespace Chapter16
 {

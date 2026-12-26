@@ -7,7 +7,6 @@ namespace Chapter23;
 using EricksonLopez.DomainPrimitives;
 using EricksonLopez.DomainPrimitives.Validation;
 
-// ─── Strongly Typed IDs ───────────────────────────────────────────────────────
 
 /// <summary>A strongly typed Product ID backed by Guid.</summary>
 [StrongId<Guid>]
@@ -17,7 +16,6 @@ public readonly partial record struct ProductId;
 [StrongId<Guid>]
 public readonly partial record struct CustomerId;
 
-// ─── String Primitives ────────────────────────────────────────────────────────
 
 /// <summary>A validated product name (non-empty, max 200 chars).</summary>
 [StringPrimitive]
@@ -28,7 +26,6 @@ public readonly partial record struct ProductName;
 [Email]
 public readonly partial record struct EmailAddress;
 
-// ─── Numeric Primitive ────────────────────────────────────────────────────────
 
 /// <summary>
 /// A price value that must be non-negative.
@@ -44,7 +41,6 @@ public readonly partial record struct Price;
 //   private static partial PrimitiveError? Validate(decimal value) =>
 //       value < 0m ? PrimitiveError.Create("NEGATIVE_PRICE", "Price cannot be negative.") : null;
 
-// ─── Dapper Row ───────────────────────────────────────────────────────────────
 
 /// <summary>
 /// Dapper result row — typed properties for all domain primitives.

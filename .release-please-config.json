@@ -28,6 +28,7 @@
       "release-type": "simple",
       "package-name": "EricksonLopez.DomainPrimitives",
       "skip-changelog": true,
+      "release-as": "4.0.0",
       "component": "core"
     }
   },

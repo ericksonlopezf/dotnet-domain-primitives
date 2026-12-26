@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 05: STRONGLY TYPED IDS
-// ============================================================================
 // In this chapter you will learn to use `[StrongId<T>]` to completely eradicate
 // the "ID Swap Bug" at compile time.
 //
@@ -9,7 +7,6 @@
 // 1. Guid: Generation with `.Create()`, `.Parse()`, `.Empty`.
 // 2. Int / Long: Assigned by database or numeric sequences.
 // 3. String: Product SKUs, serial numbers, etc.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,9 +20,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 05: STRONGLY TYPED IDS ([StrongId<T>])");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. CREATING IDS OF DIFFERENT BACKING TYPES
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 🔑 FABRICATING STRONGLY TYPED IDS ---");
 
 // Guid-backed ID
@@ -71,9 +66,7 @@ static void ProcessShipment(CustomerId customerId, OrderId orderId, ProductId pr
     Console.WriteLine($"[Shipment Registered] Order {orderId} from Customer {customerId} (Product {productId})");
 }
 
-// ============================================================================
 // DOMAIN STRONGLY TYPED IDS DEFINITION
-// ============================================================================
 namespace Chapter05
 {
     // Guid-backed strong ID

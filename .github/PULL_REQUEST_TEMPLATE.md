@@ -31,7 +31,8 @@ Please check the packages that are affected by this change:
 - [ ] If changing the generator core, I have verified benchmark results using `BenchmarkDotNet` and MemoryDiagnoser.
 
 ## Quality Gates Checklist
-- [ ] My code follows the code style of this project (`WarningLevel 5`, `TreatWarningsAsErrors`).
+- [ ] My code follows the code style of this project (`WarningLevel 5`, `TreatWarningsAsErrors`, `CS1591 = 0`, `ImplicitUsings=disable`, `Count == 1` type per file in `src/`).
+- [ ] `scripts/verify-compliance.ps1 -RepoPath .` passes with `0` violations.
 - [ ] I have updated the documentation accordingly (`README.md`, `/docs/*.md`, XML comments).
 - [ ] I have added unit / integration tests to cover my changes.
 - [ ] All new and existing tests passed (`dotnet test --collect:"XPlat Code Coverage"`).

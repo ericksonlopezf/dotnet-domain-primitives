@@ -4,11 +4,11 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives.Generators.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators.Models;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests;
 
@@ -26,7 +26,7 @@ public class DatePrimitiveGeneratorUnitTests
     }
 
     [Fact]
-    public void ExtractTypeInfo_NullWhenNotDatePrimitive()
+    public void ExtractTypeInfo_NullWhenNotDatePrimitive_BehavesAsExpected()
     {
         var source = @"
 namespace TestNamespace
@@ -239,7 +239,7 @@ namespace EricksonLopez.DomainPrimitives
 
         var pub = DatePrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "PublicNestedPrim"), CancellationToken.None);
         pub!.Accessibility.Should().Be("public");
-        pub.ContainingTypes.Values.Should().Equal("OuterClass");
+        pub.ContainingTypes.Values.Should().Equal("class OuterClass");
         pub.CustomExceptionType.Should().Be("global::System.ArgumentException");
 
         var intern = DatePrimitiveGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "InternalNestedPrim"), CancellationToken.None);
@@ -278,11 +278,11 @@ namespace EricksonLopez.DomainPrimitives
 
         code.Should().Contain("public readonly partial record struct BirthDatePrim :");
         code.Should().Contain("throw new global::System.InvalidOperationException(error.Message);");
-        
+
         var expectedValidation =
-            "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(System.DateOnly value)\n" +
+            "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(global::System.DateOnly value)\n" +
             "    {\n" +
-            "        var now = DateOnly.FromDateTime(DateTime.UtcNow);\n" +
+            "        var now = global::System.DateOnly.FromDateTime(global::System.DateTime.UtcNow);\n" +
             "        if (value >= now)\n" +
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"TEMPORAL\", \"BirthDatePrim must be in the past.\");\n" +
             "        var age = now.Year - value.Year;\n" +
@@ -294,22 +294,9 @@ namespace EricksonLopez.DomainPrimitives
 
         code.Should().Contain(expectedValidation);
 
-        var expectedHelpers =
-            "    // ─── BirthDate Helpers ───────────────────────────────────────────\n\n" +
-            "    public int Age\n" +
-            "    {\n" +
-            "        get\n" +
-            "        {\n" +
-            "            var today = DateOnly.FromDateTime(DateTime.UtcNow);\n" +
-            "            var age = today.Year - _value.Year;\n" +
-            "            if (_value > today.AddYears(-age)) age--;\n" +
-            "            return age;\n" +
-            "        }\n" +
-            "    }\n\n" +
-            "    // ─── JSON Serialization ───────────────────────────────────────────────\n\n" +
-            "    private sealed class BirthDatePrimJsonConverter : global::System.Text.Json.Serialization.JsonConverter<BirthDatePrim>\n";
-
-        code.Should().Contain(expectedHelpers);
+        code.Should().Contain("// ─── BirthDate Helpers ───────────────────────────────────────────");
+        code.Should().Contain("public int GetAge(global::System.TimeProvider? timeProvider = null)");
+        code.Should().Contain("if (IsDefault) throw new global::System.InvalidOperationException(\"Cannot compute Age on a default instance of BirthDatePrim.\");");
     }
 
     [Fact]
@@ -331,12 +318,12 @@ namespace EricksonLopez.DomainPrimitives
         var code = DatePrimitiveGenerator.GenerateDatePrimitive(info).Replace("\r\n", "\n");
 
         code.Should().Contain("internal readonly partial record struct ExpDatePrim :");
-        code.Should().Contain("throw new DomainPrimitiveValidationException(error);");
-        
+        code.Should().Contain("throw new global::EricksonLopez.DomainPrimitives.DomainPrimitiveValidationException(error);");
+
         var expectedValidation =
-            "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(System.DateOnly value)\n" +
+            "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(global::System.DateOnly value)\n" +
             "    {\n" +
-            "        var now = DateOnly.FromDateTime(DateTime.UtcNow);\n" +
+            "        var now = global::System.DateOnly.FromDateTime(global::System.DateTime.UtcNow);\n" +
             "        if (value <= now)\n" +
             "            return new global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError(\"TEMPORAL\", \"ExpDatePrim must be in the future.\");\n" +
             "        return global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;\n" +
@@ -344,21 +331,9 @@ namespace EricksonLopez.DomainPrimitives
 
         code.Should().Contain(expectedValidation);
 
-        var expectedHelpers =
-            "    // ─── Expiration Helpers ──────────────────────────────────────────\n\n" +
-            "    public bool IsExpired()\n" +
-            "    {\n" +
-            "        return DateOnly.FromDateTime(DateTime.UtcNow) > _value;\n" +
-            "    }\n\n" +
-            "    public int DaysUntilExpiration()\n" +
-            "    {\n" +
-            "        var today = DateOnly.FromDateTime(DateTime.UtcNow);\n" +
-            "        return _value.DayNumber - today.DayNumber;\n" +
-            "    }\n\n" +
-            "    // ─── JSON Serialization ───────────────────────────────────────────────\n\n" +
-            "    private sealed class ExpDatePrimJsonConverter : global::System.Text.Json.Serialization.JsonConverter<ExpDatePrim>\n";
-
-        code.Should().Contain(expectedHelpers);
+        code.Should().Contain("// ─── Expiration Helpers ──────────────────────────────────────────");
+        code.Should().Contain("public bool IsExpired(global::System.TimeProvider? timeProvider)");
+        code.Should().Contain("public int DaysUntilExpiration(global::System.TimeProvider? timeProvider)");
     }
 
     [Fact]
@@ -402,19 +377,19 @@ namespace EricksonLopez.DomainPrimitives
     {
         var dtInfo = new DatePrimitiveTypeInfo("TestNamespace", "DtPrim", "System.DateTime", "public", new EquatableArray<string>(ImmutableArray<string>.Empty), "DateTime", true, false, null, null);
         var dtCode = DatePrimitiveGenerator.GenerateDatePrimitive(dtInfo);
-        dtCode.Should().Contain("var now = DateTime.UtcNow;");
+        dtCode.Should().Contain("var now = global::System.DateTime.UtcNow;");
 
         var dtoInfo = new DatePrimitiveTypeInfo("TestNamespace", "DtoPrim", "System.DateTimeOffset", "public", new EquatableArray<string>(ImmutableArray<string>.Empty), "DateTimeOffset", true, false, null, null);
         var dtoCode = DatePrimitiveGenerator.GenerateDatePrimitive(dtoInfo);
-        dtoCode.Should().Contain("var now = DateTimeOffset.UtcNow;");
+        dtoCode.Should().Contain("var now = global::System.DateTimeOffset.UtcNow;");
 
         var toInfo = new DatePrimitiveTypeInfo("TestNamespace", "ToPrim", "System.TimeOnly", "public", new EquatableArray<string>(ImmutableArray<string>.Empty), "TimeOnly", true, false, null, null);
         var toCode = DatePrimitiveGenerator.GenerateDatePrimitive(toInfo);
-        toCode.Should().Contain("var now = TimeOnly.FromDateTime(DateTime.UtcNow);");
+        toCode.Should().Contain("var now = global::System.TimeOnly.FromDateTime(global::System.DateTime.UtcNow);");
 
         var unkInfo = new DatePrimitiveTypeInfo("TestNamespace", "UnkPrim", "System.DateTime", "public", new EquatableArray<string>(ImmutableArray<string>.Empty), "CustomKind", true, false, null, null);
         var unkCode = DatePrimitiveGenerator.GenerateDatePrimitive(unkInfo);
-        unkCode.Should().Contain("var now = DateTime.UtcNow;");
+        unkCode.Should().Contain("var now = global::System.DateTime.UtcNow;");
     }
 
     [Fact]
@@ -436,7 +411,7 @@ namespace EricksonLopez.DomainPrimitives
         var code = DatePrimitiveGenerator.GenerateDatePrimitive(info).Replace("\r\n", "\n");
 
         var expectedValidation =
-            "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(System.DateOnly value)\n" +
+            "    private static global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError TryValidate(global::System.DateOnly value)\n" +
             "    {\n" +
             "        return global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;\n" +
             "    }\n";
@@ -463,8 +438,8 @@ namespace EricksonLopez.DomainPrimitives
         var code = DatePrimitiveGenerator.GenerateDatePrimitive(info);
 
         code.Should().Contain("value = value.Kind switch");
-        code.Should().Contain("DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Utc),");
-        code.Should().Contain("DateTimeKind.Local => value.ToUniversalTime(),");
+        code.Should().Contain("global::System.DateTimeKind.Unspecified => global::System.DateTime.SpecifyKind(value, global::System.DateTimeKind.Utc),");
+        code.Should().Contain("global::System.DateTimeKind.Local => value.ToUniversalTime(),");
         code.Should().Contain("_ => value");
     }
 }

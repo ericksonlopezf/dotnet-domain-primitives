@@ -39,6 +39,23 @@ function parseScoreFromDescription(description) {
 }
 
 /**
+ * Determines whether a Directory.Build.props diff only updates release version metadata
+ * (e.g. Release Please bumping <VersionPrefix>).
+ * @param {string|undefined} patch
+ * @returns {boolean}
+ */
+function isVersionPrefixOnlyPropsDiff(patch) {
+  if (!patch || typeof patch !== 'string') return false;
+  const changedLines = patch
+    .split(/\r?\n/)
+    .filter(line => (line.startsWith('+') || line.startsWith('-')) && !line.startsWith('+++') && !line.startsWith('---'))
+    .map(line => line.slice(1).trim())
+    .filter(line => line.length > 0);
+
+  return changedLines.length > 0 && changedLines.every(line => /^<VersionPrefix>[^<]*<\/VersionPrefix>$/.test(line));
+}
+
+/**
  * Evaluates a mutation score against thresholds.
  * @param {number} score 
  * @param {{ high: number, low: number, break: number }} thresholds 
@@ -102,12 +119,14 @@ async function verifyMutationGate({ github, context, core }) {
   }
 
   let evaluatedCommit = null;
+  let evaluatedCommitIndex = Number.POSITIVE_INFINITY;
   let executionDate = null;
   let mutationScore = null;
   let statusState = null;
   let statusDescription = null;
   let runUrl = null;
   let evaluationSource = null;
+  const mainCommitIndex = new Map();
 
   // 1. Inspect recent commits on 'main' (up to 20 commits) for Stryker commit status
   console.log(`[INFO] Searching recent commits on 'main' for Stryker mutation status...`);
@@ -119,7 +138,13 @@ async function verifyMutationGate({ github, context, core }) {
       per_page: 20,
     });
 
-    for (const commitObj of commitsResp.data) {
+    const commitList = commitsResp.data || [];
+    commitList.forEach((c, idx) => {
+      if (c && c.sha) mainCommitIndex.set(c.sha, idx);
+    });
+
+    for (let idx = 0; idx < commitList.length; idx++) {
+      const commitObj = commitList[idx];
       const cSha = commitObj.sha;
       const cStatusResp = await github.rest.repos.getCombinedStatusForRef({
         owner,
@@ -133,6 +158,7 @@ async function verifyMutationGate({ github, context, core }) {
 
       if (sStatus) {
         evaluatedCommit = cSha;
+        evaluatedCommitIndex = idx;
         statusState = sStatus.state;
         statusDescription = sStatus.description;
         executionDate = sStatus.updated_at || sStatus.created_at || commitObj.commit?.committer?.date;
@@ -146,8 +172,8 @@ async function verifyMutationGate({ github, context, core }) {
     console.log(`[INFO] Could not search commit history on main: ${err.message}`);
   }
 
-  // 2. If not found via commit status, query completed workflow runs of mutation-testing.yml strictly on main
-  if (!evaluatedCommit) {
+  // 2. Query completed workflow runs of mutation-testing.yml strictly on main and prefer newer commit/run over stale ancestor status
+  if (github.rest && github.rest.actions && typeof github.rest.actions.listWorkflowRuns === 'function') {
     console.log(`[INFO] Searching completed workflow runs for 'mutation-testing.yml' strictly on 'main'...`);
     try {
       const runsResp = await github.rest.actions.listWorkflowRuns({
@@ -160,20 +186,33 @@ async function verifyMutationGate({ github, context, core }) {
       });
 
       const runs = runsResp.data.workflow_runs || [];
-      const successfulRun = runs.find(r => r.conclusion === 'success');
-      const selectedRun = successfulRun || runs[0];
+      const reachableRuns = mainCommitIndex.size > 0
+        ? runs.filter(r => mainCommitIndex.has(r.head_sha))
+        : runs;
+      const candidatePool = reachableRuns.length > 0 ? reachableRuns : (!evaluatedCommit ? runs : []);
+      const successfulRun = candidatePool.find(r => r.conclusion === 'success');
+      const selectedRun = successfulRun || candidatePool[0];
 
       if (selectedRun) {
-        evaluatedCommit = selectedRun.head_sha;
-        statusState = selectedRun.conclusion === 'success' ? 'success' : 'failure';
-        executionDate = selectedRun.updated_at || selectedRun.created_at;
-        runUrl = selectedRun.html_url;
-        evaluationSource = `workflow_run (${selectedRun.id} on main)`;
+        const runIdx = mainCommitIndex.has(selectedRun.head_sha)
+          ? mainCommitIndex.get(selectedRun.head_sha)
+          : Number.POSITIVE_INFINITY;
+        const runDate = selectedRun.updated_at || selectedRun.created_at;
+        const isNewerCommitOnMain = runIdx < evaluatedCommitIndex;
+        const isNewerTimestampOnSameCommit =
+          runIdx === evaluatedCommitIndex &&
+          runDate &&
+          executionDate &&
+          new Date(runDate).getTime() > new Date(executionDate).getTime();
 
-        if (selectedRun.conclusion === 'success') {
-          mutationScore = 100.0;
-        } else {
-          mutationScore = 0.0;
+        if (!evaluatedCommit || isNewerCommitOnMain || isNewerTimestampOnSameCommit) {
+          evaluatedCommit = selectedRun.head_sha;
+          evaluatedCommitIndex = runIdx;
+          statusState = selectedRun.conclusion === 'success' ? 'success' : 'failure';
+          executionDate = runDate;
+          runUrl = selectedRun.html_url;
+          evaluationSource = `workflow_run (${selectedRun.id} on main)`;
+          mutationScore = selectedRun.conclusion === 'success' ? 100.0 : 0.0;
         }
       }
     } catch (err) {
@@ -183,6 +222,8 @@ async function verifyMutationGate({ github, context, core }) {
 
   // ─── Evaluation of the 4 Invariant Conditions ─────────────────────────────
   let needsStryker = false;
+  let runAll = true;
+  let baseRef = 'origin/main';
   let triggerReason = '';
   let reportAgeDays = null;
   let changedSrcFiles = [];
@@ -190,8 +231,9 @@ async function verifyMutationGate({ github, context, core }) {
   // Condition 1: No prior Stryker run found on main
   if (!evaluatedCommit) {
     needsStryker = true;
+    runAll = true;
     triggerReason = "Condition 1 (Absence): No prior Stryker mutation testing run found on 'main'";
-    console.log(`[INFO] 🔄 ${triggerReason}. Stryker execution required.`);
+    console.log(`[INFO] 🔄 ${triggerReason}. Full Stryker execution required.`);
   }
 
   // Condition 2: Freshness Check - Max Report Age (7 Days TTL)
@@ -201,13 +243,26 @@ async function verifyMutationGate({ github, context, core }) {
       reportAgeDays = (Date.now() - execTimestamp) / (1000 * 60 * 60 * 24);
       if (reportAgeDays > MAX_REPORT_AGE_DAYS) {
         needsStryker = true;
+        runAll = true;
         triggerReason = `Condition 2 (TTL Expiration): Stryker report on 'main' is expired (${reportAgeDays.toFixed(1)} days old > ${MAX_REPORT_AGE_DAYS} days TTL)`;
-        console.log(`[INFO] 🔄 ${triggerReason}. Fresh Stryker execution required.`);
+        console.log(`[INFO] 🔄 ${triggerReason}. Full Stryker execution required.`);
       }
     }
   }
 
-  // Condition 3: Production Code Drift (Diff in src/)
+  // Condition 4 (checked before incremental drift so a failed baseline always forces a full run)
+  if (!needsStryker) {
+    const scoreValue = mutationScore !== null ? mutationScore : (statusState === 'success' ? 100.0 : 0.0);
+    const evaluation = evaluateScore(scoreValue, thresholds);
+    if (!evaluation.passedBreak || statusState !== 'success') {
+      needsStryker = true;
+      runAll = true;
+      triggerReason = `Condition 4 (Gate Failure): Previous Stryker report on 'main' achieved ${scoreValue}% (< break threshold ${thresholds.break}%) or state was '${statusState}'`;
+      console.log(`[INFO] 🔄 ${triggerReason}. Full Stryker re-execution required.`);
+    }
+  }
+
+  // Condition 3: Production Code Drift within a valid <= 7-day weekly baseline (gradual/incremental execution)
   if (!needsStryker && evaluatedCommit !== targetSha && github.rest.repos.compareCommits) {
     try {
       console.log(`[INFO] Checking code drift between evaluated commit (${evaluatedCommit.substring(0, 7)}) and target commit (${targetSha.substring(0, 7)})...`);
@@ -220,38 +275,31 @@ async function verifyMutationGate({ github, context, core }) {
 
       const files = compareResp.data.files || [];
       changedSrcFiles = files
-        .map(f => f.filename)
-        .filter(name => 
-          name.startsWith('src/') || 
-          name.startsWith('tests/') || 
-          name.startsWith('Directory.') || 
-          name.endsWith('.slnx') || 
-          name.endsWith('.sln') || 
-          name.startsWith('stryker')
-        );
+        .filter(f => {
+          const name = f.filename || '';
+          if (name === 'Directory.Build.props' && isVersionPrefixOnlyPropsDiff(f.patch)) {
+            return false;
+          }
+          return (
+            name.startsWith('src/') ||
+            name.startsWith('tests/') ||
+            name.startsWith('Directory.') ||
+            name.endsWith('.slnx') ||
+            name.endsWith('.sln') ||
+            name.startsWith('stryker')
+          );
+        })
+        .map(f => f.filename);
 
       if (changedSrcFiles.length > 0) {
         needsStryker = true;
-<<<<<<< HEAD
-        triggerReason = `Condition 3 (Code Drift): ${changedSrcFiles.length} file(s) modified in 'src/', 'tests/', or build configuration since commit ${evaluatedCommit.substring(0, 7)}`;
-=======
-        triggerReason = `Condition 3 (Code Drift): ${changedSrcFiles.length} file(s) modified in 'src/' since commit ${evaluatedCommit.substring(0, 7)}`;
->>>>>>> ab94ea42bd0d3cb6a3b986399cc9eaee940099d0
-        console.log(`[INFO] 🔄 ${triggerReason}. Fresh Stryker execution required.`);
+        runAll = false;
+        baseRef = evaluatedCommit;
+        triggerReason = `Condition 3 (Weekly Incremental Code Drift): ${changedSrcFiles.length} file(s) modified since valid weekly baseline ${evaluatedCommit.substring(0, 7)}`;
+        console.log(`[INFO] 🔄 ${triggerReason}. Incremental Stryker execution required on affected packages.`);
       }
     } catch (err) {
       console.warn(`[WARN] Could not compare commits for code drift analysis: ${err.message}`);
-    }
-  }
-
-  // Condition 4: Previous run had failed threshold or non-success state
-  if (!needsStryker) {
-    const scoreValue = mutationScore !== null ? mutationScore : (statusState === 'success' ? 100.0 : 0.0);
-    const evaluation = evaluateScore(scoreValue, thresholds);
-    if (!evaluation.passedBreak || statusState !== 'success') {
-      needsStryker = true;
-      triggerReason = `Condition 4 (Gate Failure): Previous Stryker report on 'main' achieved ${scoreValue}% (< break threshold ${thresholds.break}%) or state was '${statusState}'`;
-      console.log(`[INFO] 🔄 ${triggerReason}. Re-running Stryker mutation testing.`);
     }
   }
 
@@ -264,6 +312,8 @@ async function verifyMutationGate({ github, context, core }) {
     core.setOutput('evaluated_commit', evaluatedCommit || '');
     core.setOutput('execution_date', executionDate || '');
     core.setOutput('mutation_score', String(mutationScore || 0));
+    core.setOutput('run_all', String(runAll));
+    core.setOutput('base_ref', baseRef);
   }
 
   // ─── Write Step Summary ──────────────────────────────────────────────────
@@ -313,6 +363,8 @@ async function verifyMutationGate({ github, context, core }) {
     evaluatedCommit,
     mutationScore,
     triggerReason,
+    runAll,
+    baseRef,
   };
 }
 
@@ -321,4 +373,5 @@ module.exports.verifyMutationGate = verifyMutationGate;
 module.exports.loadThresholds = loadThresholds;
 module.exports.parseScoreFromDescription = parseScoreFromDescription;
 module.exports.evaluateScore = evaluateScore;
+module.exports.isVersionPrefixOnlyPropsDiff = isVersionPrefixOnlyPropsDiff;
 module.exports.MAX_REPORT_AGE_DAYS = MAX_REPORT_AGE_DAYS;

@@ -9,9 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
-using CSharpAnalyzerTest = Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
-    EricksonLopez.DomainPrimitives.Analyzers.PublicConstructorBypassAnalyzer,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+using CSharpAnalyzerTest = EricksonLopez.DomainPrimitives.Analyzers.Tests.Net80AnalyzerTest<EricksonLopez.DomainPrimitives.Analyzers.PublicConstructorBypassAnalyzer>;
 using CSharpAnalyzerVerifier = Microsoft.CodeAnalysis.CSharp.Testing.XUnit.AnalyzerVerifier<
     EricksonLopez.DomainPrimitives.Analyzers.PublicConstructorBypassAnalyzer>;
 

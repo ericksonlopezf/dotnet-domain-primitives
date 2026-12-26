@@ -5,12 +5,11 @@ namespace EricksonLopez.DomainPrimitives.Analyzers;
 
 internal static class DiagnosticDescriptors
 {
-    // ── Diagnostic ID Range Reservation (TD-005) ───────────────────────────────
+    // Diagnostic ID range reservation:
     // DP0001–DP0017 : Correctness, Design, Performance, ApiReview rules (active)
     // DP0018–DP0099 : Reserved for future user-facing analyzer rules
     // DP1001–DP1999 : Infrastructure / generator pipeline diagnostics (see AnalyzerReleases.Shipped.md)
     // DP2000+       : Reserved for future expansion
-    // ──────────────────────────────────────────────────────────────────────────
 
     public static readonly DiagnosticDescriptor DP0001_MustBePartial = new(
         id: "DP0001",

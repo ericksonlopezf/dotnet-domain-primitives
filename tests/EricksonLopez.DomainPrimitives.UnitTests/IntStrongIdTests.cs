@@ -10,7 +10,6 @@ namespace EricksonLopez.DomainPrimitives.UnitTests;
 
 public sealed class IntStrongIdTests
 {
-    // ─── Construction ────────────────────────────────────────────────────────
 
     [Fact]
     public void Create_Wraps_Value()
@@ -31,10 +30,9 @@ public sealed class IntStrongIdTests
     }
 
     [Fact]
-    public void New_Throws_NotSupportedException()
+    public void Parameterless_Create_Is_Not_Exposed_On_NonGuid_StrongId()
     {
-        var act = () => OrderNumber.Create();
-        act.Should().Throw<NotSupportedException>();
+        typeof(OrderNumber).GetMethod("Create", Type.EmptyTypes).Should().BeNull();
     }
 
     [Fact]
@@ -55,7 +53,6 @@ public sealed class IntStrongIdTests
         defaultId.IsDefault.Should().BeTrue();
     }
 
-    // ─── Equality ────────────────────────────────────────────────────────────
 
     [Fact]
     public void Equal_Ids_Are_Equal()
@@ -90,7 +87,6 @@ public sealed class IntStrongIdTests
         id1.GetHashCode().Should().Be(id2.GetHashCode());
     }
 
-    // ─── Parsing & Formatting ─────────────────────────────────────────────────
 
     [Fact]
     public void Parse_String_Succeeds()
@@ -158,7 +154,6 @@ public sealed class IntStrongIdTests
         destination.Slice(0, charsWritten).ToString().Should().Be("12345");
     }
 
-    // ─── Casts & Operators ───────────────────────────────────────────────────
 
     [Fact]
     public void Explicit_Operator_Roundtrip()
@@ -171,7 +166,6 @@ public sealed class IntStrongIdTests
         back.Should().Be(id);
     }
 
-    // ─── Comparison ──────────────────────────────────────────────────────────
 
     [Fact]
     public void Comparison_Operators_Work()
@@ -181,14 +175,14 @@ public sealed class IntStrongIdTests
 
         (small < large).Should().BeTrue();
         (large > small).Should().BeTrue();
-        
+
         var smallCopy = OrderNumber.Create(1);
         (small <= smallCopy).Should().BeTrue();
         (large >= small).Should().BeTrue();
     }
 
     [Fact]
-    public void CompareTo_Works()
+    public void IntStrongId_CompareTo_Works()
     {
         var id1 = OrderNumber.Create(10);
         var id2 = OrderNumber.Create(20);
@@ -198,7 +192,6 @@ public sealed class IntStrongIdTests
         id1.CompareTo(id1).Should().Be(0);
     }
 
-    // ─── Collections ─────────────────────────────────────────────────────────
 
     [Fact]
     public void Works_In_Dictionary()
@@ -226,7 +219,6 @@ public sealed class IntStrongIdTests
         set.Should().Contain(id1);
     }
 
-    // ─── Boundaries ──────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(1)]
@@ -254,7 +246,6 @@ public sealed class IntStrongIdTests
         error.Code.Should().Be("EMPTY");
     }
 
-    // ─── Metadata ────────────────────────────────────────────────────────────
 
     [Fact]
     public void PrimitiveName_Returns_TypeName()

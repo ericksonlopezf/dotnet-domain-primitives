@@ -5,8 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
-using EricksonLopez.DomainPrimitives;
 using System.Threading.Tasks;
+using EricksonLopez.DomainPrimitives;
 
 namespace EricksonLopez.DomainPrimitives.UnitTests.TestTypes;
 

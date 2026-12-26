@@ -9,7 +9,7 @@ namespace EricksonLopez.DomainPrimitives.UnitTests.Diagnostics;
 public class ValidationFailureEventArgsTests
 {
     [Fact]
-    public void Constructor_ShouldInitializePropertiesCorrectly()
+    public void ValidationFailureEventArgs_Constructor_ShouldInitializePropertiesCorrectly()
     {
         // Arrange
         var primitiveName = "TestPrimitive";

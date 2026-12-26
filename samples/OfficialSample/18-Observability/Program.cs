@@ -1,7 +1,5 @@
 // Copyright © Erickson Lopez. MIT License.
-// ============================================================================
 // CHAPTER 18: OBSERVABILITY, METRICS AND OPENTELEMETRY
-// ============================================================================
 // In this chapter you will learn how the library natively instruments
 // System.Diagnostics.Metrics metrics compatible with Prometheus and OpenTelemetry.
 //
@@ -9,7 +7,6 @@
 // 1. `domain_primitive.creation`: Count of created instances by type.
 // 2. `domain_primitive.validation.success`: Validation successes.
 // 3. `domain_primitive.validation.failure`: Validation failures with error type tags.
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Metrics;
@@ -24,9 +21,7 @@ Console.WriteLine("=========================================================");
 Console.WriteLine(" 📘 CHAPTER 18: OBSERVABILITY & OPENTELEMETRY METRICS");
 Console.WriteLine("=========================================================\n");
 
-// ----------------------------------------------------------------------------
 // 1. METRICS LISTENER CONFIGURATION (OPENTELEMETRY / PROMETHEUS SIMULATOR)
-// ----------------------------------------------------------------------------
 Console.WriteLine("--- 📊 INITIALIZING OPENTELEMETRY METERLISTENER ---");
 
 using var meterListener = new MeterListener();
@@ -73,9 +68,7 @@ meterListener.RecordObservableInstruments();
 Console.WriteLine("\nCHAPTER 18 COMPLETED SUCCESSFULLY.\n");
 
 
-// ============================================================================
 // DEFINITION OF PRIMITIVES
-// ============================================================================
 
 namespace Chapter18
 {

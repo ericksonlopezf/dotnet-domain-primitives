@@ -1,12 +1,12 @@
 # adr-017: Mapster Integration â€” Package Rationale and Scope
 
 ## Status
-Superseded by [ADR-043](adr-043-discontinue-mapster-package.md) — packages removed in v2.0.0 (BC-001)
+Superseded by [ADR-043](adr-043-discontinue-mapster-package.md) â€” packages removed in v2.0.0 (BC-001)
 
 ## Date
 2026-08-10
 
-**Status:** Superseded by ADR-043 — packages removed in v2.0.0 (BC-001)  
+**Status:** Superseded by ADR-043 â€” packages removed in v2.0.0 (BC-001)  
 **Date:** 2026-08-10  
 **Authors:** Core maintainers  
 **Linked audit item:** CRIT-V4-002 (Audit v4.0)

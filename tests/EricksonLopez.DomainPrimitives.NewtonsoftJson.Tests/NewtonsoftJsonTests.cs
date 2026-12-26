@@ -318,14 +318,14 @@ public class NewtonsoftJsonTests
         public override object? Value => _val;
     }
 
-#endregion
+    #endregion
 
     private readonly JsonSerializerSettings _settings = new JsonSerializerSettings().AddDomainPrimitives();
 
     #region String Primitives
 
     [Fact]
-    public void StringPrimitive_SerializesToRawJsonString()
+    public void NewtonsoftJson_StringPrimitive_SerializesToRawJsonString()
     {
         var email = EmailAddress.Create("test@example.com");
         var json = JsonConvert.SerializeObject(email, _settings);
@@ -333,7 +333,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void StringPrimitive_DeserializesFromString()
+    public void NewtonsoftJson_StringPrimitive_DeserializesFromString()
     {
         var json = "\"user@domain.com\"";
         var deserialized = JsonConvert.DeserializeObject<EmailAddress>(json, _settings);
@@ -371,7 +371,7 @@ public class NewtonsoftJsonTests
     #region Numeric Primitives
 
     [Fact]
-    public void NumericPrimitive_SerializesToRawJsonNumber()
+    public void NewtonsoftJson_NumericPrimitive_SerializesToRawJsonNumber()
     {
         var price = Price.Create(49.99m);
         var json = JsonConvert.SerializeObject(price, _settings);
@@ -379,7 +379,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void NumericPrimitive_DeserializesFromNumber()
+    public void NewtonsoftJson_NumericPrimitive_DeserializesFromNumber()
     {
         var json = "49.99";
         var deserialized = JsonConvert.DeserializeObject<Price>(json, _settings);
@@ -417,7 +417,7 @@ public class NewtonsoftJsonTests
     #region Temporal Primitives
 
     [Fact]
-    public void DatePrimitive_SerializesToIso8601DateString()
+    public void NewtonsoftJson_DatePrimitive_SerializesToIso8601DateString()
     {
         var birthDate = CustomerBirthDate.Create(new DateOnly(1990, 5, 15));
         var json = JsonConvert.SerializeObject(birthDate, _settings);
@@ -425,7 +425,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void DatePrimitive_DeserializesFromIsoDateString()
+    public void NewtonsoftJson_DatePrimitive_DeserializesFromIsoDateString()
     {
         var json = "\"1990-05-15\"";
         var deserialized = JsonConvert.DeserializeObject<CustomerBirthDate>(json, _settings);
@@ -433,7 +433,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void DatePrimitive_DeserializesFromMicrosoftDateFormat()
+    public void NewtonsoftJson_DatePrimitive_DeserializesFromMicrosoftDateFormat()
     {
         var settings = new JsonSerializerSettings
         {
@@ -463,7 +463,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void TimePrimitive_SerializesToIsoTimeString()
+    public void NewtonsoftJson_TimePrimitive_SerializesToIsoTimeString()
     {
         var shiftTime = WorkShiftTime.Create(new TimeOnly(8, 30, 0));
         var json = JsonConvert.SerializeObject(shiftTime, _settings);
@@ -471,7 +471,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void TimePrimitive_DeserializesFromIsoTimeString()
+    public void NewtonsoftJson_TimePrimitive_DeserializesFromIsoTimeString()
     {
         var json = "\"08:30:00\"";
         var deserialized = JsonConvert.DeserializeObject<WorkShiftTime>(json, _settings);
@@ -500,7 +500,7 @@ public class NewtonsoftJsonTests
     #region Strong IDs
 
     [Fact]
-    public void GuidStrongId_SerializesToRawGuidString()
+    public void NewtonsoftJson_GuidStrongId_SerializesToRawGuidString()
     {
         var guid = Guid.NewGuid();
         var id = CustomerId.Create(guid);
@@ -509,7 +509,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void GuidStrongId_DeserializesFromGuidString()
+    public void NewtonsoftJson_GuidStrongId_DeserializesFromGuidString()
     {
         var guid = Guid.NewGuid();
         var json = $"\"{guid}\"";
@@ -535,7 +535,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void IntStrongId_SerializesToRawJsonNumber()
+    public void NewtonsoftJson_IntStrongId_SerializesToRawJsonNumber()
     {
         var id = OrderNumber.Create(1001);
         var json = JsonConvert.SerializeObject(id, _settings);
@@ -543,7 +543,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void IntStrongId_DeserializesFromNumber()
+    public void NewtonsoftJson_IntStrongId_DeserializesFromNumber()
     {
         var json = "1001";
         var deserialized = JsonConvert.DeserializeObject<OrderNumber>(json, _settings);
@@ -551,7 +551,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void StringStrongId_SerializesToRawJsonString()
+    public void NewtonsoftJson_StringStrongId_SerializesToRawJsonString()
     {
         var id = Sku.Create("PROD-12345");
         var json = JsonConvert.SerializeObject(id, _settings);
@@ -559,7 +559,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void StringStrongId_DeserializesFromString()
+    public void NewtonsoftJson_StringStrongId_DeserializesFromString()
     {
         var json = "\"PROD-12345\"";
         var deserialized = JsonConvert.DeserializeObject<Sku>(json, _settings);
@@ -571,7 +571,7 @@ public class NewtonsoftJsonTests
     #region Smart Enums
 
     [Fact]
-    public void SmartEnum_SerializesToRawJsonNumber()
+    public void NewtonsoftJson_SmartEnum_SerializesToRawJsonNumber()
     {
         var status = TestOrderStatus.Pending;
         var json = JsonConvert.SerializeObject(status, _settings);
@@ -579,7 +579,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void SmartEnum_DeserializesFromNumber()
+    public void NewtonsoftJson_SmartEnum_DeserializesFromNumber()
     {
         var json = "1";
         var deserialized = JsonConvert.DeserializeObject<TestOrderStatus>(json, _settings);
@@ -858,7 +858,7 @@ public class NewtonsoftJsonTests
     #region Contract Resolver & Universal Converter Detection
 
     [Fact]
-    public void ContractResolver_AutomaticallyAppliesToDomainPrimitives()
+    public void NewtonsoftJson_ContractResolver_AutomaticallyAppliesToDomainPrimitives()
     {
         var settings = new JsonSerializerSettings
         {
@@ -935,7 +935,7 @@ public class NewtonsoftJsonTests
     #region Custom Readers & Readers Edge Cases
 
     [Fact]
-    public void NullStringReader_ThrowsJsonSerializationException()
+    public void NewtonsoftJson_NullStringReader_ThrowsJsonSerializationException()
     {
         var universal = new DomainPrimitiveUniversalNewtonsoftJsonConverter();
         var readerUni = new NullStringReader();
@@ -1229,7 +1229,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void Other3ParamMethodVo_DoesNotMatchTryCreateMethod()
+    public void NewtonsoftJson_Other3ParamMethodVo_DoesNotMatchTryCreateMethod()
     {
         DomainPrimitiveUniversalNewtonsoftJsonConverter.ClearCache();
         var item = JsonConvert.DeserializeObject<Other3ParamMethodVo>("\"my-val\"", _settings);
@@ -1237,7 +1237,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void Other1ParamMethodVo_DoesNotMatchParseMethod()
+    public void NewtonsoftJson_Other1ParamMethodVo_DoesNotMatchParseMethod()
     {
         DomainPrimitiveUniversalNewtonsoftJsonConverter.ClearCache();
         var vo = JsonConvert.DeserializeObject<Other1ParamMethodVo>("{\"Name\":\"Test\"}", _settings);
@@ -1304,7 +1304,7 @@ public class NewtonsoftJsonTests
     }
 
     [Fact]
-    public void VoWithOtherStringParamMethod_DoesNotMatchParseMethod()
+    public void NewtonsoftJson_VoWithOtherStringParamMethod_DoesNotMatchParseMethod()
     {
         DomainPrimitiveUniversalNewtonsoftJsonConverter.ClearCache();
         var vo = JsonConvert.DeserializeObject<VoWithOtherStringParamMethod>("{\"Description\":\"MyDesc\"}", _settings);
@@ -1356,6 +1356,70 @@ public class NewtonsoftJsonTests
         var reader = new NullStringReader();
         var result = conv.ReadJson(reader, typeof(EmailAddress?), null, JsonSerializer.CreateDefault());
         result.Should().BeNull();
+    }
+
+    [AttributeUsage(AttributeTargets.Struct)]
+    private sealed class DomainPrimitivesDefaultsAttribute : Attribute;
+
+    [AttributeUsage(AttributeTargets.Struct)]
+    private sealed class EFCoreAttribute : Attribute;
+
+    [AttributeUsage(AttributeTargets.Struct)]
+    private sealed class DapperAttribute : Attribute;
+
+    [AttributeUsage(AttributeTargets.Struct)]
+    private sealed class OpenApiAttribute : Attribute;
+
+    [AttributeUsage(AttributeTargets.Struct)]
+    private sealed class AspNetCoreAttribute : Attribute;
+
+    [DomainPrimitivesDefaults]
+    public readonly record struct NonPrimitiveDefaultsAttrStruct(int X);
+
+    [EFCore]
+    public readonly record struct NonPrimitiveEFCoreAttrStruct(int X);
+
+    [Dapper]
+    public readonly record struct NonPrimitiveDapperAttrStruct(int X);
+
+    [OpenApi]
+    public readonly record struct NonPrimitiveOpenApiAttrStruct(int X);
+
+    [AspNetCore]
+    public readonly record struct NonPrimitiveAspNetCoreAttrStruct(int X);
+
+    [Email]
+    public readonly record struct FromValueOnlyPrimitive
+    {
+        public string Value { get; }
+        private FromValueOnlyPrimitive(string value) => Value = value;
+        public static FromValueOnlyPrimitive FromValue(string value) => new(value);
+    }
+
+    [Fact]
+    public void UniversalConverter_CanConvert_NullablePrimitiveAndNonPrimitiveAdapterAttributes_BehavesAsExpected()
+    {
+        var universal = new DomainPrimitiveUniversalNewtonsoftJsonConverter();
+        DomainPrimitiveUniversalNewtonsoftJsonConverter.ClearCache();
+
+        universal.CanConvert(typeof(EmailAddress?)).Should().BeTrue();
+        universal.CanConvert(typeof(NonPrimitiveDefaultsAttrStruct)).Should().BeFalse();
+        universal.CanConvert(typeof(NonPrimitiveEFCoreAttrStruct)).Should().BeFalse();
+        universal.CanConvert(typeof(NonPrimitiveDapperAttrStruct)).Should().BeFalse();
+        universal.CanConvert(typeof(NonPrimitiveOpenApiAttrStruct)).Should().BeFalse();
+        universal.CanConvert(typeof(NonPrimitiveAspNetCoreAttrStruct)).Should().BeFalse();
+
+        var deserializedNullable = JsonConvert.DeserializeObject<EmailAddress?>("\"user@example.com\"", _settings);
+        deserializedNullable.Should().NotBeNull();
+        deserializedNullable!.Value.Value.Should().Be("user@example.com");
+    }
+
+    [Fact]
+    public void UniversalConverter_Deserialize_FromValueOnlyPrimitive_UsesFromValueFallback()
+    {
+        DomainPrimitiveUniversalNewtonsoftJsonConverter.ClearCache();
+        var item = JsonConvert.DeserializeObject<FromValueOnlyPrimitive>("\"hello@example.com\"", _settings);
+        item.Value.Should().Be("hello@example.com");
     }
 
     #endregion

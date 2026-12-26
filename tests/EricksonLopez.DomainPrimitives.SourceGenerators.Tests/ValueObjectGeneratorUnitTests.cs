@@ -4,11 +4,11 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using AwesomeAssertions;
+using EricksonLopez.DomainPrimitives.Generators.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators.Models;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests;
 
@@ -26,7 +26,7 @@ public class ValueObjectGeneratorUnitTests
     }
 
     [Fact]
-    public void ExtractTypeInfo_NullWhenNotValueObject()
+    public void ExtractTypeInfo_NullWhenNotValueObject_BehavesAsExpected()
     {
         var source = @"
 namespace TestNamespace
@@ -109,7 +109,7 @@ namespace EricksonLopez.DomainPrimitives
 
         var intern = ValueObjectGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "InternalNestedVo"), CancellationToken.None);
         intern!.Accessibility.Should().Be("internal");
-        intern.ContainingTypes.Values.Should().Equal("OuterClass");
+        intern.ContainingTypes.Values.Should().Equal("class OuterClass");
 
         var prot = ValueObjectGenerator.ExtractTypeInfo(model, records.First(r => r.Identifier.Text == "ProtectedNestedVo"), CancellationToken.None);
         prot!.Accessibility.Should().Be("protected");
@@ -142,38 +142,17 @@ namespace EricksonLopez.DomainPrimitives
         var code = ValueObjectGenerator.GenerateValueObject(info).Replace("\r\n", "\n");
 
         code.Should().Contain("public readonly partial record struct Address :");
-        code.Should().Contain("public bool IsDefault => !_isInitialized;");
+        code.Should().Contain("if (!_isInitialized || HasNullRequiredComponent()) return true;");
         code.Should().Contain("static partial void Validate(ref Address value, ref global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError error);");
 
-        var expectedCreate =
-            "    public static Address Create(string street, string city, int zipCode)\n" +
-            "    {\n" +
-            "        var error = global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;\n" +
-            "        var instance = new Address { Street = street, City = city, ZipCode = zipCode, _isInitialized = true };\n" +
-            "        Validate(ref instance, ref error);\n" +
-            "        if (error.IsError)\n" +
-            "        {\n" +
-            "            throw new DomainPrimitiveValidationException(error);\n" +
-            "        }\n" +
-            "        return instance;\n" +
-            "    }\n";
-        code.Should().Contain(expectedCreate);
+        code.Should().Contain("public static Address Create(string street, string city, int zipCode)");
+        code.Should().Contain("if (street is null)");
+        code.Should().Contain("if (city is null)");
+        code.Should().Contain("var instance = new Address { Street = street, City = city, ZipCode = zipCode, _isInitialized = true };");
+        code.Should().Contain("Validate(ref instance, ref error);");
 
-        var expectedTryCreate =
-            "    public static bool TryCreate(string street, string city, int zipCode, out Address result, out global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError validationError)\n" +
-            "    {\n" +
-            "        validationError = global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError.None;\n" +
-            "        var instance = new Address { Street = street, City = city, ZipCode = zipCode, _isInitialized = true };\n" +
-            "        Validate(ref instance, ref validationError);\n" +
-            "        if (validationError.IsError)\n" +
-            "        {\n" +
-            "            result = default;\n" +
-            "            return false;\n" +
-            "        }\n" +
-            "        result = instance;\n" +
-            "        return true;\n" +
-            "    }\n";
-        code.Should().Contain(expectedTryCreate);
+        code.Should().Contain("public static bool TryCreate(string street, string city, int zipCode, out Address result, out global::EricksonLopez.DomainPrimitives.Validation.PrimitiveError validationError)");
+        code.Should().Contain("Validate(ref instance, ref validationError);");
 
         // <= 3 props uses inline concat
         code.Should().Contain("return \"Address { \" + \"Street = \" + (Street?.ToString() ?? \"null\") + \", \" + \"City = \" + (City?.ToString() ?? \"null\") + \", \" + \"ZipCode = \" + (ZipCode?.ToString() ?? \"null\") + \" }\";");

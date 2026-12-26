@@ -1,10 +1,5 @@
-## Status
-Rejected
+# adr-030: Reject AutoMapper Generated Configuration
 
-## Date
-2026-08-10
-
-﻿# adr-030: Reject AutoMapper Generated Configuration
 
 **Date:** 2026-08-10
 **Status:** Accepted

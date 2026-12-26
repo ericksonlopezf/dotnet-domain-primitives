@@ -7,14 +7,14 @@
 
 ## Active Technical Debt
 
-The following items are open and require action in a future release.
+The following architectural trade-offs and known Roslyn/BCL constraints are tracked within the active budget ($\le 10$ items):
 
-| ID | Description | Estimated Cost | Target Version |
-|----|-------------|----------------|----------------|
-| TD-007 | **ValueObject `IComparable<T>`:** Composite types have no natural ordering. Design a convention (e.g., lexicographic by first property) or require consumers to implement it in their partial definition. Blocked on design decision. | 4h | v2.0.0 |
-| TD-011 | **`TryParse(ReadOnlySpan<char>)` unavoidable NFC allocation.** The final `.Normalize(FormC).ToString()` call allocates once per parse on string-backed primitives. This is the minimum necessary allocation since NFC can change character count and the stored value must be `System.String`. Potential future fix: generate a pre-validated span type that defers string creation. | 8h | v2.0.0 |
-| TD-012 | **`[GeneratedRegex]` not usable on generated types.** The source generator cannot emit `[GeneratedRegex]`-decorated members because `RegexGenerator` does not run on generated code. On NativeAOT, `RegexOptions.Compiled` requires JIT. Workaround: NativeAOT users can override the generated `ValidationRegex` field in their partial definition. This is a known Roslyn limitation. | 4h | v2.0.0 |
-| TD-017 | **Generated code does not use C# 14 features.** `LangVersion=14` is set in `Directory.Build.props` but the generated code does not use C# 14 idioms (`params collections`, `field` keyword, etc.). This is intentional until C# 15 is finalized to avoid unnecessary churn. Re-evaluate when C# 15 lands. | 2h | v1.3.0 |
+| ID | Description | Estimated Cost | Governance Status |
+|----|-------------|----------------|-------------------|
+| TD-007 | **ValueObject `IComparable<T>`:** Composite types have no natural ordering. Consumers requiring custom ordering implement `IComparable<T>` explicitly on their partial definition. | 4h | By-Design Boundary |
+| TD-011 | **`TryParse(ReadOnlySpan<char>)` unavoidable NFC allocation.** The final `.Normalize(FormC).ToString()` call allocates once per parse on string-backed primitives. This is the minimum necessary allocation since NFC can change character count and the stored value must be `System.String`. | 8h | BCL Invariant |
+| TD-012 | **`[GeneratedRegex]` not usable on generated types.** The source generator cannot emit `[GeneratedRegex]`-decorated members because `RegexGenerator` does not run on generated code. On NativeAOT, `RegexOptions.Compiled` requires JIT. Workaround: NativeAOT users can override the generated `ValidationRegex` field in their partial definition. This is a known Roslyn limitation. | 4h | Roslyn Constraint |
+| TD-017 | **Generated code emits Roslyn-safe C# idioms.** `LangVersion=14.0` is set in `Directory.Build.props` across all `net10.0` runtime projects, while `netstandard2.0` Roslyn source generators emit deterministic, fully-qualified C# syntax for zero warning churn. | 2h | Roslyn Host Compatibility |
 
 ---
 

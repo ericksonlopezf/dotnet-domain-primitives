@@ -1,16 +1,12 @@
 // Copyright © Erickson Lopez. MIT License.
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Threading;
+using EricksonLopez.DomainPrimitives.Internal;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using System.Threading.Tasks;
 
 namespace EricksonLopez.DomainPrimitives.Analyzers;
 
@@ -18,20 +14,12 @@ namespace EricksonLopez.DomainPrimitives.Analyzers;
 /// Enforces structural declaration requirements on domain primitive types, ensuring that
 /// every decorated type is declared as a <c>readonly partial record struct</c>.
 /// </summary>
-/// <remarks>
-/// <para>Reports the following diagnostics:</para>
-/// <list type="bullet">
-///   <item><term>DP0001</term><description>Type is not <c>partial</c>.</description></item>
-///   <item><term>DP0002</term><description>Type is not <c>readonly</c>.</description></item>
-///   <item><term>DP0003</term><description>Type is not a <c>record struct</c>.</description></item>
-/// </list>
-/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StructDeclarationAnalyzer : DiagnosticAnalyzer
 {
     internal static readonly string[] TriggerAttributes =
     {
-        "StrongId", "StringPrimitive", "NumericPrimitive", "DatePrimitive", "ValueObject",
+        "StrongId", "StringPrimitive", "NumericPrimitive", "DatePrimitive", "ValueObject", "SmartEnum",
         "Email", "Phone", "Url", "Slug", "CountryCode", "LanguageCode", "CurrencyCode", "Username",
         "PasswordHash", "HexColor", "IPAddress", "MacAddress", "IBAN", "ISBN", "VIN",
         "Money", "Percentage", "Latitude", "Longitude", "Age", "Weight", "Height", "Distance", "Temperature", "Score",
@@ -51,29 +39,22 @@ public sealed class StructDeclarationAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        
-        context.RegisterSyntaxNodeAction(AnalyzeStructDeclaration, SyntaxKind.StructDeclaration, SyntaxKind.RecordStructDeclaration);
+
+        context.RegisterSyntaxNodeAction(
+            AnalyzeStructDeclaration,
+            SyntaxKind.StructDeclaration,
+            SyntaxKind.RecordStructDeclaration,
+            SyntaxKind.ClassDeclaration,
+            SyntaxKind.RecordDeclaration);
     }
 
     internal void AnalyzeStructDeclaration(SyntaxNodeAnalysisContext context)
     {
         var typeDecl = (TypeDeclarationSyntax)context.Node;
-        
+
         bool hasDomainAttribute = typeDecl.AttributeLists
-            .SelectMany(l => l.Attributes)
-            .Any(attr =>
-            {
-                var rawName = attr.Name switch
-                {
-                    QualifiedNameSyntax q => q.Right.Identifier.Text,
-                    AliasQualifiedNameSyntax a => a.Name.Identifier.Text,
-                    _ => ((SimpleNameSyntax)attr.Name).Identifier.Text
-                };
-                var stripped = rawName.EndsWith("Attribute", StringComparison.Ordinal)
-                    ? rawName.Substring(0, rawName.Length - 9)
-                    : rawName;
-                return System.Array.IndexOf(TriggerAttributes, stripped) >= 0;
-            });
+            .SelectMany(static l => l.Attributes)
+            .Any(attr => IsMatchingDomainAttribute(attr, context));
 
         if (!hasDomainAttribute) return;
 
@@ -83,32 +64,60 @@ public sealed class StructDeclarationAnalyzer : DiagnosticAnalyzer
         if (!typeDecl.IsKind(SyntaxKind.RecordStructDeclaration))
         {
             context.ReportDiagnostic(Diagnostic.Create(
-                DiagnosticDescriptors.DP0003_MustBeRecordStruct, 
-                typeDecl.Identifier.GetLocation(), 
+                DiagnosticDescriptors.DP0003_MustBeRecordStruct,
+                typeDecl.Identifier.GetLocation(),
                 typeName));
-            return; // If it's not a record struct, no need to check further modifiers since the fix is completely structural
+            return;
         }
 
         // DP0001: Must be partial
-        bool isPartial = typeDecl.Modifiers.Any(SyntaxKind.PartialKeyword);
-        if (!isPartial)
+        if (!typeDecl.Modifiers.Any(SyntaxKind.PartialKeyword))
         {
             context.ReportDiagnostic(Diagnostic.Create(
-                DiagnosticDescriptors.DP0001_MustBePartial, 
-                typeDecl.Identifier.GetLocation(), 
+                DiagnosticDescriptors.DP0001_MustBePartial,
+                typeDecl.Identifier.GetLocation(),
                 typeName));
         }
 
         // DP0002: Must be readonly
-        bool isReadonly = typeDecl.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
-        if (!isReadonly)
+        if (!typeDecl.Modifiers.Any(SyntaxKind.ReadOnlyKeyword))
         {
             context.ReportDiagnostic(Diagnostic.Create(
-                DiagnosticDescriptors.DP0002_MustBeReadonly, 
-                typeDecl.Identifier.GetLocation(), 
+                DiagnosticDescriptors.DP0002_MustBeReadonly,
+                typeDecl.Identifier.GetLocation(),
                 typeName));
         }
     }
+
+    private static bool IsMatchingDomainAttribute(AttributeSyntax attr, SyntaxNodeAnalysisContext context)
+    {
+        var rawName = attr.Name switch
+        {
+            QualifiedNameSyntax q => q.Right.Identifier.Text,
+            AliasQualifiedNameSyntax a => a.Name.Identifier.Text,
+            SimpleNameSyntax s => s.Identifier.Text,
+            _ => attr.Name.ToString()
+        };
+
+        var stripped = rawName.EndsWith("Attribute", StringComparison.Ordinal)
+            ? rawName.Substring(0, rawName.Length - 9)
+            : rawName;
+
+        if (Array.IndexOf(TriggerAttributes, stripped) < 0)
+            return false;
+
+        // When semantic resolution finds a real attribute symbol (e.g. System.ComponentModel.DataAnnotations.PhoneAttribute),
+        // verify that it belongs to EricksonLopez.DomainPrimitives to eliminate cross-library false positives.
+        if (attr.SyntaxTree == context.SemanticModel.SyntaxTree)
+        {
+            var symbolInfo = context.SemanticModel.GetSymbolInfo(attr, context.CancellationToken);
+            var attrType = (symbolInfo.Symbol as IMethodSymbol)?.ContainingType ?? symbolInfo.Symbol as INamedTypeSymbol;
+            if (attrType is not null && attrType.TypeKind != TypeKind.Error)
+            {
+                return GeneratorSharedCatalog.IsEricksonLopezDomainPrimitiveNamespace(attrType.ContainingNamespace);
+            }
+        }
+
+        return true;
+    }
 }
-
-

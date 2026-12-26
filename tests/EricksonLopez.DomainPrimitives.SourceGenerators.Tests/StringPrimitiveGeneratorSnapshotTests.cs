@@ -1,18 +1,18 @@
 // Copyright © Erickson Lopez. MIT License.
 using System.Linq;
 using System.Threading.Tasks;
+using EricksonLopez.DomainPrimitives.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using VerifyXunit;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests
 {
     public class StringPrimitiveGeneratorSnapshotTests
     {
         [Fact]
-        public Task GeneratesStringPrimitiveCorrectly()
+        public Task Execute_WhenGeneratingStringPrimitive_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -60,10 +60,10 @@ namespace EricksonLopez.DomainPrimitives.Normalization
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesStringPrimitiveCorrectly");
         }
         [Fact]
-        public Task GeneratesEmailAndUrlCorrectly()
+        public Task Execute_WhenGeneratingEmailAndUrl_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives.Validation;
@@ -127,11 +127,11 @@ namespace EricksonLopez.DomainPrimitives
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesEmailAndUrlCorrectly");
         }
 
         [Fact]
-        public Task GeneratesExplicitAttributesCorrectly()
+        public Task Execute_WhenGeneratingExplicitAttributes_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -185,11 +185,11 @@ public class MyValidator {}
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesExplicitAttributesCorrectly");
         }
 
         [Fact]
-        public Task GeneratesDomainShortcutOverridesCorrectly()
+        public Task Execute_WhenGeneratingDomainShortcutOverrides_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -228,10 +228,10 @@ namespace EricksonLopez.DomainPrimitives
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesDomainShortcutOverridesCorrectly");
         }
         [Fact]
-        public Task GeneratesNestedTypeCorrectly()
+        public Task Execute_WhenGeneratingNestedType_MatchesVerifiedSnapshot()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -261,7 +261,7 @@ namespace EricksonLopez.DomainPrimitives
             var diagnostics = runResult.Diagnostics;
             Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
             Assert.NotEmpty(runResult.GeneratedTrees);
-            return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots");
+            return VerifyXunit.Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("GeneratesNestedTypeCorrectly");
         }
     }
 }

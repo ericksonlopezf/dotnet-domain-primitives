@@ -6,18 +6,18 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using EricksonLopez.DomainPrimitives.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using VerifyXunit;
 using Xunit;
-using EricksonLopez.DomainPrimitives.Generators;
 
 namespace EricksonLopez.DomainPrimitives.Generators.Tests
 {
     public class ErrorScenariosSnapshotTests
     {
         [Fact]
-        public Task ErrorScenarios_TriggerDiagnostics()
+        public Task ErrorScenarios_InvalidPrimitives_TriggerDiagnostics()
         {
             string source = @"
 using EricksonLopez.DomainPrimitives;
@@ -62,7 +62,7 @@ namespace EricksonLopez.DomainPrimitives.Normalization
             var driver = (GeneratorDriver)CSharpGeneratorDriver.Create(generator);
             driver = driver.RunGenerators(compilation);
 
-            return Verifier.Verify(driver).UseDirectory("Snapshots");
+            return Verifier.Verify(driver).UseDirectory("Snapshots").UseMethodName("ErrorScenarios_TriggerDiagnostics");
         }
     }
 }

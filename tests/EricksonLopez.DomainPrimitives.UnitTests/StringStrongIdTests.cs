@@ -35,10 +35,9 @@ public sealed class StringStrongIdTests
     }
 
     [Fact]
-    public void New_Throws_NotSupportedException()
+    public void Parameterless_Create_Is_Not_Exposed_On_NonGuid_StrongId()
     {
-        var act = () => Sku.Create();
-        act.Should().Throw<NotSupportedException>();
+        typeof(Sku).GetMethod("Create", Type.EmptyTypes).Should().BeNull();
     }
 
     [Fact]
@@ -118,6 +117,30 @@ public sealed class StringStrongIdTests
     public void PrimitiveName_Returns_TypeName()
     {
         Sku.PrimitiveName.Should().Be("Sku");
+    }
+
+    [Fact]
+    public void CustomValidator_WhenValid_CreatesInstance()
+    {
+        var id = PrefixStrongId.Create("ID-12345");
+        id.Value.Should().Be("ID-12345");
+    }
+
+    [Fact]
+    public void CustomValidator_WhenInvalidPrefix_ThrowsValidationException()
+    {
+        Action act = () => PrefixStrongId.Create("BAD-12345");
+        act.Should().Throw<DomainPrimitiveValidationException>()
+           .Where(e => e.Error.Code == "INVALID_PREFIX");
+    }
+
+    [Fact]
+    public void CustomValidator_TryCreate_WhenInvalid_ReturnsFalseWithError()
+    {
+        bool ok = PrefixStrongId.TryCreate("BAD-12345", out var id, out var error);
+        ok.Should().BeFalse();
+        id.IsDefault.Should().BeTrue();
+        error.Code.Should().Be("INVALID_PREFIX");
     }
 }
 

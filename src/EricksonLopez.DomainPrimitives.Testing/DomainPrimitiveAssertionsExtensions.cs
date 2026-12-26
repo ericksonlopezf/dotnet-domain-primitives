@@ -9,19 +9,17 @@ using AwesomeAssertions.Specialized;
 namespace EricksonLopez.DomainPrimitives.Testing;
 
 /// <summary>
-/// Provides FluentAssertions extension methods for asserting on domain primitive creation results and instances.
+/// Provides AwesomeAssertions extension methods for asserting on domain primitive creation results and instances.
 /// </summary>
-[ExcludeFromCodeCoverage]
 public static class DomainPrimitiveAssertionsExtensions
 {
-    // ─── Value assertions (type-safe, no Reflection) ─────────────────────────
 
     /// <summary>
     /// Validates that the domain primitive holds the expected backing value via its <c>Value</c> property.
     /// </summary>
     /// <typeparam name="TPrimitive">The domain primitive type.</typeparam>
     /// <typeparam name="TValue">The backing value type.</typeparam>
-    /// <param name="assertions">The FluentAssertions <see cref="ObjectAssertions"/> context.</param>
+    /// <param name="assertions">The AwesomeAssertions <see cref="ObjectAssertions"/> context.</param>
     /// <param name="expectedValue">The backing value the primitive is expected to hold.</param>
     /// <returns>An <see cref="AndConstraint{T}"/> for chaining further assertions.</returns>
     public static AndConstraint<ObjectAssertions> HavePrimitiveValue<TPrimitive, TValue>(
@@ -38,12 +36,11 @@ public static class DomainPrimitiveAssertionsExtensions
     }
 
 
-    // ─── Exception assertions ─────────────────────────────────────────────────
 
     /// <summary>
     /// Validates that the action throws a <see cref="DomainPrimitiveValidationException"/>.
     /// </summary>
-    /// <param name="assertions">The FluentAssertions <see cref="ActionAssertions"/> context.</param>
+    /// <param name="assertions">The AwesomeAssertions <see cref="ActionAssertions"/> context.</param>
     /// <returns>An <see cref="ExceptionAssertions{T}"/> for inspecting the thrown exception.</returns>
     public static ExceptionAssertions<DomainPrimitiveValidationException> ThrowDomainPrimitiveException(
         this ActionAssertions assertions)
@@ -54,18 +51,17 @@ public static class DomainPrimitiveAssertionsExtensions
     /// <summary>
     /// Validates that the action throws a <see cref="DomainPrimitiveValidationException"/> containing a specific error code.
     /// </summary>
-    /// <param name="assertions">The FluentAssertions <see cref="ActionAssertions"/> context.</param>
-    /// <param name="errorCode">The error code that the exception message must contain.</param>
+    /// <param name="assertions">The AwesomeAssertions <see cref="ActionAssertions"/> context.</param>
+    /// <param name="errorCode">The <see cref="DomainPrimitiveValidationException.Error"/> code that the thrown exception must equal.</param>
     /// <returns>An <see cref="ExceptionAssertions{T}"/> for chaining further exception assertions.</returns>
     public static ExceptionAssertions<DomainPrimitiveValidationException> ThrowDomainPrimitiveExceptionWithPrimitiveErrorCode(
         this ActionAssertions assertions, string errorCode)
     {
         return assertions.Throw<DomainPrimitiveValidationException>()
-            .Where(e => e.Message.Contains(errorCode),
-                   $"the exception message should contain the error code '{errorCode}'");
+            .Where(e => e.Error.Code == errorCode,
+                   $"the exception error code should equal '{errorCode}'");
     }
 
-    // ─── Creation helpers ─────────────────────────────────────────────────────
 
     /// <summary>
     /// Validates that creating a domain primitive from the given value fails with a specific error code.
@@ -73,14 +69,14 @@ public static class DomainPrimitiveAssertionsExtensions
     /// <typeparam name="TPrimitive">The domain primitive type.</typeparam>
     /// <typeparam name="TValue">The backing value type.</typeparam>
     /// <param name="value">The value expected to fail validation.</param>
-    /// <param name="errorCode">The error code the thrown exception must contain.</param>
+    /// <param name="errorCode">The <see cref="DomainPrimitiveValidationException.Error"/> code the thrown exception must have.</param>
     public static void ShouldFailCreationWith<TPrimitive, TValue>(TValue value, string errorCode)
         where TPrimitive : struct, IDomainPrimitive<TPrimitive, TValue>
         where TValue : notnull
     {
         Action act = () => TPrimitive.Create(value);
         act.Should().Throw<DomainPrimitiveValidationException>()
-            .WithMessage($"*{errorCode}*", $"creating {typeof(TPrimitive).Name} from '{value}' should fail with error code '{errorCode}'");
+            .Where(e => e.Error.Code == errorCode, $"creating {typeof(TPrimitive).Name} from '{value}' should fail with error code '{errorCode}'");
     }
 
     /// <summary>
@@ -106,7 +102,7 @@ public static class DomainPrimitiveAssertionsExtensions
     /// </summary>
     /// <typeparam name="TPrimitive">The domain primitive type.</typeparam>
     /// <typeparam name="TValue">The backing value type.</typeparam>
-    /// <param name="assertions">The FluentAssertions <see cref="ObjectAssertions"/> context, where the subject must be of type <typeparamref name="TValue"/>.</param>
+    /// <param name="assertions">The AwesomeAssertions <see cref="ObjectAssertions"/> context, where the subject must be of type <typeparamref name="TValue"/>.</param>
     /// <returns>An <see cref="AndConstraint{T}"/> for chaining further assertions.</returns>
     public static AndConstraint<ObjectAssertions> ShouldBeValidPrimitive<TPrimitive, TValue>(
         this ObjectAssertions assertions)
@@ -126,7 +122,7 @@ public static class DomainPrimitiveAssertionsExtensions
     /// </summary>
     /// <typeparam name="TPrimitive">The domain primitive type.</typeparam>
     /// <typeparam name="TValue">The backing value type.</typeparam>
-    /// <param name="assertions">The FluentAssertions <see cref="ObjectAssertions"/> context, where the subject must be of type <typeparamref name="TValue"/>.</param>
+    /// <param name="assertions">The AwesomeAssertions <see cref="ObjectAssertions"/> context, where the subject must be of type <typeparamref name="TValue"/>.</param>
     /// <param name="errorCode">The <see cref="DomainPrimitiveValidationException.Error"/> code that the validation failure must produce.</param>
     /// <returns>An <see cref="AndConstraint{T}"/> for chaining further assertions.</returns>
     public static AndConstraint<ObjectAssertions> ShouldHaveValidationPrimitiveError<TPrimitive, TValue>(
@@ -136,7 +132,7 @@ public static class DomainPrimitiveAssertionsExtensions
     {
         var value = (TValue)assertions.Subject;
         Action act = () => TPrimitive.Create(value);
-        
+
         act.Should().Throw<DomainPrimitiveValidationException>()
             .Where(e => e.Error.Code == errorCode, $"the validation error code for '{value}' should be '{errorCode}'");
 
