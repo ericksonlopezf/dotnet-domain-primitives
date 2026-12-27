@@ -1,18 +1,18 @@
 ```
 
-BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.9974)
-AMD Ryzen 7 9800X3D 4.70GHz, 1 CPU, 8 logical and 8 physical cores
-.NET SDK 10.0.403
-  [Host]     : .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v4
-  Job-GVLOGS : .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v4
+BenchmarkDotNet v0.15.8, Linux Ubuntu 26.04.1 LTS (Resolute Raccoon)
+Intel Xeon 6975P-C 2.70GHz, 1 CPU, 4 logical and 2 physical cores
+.NET SDK 10.0.405
+  [Host]    : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
+  .NET 10.0 : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
 
-EnvironmentVariables=DOTNET_TieredCompilation=0  IterationCount=3  WarmupCount=4  
+Job=.NET 10.0  Runtime=.NET 10.0  Toolchain=net10.0  
 
 ```
-| Method         | ArraySize | Mean      | Error     | StdDev   | Ratio | RatioSD | Allocated | Alloc Ratio |
-|--------------- |---------- |----------:|----------:|---------:|------:|--------:|----------:|------------:|
-| **IterateDefault** | **10000**     |  **11.11 μs** |  **4.736 μs** | **0.260 μs** |  **1.00** |    **0.03** |         **-** |          **NA** |
-| IterateSize17  | 10000     |  11.17 μs |  4.527 μs | 0.248 μs |  1.01 |    0.03 |         - |          NA |
-|                |           |           |           |          |       |         |           |             |
-| **IterateDefault** | **100000**    | **111.42 μs** | **43.212 μs** | **2.369 μs** |  **1.00** |    **0.03** |         **-** |          **NA** |
-| IterateSize17  | 100000    | 110.27 μs | 18.088 μs | 0.991 μs |  0.99 |    0.02 |         - |          NA |
+| Method         | ArraySize | Mean      | Error    | StdDev   | Ratio | Allocated | Alloc Ratio |
+|--------------- |---------- |----------:|---------:|---------:|------:|----------:|------------:|
+| **IterateDefault** | **10000**     |  **10.42 μs** | **0.013 μs** | **0.011 μs** |  **1.00** |         **-** |          **NA** |
+| IterateSize17  | 10000     |  10.41 μs | 0.008 μs | 0.007 μs |  1.00 |         - |          NA |
+|                |           |           |          |          |       |           |             |
+| **IterateDefault** | **100000**    | **105.60 μs** | **0.110 μs** | **0.098 μs** |  **1.00** |         **-** |          **NA** |
+| IterateSize17  | 100000    | 105.48 μs | 0.066 μs | 0.055 μs |  1.00 |         - |          NA |

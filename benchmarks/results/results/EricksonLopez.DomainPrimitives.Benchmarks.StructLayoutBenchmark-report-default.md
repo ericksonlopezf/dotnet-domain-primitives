@@ -1,25 +1,16 @@
 
-BenchmarkDotNet v0.15.8, Linux Ubuntu 24.04.5 LTS (Noble Numbat)
-AMD EPYC 7763 2.45GHz, 1 CPU, 4 logical and 2 physical cores
-.NET SDK 10.0.401
-  [Host]    : .NET 10.0.12 (10.0.12, 10.0.1226.42308), X64 RyuJIT x86-64-v3
-  .NET 10.0 : .NET 10.0.12 (10.0.12, 10.0.1226.42308), X64 RyuJIT x86-64-v3
-  .NET 8.0  : .NET 8.0.31 (8.0.31, 8.0.3126.42015), X64 RyuJIT x86-64-v3
-  .NET 9.0  : .NET 9.0.20 (9.0.20, 9.0.2026.41315), X64 RyuJIT x86-64-v3
+BenchmarkDotNet v0.15.8, Linux Ubuntu 26.04.1 LTS (Resolute Raccoon)
+Intel Xeon 6975P-C 2.70GHz, 1 CPU, 4 logical and 2 physical cores
+.NET SDK 10.0.405
+  [Host]    : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
+  .NET 10.0 : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
 
+Job=.NET 10.0  Runtime=.NET 10.0  Toolchain=net10.0  
 
- Method         | Job       | Runtime   | ArraySize | Mean      | Error     | StdDev    | Median    | Ratio | RatioSD | Allocated | Alloc Ratio |
---------------- |---------- |---------- |---------- |----------:|----------:|----------:|----------:|------:|--------:|----------:|------------:|
- **IterateDefault** | **.NET 10.0** | **.NET 10.0** | **10000**     |  **3.216 μs** | **0.0092 μs** | **0.0086 μs** |  **3.214 μs** |  **0.97** |    **0.00** |         **-** |          **NA** |
- IterateSize17  | .NET 10.0 | .NET 10.0 | 10000     |  3.225 μs | 0.0076 μs | 0.0072 μs |  3.223 μs |  0.98 |    0.00 |         - |          NA |
- IterateDefault | .NET 8.0  | .NET 8.0  | 10000     |  3.300 μs | 0.0060 μs | 0.0053 μs |  3.299 μs |  1.00 |    0.00 |         - |          NA |
- IterateSize17  | .NET 8.0  | .NET 8.0  | 10000     |  3.301 μs | 0.0052 μs | 0.0046 μs |  3.300 μs |  1.00 |    0.00 |         - |          NA |
- IterateDefault | .NET 9.0  | .NET 9.0  | 10000     |  3.246 μs | 0.0108 μs | 0.0090 μs |  3.245 μs |  0.98 |    0.00 |         - |          NA |
- IterateSize17  | .NET 9.0  | .NET 9.0  | 10000     |  3.195 μs | 0.0127 μs | 0.0119 μs |  3.189 μs |  0.97 |    0.00 |         - |          NA |
-                |           |           |           |           |           |           |           |       |         |           |             |
- **IterateDefault** | **.NET 10.0** | **.NET 10.0** | **100000**    | **34.984 μs** | **0.1348 μs** | **0.2692 μs** | **34.911 μs** |  **0.97** |    **0.01** |         **-** |          **NA** |
- IterateSize17  | .NET 10.0 | .NET 10.0 | 100000    | 38.248 μs | 0.7614 μs | 2.1600 μs | 39.955 μs |  1.07 |    0.06 |         - |          NA |
- IterateDefault | .NET 8.0  | .NET 8.0  | 100000    | 35.898 μs | 0.1051 μs | 0.0932 μs | 35.871 μs |  1.00 |    0.00 |         - |          NA |
- IterateSize17  | .NET 8.0  | .NET 8.0  | 100000    | 36.782 μs | 0.0588 μs | 0.0522 μs | 36.792 μs |  1.02 |    0.00 |         - |          NA |
- IterateDefault | .NET 9.0  | .NET 9.0  | 100000    | 34.599 μs | 0.0879 μs | 0.0779 μs | 34.599 μs |  0.96 |    0.00 |         - |          NA |
- IterateSize17  | .NET 9.0  | .NET 9.0  | 100000    | 35.302 μs | 0.1144 μs | 0.1071 μs | 35.323 μs |  0.98 |    0.00 |         - |          NA |
+ Method         | ArraySize | Mean      | Error    | StdDev   | Ratio | Allocated | Alloc Ratio |
+--------------- |---------- |----------:|---------:|---------:|------:|----------:|------------:|
+ **IterateDefault** | **10000**     |  **10.42 μs** | **0.013 μs** | **0.011 μs** |  **1.00** |         **-** |          **NA** |
+ IterateSize17  | 10000     |  10.41 μs | 0.008 μs | 0.007 μs |  1.00 |         - |          NA |
+                |           |           |          |          |       |           |             |
+ **IterateDefault** | **100000**    | **105.60 μs** | **0.110 μs** | **0.098 μs** |  **1.00** |         **-** |          **NA** |
+ IterateSize17  | 100000    | 105.48 μs | 0.066 μs | 0.055 μs |  1.00 |         - |          NA |

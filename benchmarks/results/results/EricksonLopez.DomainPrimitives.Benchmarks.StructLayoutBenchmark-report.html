@@ -2,7 +2,7 @@
 <html lang='en'>
 <head>
 <meta charset='utf-8' />
-<title>EricksonLopez.DomainPrimitives.Benchmarks.StructLayoutBenchmark-20261207-200534</title>
+<title>EricksonLopez.DomainPrimitives.Benchmarks.StructLayoutBenchmark-20261227-083857</title>
 
 <style type="text/css">
 	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
@@ -13,22 +13,22 @@
 </head>
 <body>
 <pre><code>
-BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.9974)
-AMD Ryzen 7 9800X3D 4.70GHz, 1 CPU, 8 logical and 8 physical cores
-.NET SDK 10.0.403
-  [Host]     : .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v4
-  Job-GVLOGS : .NET 10.0.14 (10.0.14, 10.0.1426.52326), X64 RyuJIT x86-64-v4
+BenchmarkDotNet v0.15.8, Linux Ubuntu 26.04.1 LTS (Resolute Raccoon)
+Intel Xeon 6975P-C 2.70GHz, 1 CPU, 4 logical and 2 physical cores
+.NET SDK 10.0.405
+  [Host]    : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
+  .NET 10.0 : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
 </code></pre>
-<pre><code>EnvironmentVariables=DOTNET_TieredCompilation=0  IterationCount=3  WarmupCount=4  
+<pre><code>Job=.NET 10.0  Runtime=.NET 10.0  Toolchain=net10.0  
 </code></pre>
 
 <table>
-<thead><tr><th>Method  </th><th>ArraySize</th><th>Mean</th><th>Error</th><th>StdDev</th><th>Ratio</th><th>RatioSD</th><th>Allocated</th><th>Alloc Ratio</th>
+<thead><tr><th>Method  </th><th>ArraySize</th><th>Mean</th><th>Error</th><th>StdDev</th><th>Ratio</th><th>Allocated</th><th>Alloc Ratio</th>
 </tr>
-</thead><tbody><tr><td>IterateDefault</td><td>10000</td><td>11.11 &mu;s</td><td>4.736 &mu;s</td><td>0.260 &mu;s</td><td>1.00</td><td>0.03</td><td>-</td><td>NA</td>
-</tr><tr><td>IterateSize17</td><td>10000</td><td>11.17 &mu;s</td><td>4.527 &mu;s</td><td>0.248 &mu;s</td><td>1.01</td><td>0.03</td><td>-</td><td>NA</td>
-</tr><tr><td>IterateDefault</td><td>100000</td><td>111.42 &mu;s</td><td>43.212 &mu;s</td><td>2.369 &mu;s</td><td>1.00</td><td>0.03</td><td>-</td><td>NA</td>
-</tr><tr><td>IterateSize17</td><td>100000</td><td>110.27 &mu;s</td><td>18.088 &mu;s</td><td>0.991 &mu;s</td><td>0.99</td><td>0.02</td><td>-</td><td>NA</td>
+</thead><tbody><tr><td>IterateDefault</td><td>10000</td><td>10.42 &mu;s</td><td>0.013 &mu;s</td><td>0.011 &mu;s</td><td>1.00</td><td>-</td><td>NA</td>
+</tr><tr><td>IterateSize17</td><td>10000</td><td>10.41 &mu;s</td><td>0.008 &mu;s</td><td>0.007 &mu;s</td><td>1.00</td><td>-</td><td>NA</td>
+</tr><tr><td>IterateDefault</td><td>100000</td><td>105.60 &mu;s</td><td>0.110 &mu;s</td><td>0.098 &mu;s</td><td>1.00</td><td>-</td><td>NA</td>
+</tr><tr><td>IterateSize17</td><td>100000</td><td>105.48 &mu;s</td><td>0.066 &mu;s</td><td>0.055 &mu;s</td><td>1.00</td><td>-</td><td>NA</td>
 </tr></tbody></table>
 </body>
 </html>
