@@ -12,7 +12,7 @@ These four packages form the foundation. Most consumers only need `EricksonLopez
 
 | Package ID | TFM | Role |
 |-----------|------|------|
-| `EricksonLopez.DomainPrimitives` | `net10.0` | **Meta-package** — single install for most users. Bundles Abstractions + Generators + Analyzers. |
+| `EricksonLopez.DomainPrimitives` | `net10.0` | **Primary Core Package** — single install for most users. Ships runtime diagnostics, OpenTelemetry metrics, and `AmortizationScheduleCalculator` (`9` public types) while bundling Abstractions + Generators + Analyzers. |
 | `EricksonLopez.DomainPrimitives.Abstractions` | `net10.0` | Marker interfaces, declaration attributes, validation attributes, normalization attributes, `PrimitiveError`. Zero external dependencies. |
 | `EricksonLopez.DomainPrimitives.Generators` | `netstandard2.0` | Roslyn Incremental Source Generator (`IIncrementalGenerator`) and attribute configuration diagnostics (`DP1001`–`DP1005`). Compile-time only — no runtime reference. |
 | `EricksonLopez.DomainPrimitives.Analyzers` | `netstandard2.0` | Roslyn Analyzers & CodeFixes — enforce correct usage, immutability, API surface budget (`DP0001`–`DP0018`). Compile-time only. |
@@ -39,7 +39,7 @@ Each integration package contains runtime components and source generators (bund
 | `EricksonLopez.DomainPrimitives.NewtonsoftJson` | `net10.0` | Newtonsoft.Json (Json.NET) converters and contract resolver | ✅ |
 
 > [!NOTE]
-> **EFCore and OpenApi** depend on `EricksonLopez.DomainPrimitives.Abstractions` directly (not the meta-package) because they only need marker interfaces for type detection. **AspNetCore, Dapper, and Testing** depend on the `EricksonLopez.DomainPrimitives` meta-package.
+> **All five integration packages** (`AspNetCore`, `Dapper`, `EFCore`, `OpenApi`, and `NewtonsoftJson`) depend directly on `EricksonLopez.DomainPrimitives.Abstractions`, while **Testing** depends on `EricksonLopez.DomainPrimitives`.
 
 > [!NOTE]
 > **Mapping Note (Mapster / Mapperly):** For scalar primitives (`[StringPrimitive]`, `[StrongId]`, `[NumericPrimitive<T>]`), object mappers resolve the generated `explicit operator` automatically without requiring a dedicated mapping package. See [adr-017](adr/adr-017-mapster-integration-rationale.md).
@@ -90,10 +90,10 @@ flowchart TD
     G --> C
     An --> C
 
-    C --> ASP
+    A --> ASP
     A --> EF
     A --> OpenApi
-    C --> Dap
+    A --> Dap
     A --> Newtonsoft
     C --> Test
 
@@ -152,15 +152,15 @@ Key pinned versions (from `Directory.Packages.props`):
 | Package | Version |
 |---------|---------|
 | `Microsoft.CodeAnalysis.CSharp` | `5.9.0` |
-| `Microsoft.EntityFrameworkCore` | `10.0.12` |
+| `Microsoft.EntityFrameworkCore` | `10.0.16` |
 | `Newtonsoft.Json` | `13.0.4` |
-| `Dapper` | `2.1.86` |
-| `Swashbuckle.AspNetCore` | `6.6.2` |
+| `Dapper` | `2.1.100` |
+| `Swashbuckle.AspNetCore.SwaggerGen` | `6.6.2` |
 | `Verify` | `31.12.5` |
 | `xunit` | `2.9.3` |
 | `AwesomeAssertions` | `9.6.0` |
 | `BenchmarkDotNet` | `0.15.8` |
-| `coverlet.collector` | `10.0.1` |
+| `coverlet.collector` | `10.1.1` |
 
 ---
 

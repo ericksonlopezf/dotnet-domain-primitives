@@ -653,7 +653,7 @@ Every package in `src/` has a dedicated 1:1 Stryker.NET configuration profile (`
 
 | Package | Stryker Profile | Break Gate | Target |
 |---|---|:---:|:---:|
-| `EricksonLopez.DomainPrimitives` | `stryker-core-config.json` | **>= 95%** | **100%** |
+| `EricksonLopez.DomainPrimitives` | `stryker-config.json` | **>= 95%** | **100%** |
 | `EricksonLopez.DomainPrimitives.Abstractions` | `stryker-abstractions-config.json` | **>= 95%** | **100%** |
 | `EricksonLopez.DomainPrimitives.Generators` | `stryker-generators-config.json` | **>= 95%** | **100%** |
 | `EricksonLopez.DomainPrimitives.Analyzers` | `stryker-analyzers-config.json` | **>= 95%** | **100%** |
